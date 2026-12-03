@@ -1,8 +1,10 @@
 # OpenSSL dummy configuration file, required for use with OpenSSL
 # minimalist openssl.cnf file for use with phpseclib
-
-HOME			= .
-RANDFILE		= $ENV::HOME/.rnd
+#
+# No RANDFILE is configured on purpose: OpenSSL 1.1.1+ seeds itself from the
+# operating system. A RANDFILE of $ENV::HOME/.rnd makes PHP try to write a
+# seed file to a location the webserver usually cannot write to (Debian and
+# Ubuntu unset HOME for Apache), which prints "openssl_pkey_new(): Unable to
+# write random state" in the output.
 
 [ v3_ca ]
-
