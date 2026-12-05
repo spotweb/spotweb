@@ -202,11 +202,21 @@ class SpotPage_newznabapi extends SpotPage_Abs
                         if (empty($this->_params['noalt']) or $this->_params['noalt'] != '1') {
                             $searchParams['value'][] = 'Titel:=:OR:+"'.$title.'" +"Seizoen '.(int) $this->_params['season'].'"';
                             $searchParams['value'][] = 'Titel:=:OR:+"'.$title.'" +"Season '.(int) $this->_params['season'].'"';
+                            // Short notations used in spot titles, e.g. "S2" and "SE02"
+                            if (is_numeric($this->_params['season']) && strlen($this->_params['season']) < 3) {
+                                if ((int) $this->_params['season'] < 10) {
+                                    $searchParams['value'][] = 'Titel:=:OR:+"'.$title.'" +S'.(int) $this->_params['season'];
+                                }
+                                $searchParams['value'][] = 'Titel:=:OR:+"'.$title.'" +SE'.str_pad((int) $this->_params['season'], 2, '0', STR_PAD_LEFT);
+                            }
                         }
                         $searchParams['value'][] = 'Titel:=:OR:+"'.$title.'" +'.$seasonSearch.'*';
                     }
-                } else {
+                } elseif (!empty($episodeSearch)) {
                     $searchParams['value'][] = 'Titel:=:OR:+"'.$tvInfo->getTitle().'" +'.$episodeSearch;
+                } else {
+                    // No season and no episode: a trailing "+" is a fulltext syntax error
+                    $searchParams['value'][] = 'Titel:=:OR:+"'.$tvInfo->getTitle().'"';
                 }
             }
             if (empty($this->_params['cat'])) {
