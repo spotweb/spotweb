@@ -60,6 +60,33 @@ class dbfts_mysql extends dbfts_abs
         'yes', 'yet', 'you', 'you\'d', 'you\'ll', 'you\'re', 'you\'ve', 'your', 'yours', 'yourself',
         'yourselves', 'zero', ];
 
+    private function filterInvalidBooleanTerms($searchValue, $minWordLen)
+    {
+        $validTerms = [];
+
+        foreach ($this->splitWords($searchValue) as $term) {
+            $termValue = trim($term, "()'\"");
+            $termValue = ltrim($termValue, '+-~<>');
+            $termValue = rtrim($termValue, '*');
+            $words = preg_split('/[\s\']+/', $termValue);
+            $hasInvalidWord = false;
+
+            foreach ($words as $word) {
+                if ($word !== '' &&
+                    ((strlen($word) < $minWordLen) || in_array(strtolower($word), $this->stop_words))) {
+                    $hasInvalidWord = true;
+                    break;
+                }
+            }
+
+            if (!$hasInvalidWord) {
+                $validTerms[] = $term;
+            }
+        }
+
+        return implode(' ', $validTerms);
+    }
+
     /*
      * Constructs a query part to match textfields. Abstracted so we can use
      * a database specific FTS engine if one is provided by the DBMS
@@ -77,14 +104,15 @@ class dbfts_mysql extends dbfts_abs
         $addFields = [];
 
         /*
-         * MySQL's fultxt search has a minimum length of words for indexes. Per default this is
-         * a minimum word length of 4. This means that a searchstring like 'Top 40' will not
-         * be found because both 'Top' and '40' are shorter than 4 characters.
+         * InnoDB fulltext indexes have a configurable minimum token length. This means
+         * a search string like 'Top 40' may contain words that are not in the index.
          *
-         * We query the server setting, and if this is the case, we fall back to a basic LIKE
-         * search because it has no such limitation
+         * We query the server setting so invalid terms can be checked with LIKE.
          */
-        $serverSetting = $this->_db->arrayQuery("SHOW VARIABLES WHERE variable_name = 'ft_min_word_len'");
+        $serverSetting = $this->_db->arrayQuery("SHOW VARIABLES WHERE variable_name = 'innodb_ft_min_token_size'");
+        if (empty($serverSetting)) {
+            $serverSetting = $this->_db->arrayQuery("SHOW VARIABLES WHERE variable_name = 'ft_min_word_len'");
+        }
         $minWordLen = $serverSetting[0]['Value'];
 
         //var_dump($searchFields);
@@ -112,7 +140,7 @@ class dbfts_mysql extends dbfts_abs
              * use the FTS at all so we should be aware of that.
              */
             $tempSearchValue = str_replace(['+', '-', '"', '(', ')', 'AND', 'NOT', 'OR'], '', $searchValue);
-            $termList = explode(' ', $tempSearchValue);
+            $termList = preg_split('/[\s\']+/', $tempSearchValue);
             foreach ($termList as $term) {
                 if ((strlen($term) < $minWordLen) && (strlen($term) > 0)) {
                     $hasTooShortWords = true;
@@ -305,12 +333,20 @@ class dbfts_mysql extends dbfts_abs
             } // if
 
             /*
-             * Boolean searches with required or missing terms, will never match if the terms are
-             * stopwords because stopwords are not in the index and cannot be found
+             * Stopwords and short terms are handled by the LIKE conditions above, not MATCH.
              */
             if (($searchMode == 'match-boolean') || ($searchMode == 'both-match-boolean')) {
-                $matchPart = ' MATCH('.$field.') AGAINST ('.$this->_db->safe($searchValue).' IN BOOLEAN MODE)';
-                $queryPart[] = $matchPart;
+                $matchSearchValue = $searchValue;
+                if ($hasTooShortWords || $hasStopWords) {
+                    $matchSearchValue = $this->filterInvalidBooleanTerms($searchValue, $minWordLen);
+                }
+
+                if ($matchSearchValue !== '') {
+                    $matchPart = ' MATCH('.$field.') AGAINST ('.$this->_db->safe($matchSearchValue).' IN BOOLEAN MODE)';
+                    $queryPart[] = $matchPart;
+                } else {
+                    $searchMode = 'normal';
+                }
             } // if
 
             /*
