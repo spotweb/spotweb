@@ -15,7 +15,7 @@ class DbFtsMysqlTest extends TestCase
         $fts = new dbfts_mysql($database);
         $result = $fts->createTextQuery([[
             'fieldname' => 's.title',
-            'value' => $searchValue,
+            'value'     => $searchValue,
         ]], []);
 
         return implode(' ', $result['filterValueSql']);
