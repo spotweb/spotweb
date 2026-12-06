@@ -527,6 +527,8 @@ abstract class SpotStruct_abs
         $this->validateColumn('lastlogin', 'users', 'INTEGER', '0', true, '');
         $this->validateColumn('lastvisit', 'users', 'INTEGER', '0', true, '');
         $this->validateColumn('lastread', 'users', 'INTEGER', '0', true, '');
+        $this->validateColumn('visithit', 'users', 'INTEGER', '0', true, '');
+        $this->validateColumn('visitstamp', 'users', 'INTEGER', '0', true, '');
         $this->validateColumn('lastapiusage', 'users', 'INTEGER', '0', true, '');
         $this->validateColumn('deleted', 'users', 'BOOLEAN', $this->bool2dt(false), true, '');
         $this->alterStorageEngine('users', 'InnoDB');

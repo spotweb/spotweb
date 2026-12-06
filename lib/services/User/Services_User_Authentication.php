@@ -39,11 +39,16 @@ class Services_User_Authentication
         if (($userid == SPOTWEB_ANONYMOUS_USERID) || ($tmpUser['lastlogin'] == 0)) {
             $tmpUser['lastvisit'] = time();
 
-            // Mark everything as read for anonymous users
-            $this->_daoFactory->getUserFilterCountDao()->markFilterCountAsSeen($userid);
+            if ($userid == SPOTWEB_ANONYMOUS_USERID) {
+                $this->_daoFactory->getUserFilterCountDao()->markFilterCountAsSeen($userid);
+            }
         } else {
             $tmpUser['lastvisit'] = $tmpUser['lastlogin'];
         } // if
+
+        if ($userid != SPOTWEB_ANONYMOUS_USERID) {
+            $tmpUser = $this->updateVisit($tmpUser, true);
+        }
 
         // Create a new session record
         $session = ['sessionid' => Services_User_Util::generateUniqueId(),
@@ -292,54 +297,53 @@ class Services_User_Authentication
             return false;
         } // if
 
-        /*
-         * Now determine whether we need to update the lastvisit timestamp.
-         *
-         * If the *lasthit* is older than 15 minutes, we update the *lastvisit*
-         * timestamp to the *lasthit* time.
-         *
-         * Basically this makes sure the 'lastvisit' time is only reset when
-         * the user wasn't active on Spotweb for 15 minutes. This ensures us
-         * the unread count for the user doesn't get unset all of a sudden
-         * during a browsing session.
-         */
-        if ($sessionValid['lasthit'] < (time() - (15 * 60))) {
-            $userRecord['lastvisit'] = $sessionValid['lasthit'];
-
-            /*
-             * Update the last read time to the last spot we find in the
-             * database. Theoreticall this still contains an race condtion
-             * because the spots could be updated by now.
-             *
-             * We ignore this for now to not cause any performance issues
-             */
-            if ($userRecord['prefs']['auto_markasread']) {
-                // Retrieve the last update stamp from the filters
-                $filterHashes = $this->_daoFactory->getUserFilterCountDao()->getCachedFilterCount($userRecord['userid']);
-
-                /*
-                 * Set the lastread stamp to the last time the spotcount was updated
-                 * in the filtercounts
-                 */
-                if (!empty($filterHashes)) {
-                    $filterKeys = array_keys($filterHashes);
-                    $userRecord['lastread'] = $filterHashes[$filterKeys[0]]['lastupdate'];
-                } else {
-                    $userRecord['lastread'] = $this->_daoFactory->getSpotDao()->getMaxMessageTime();
-                } // else
-
-                // Mark older spots as read for this user
-                $this->_daoFactory->getUserFilterCountDao()->resetFilterCountForUser($userRecord['userid']);
-            } // if
-
-            $this->_userDao->setUser($userRecord);
-        } // if
+        $userRecord = $this->updateVisit($userRecord);
 
         return ['user' => $userRecord,
             'session'  => $sessionValid, ];
     }
 
     // validSession
+
+    private function updateVisit($userRecord, $newSession = false)
+    {
+        $db = $this->_daoFactory->getConnection();
+        $db->beginTransaction();
+        try {
+            // Serialize simultaneous browser requests for the same user.
+            $this->_userDao->lockVisit($userRecord['userid']);
+            $lockedUser = $this->_userDao->getUser($userRecord['userid']);
+            if ($lockedUser === false) {
+                throw new Exception('Unable to update visit for a missing user');
+            }
+            if ($newSession) {
+                $lockedUser['lastvisit'] = $userRecord['lastvisit'];
+            }
+            $userRecord = $lockedUser;
+            $now = time();
+            $filterCountDao = $this->_daoFactory->getUserFilterCountDao();
+
+            if ($userRecord['visithit'] > 0 && $userRecord['visithit'] <= $now - (15 * 60)) {
+                $userRecord['lastvisit'] = $userRecord['visithit'];
+                if ($userRecord['prefs']['auto_markasread']) {
+                    $userRecord['lastread'] = max($userRecord['lastread'], $userRecord['visitstamp']);
+                    $filterCountDao->resetFilterCountForUser($userRecord['userid']);
+                }
+                $this->_userDao->setUser($userRecord);
+            }
+
+            $stamp = $this->_daoFactory->getSpotDao()->getMaxMessageTime(0);
+            $filterCountDao->captureCurrentFilterCounts($userRecord['userid']);
+            $this->_userDao->setVisitSnapshot($userRecord['userid'], $now, $stamp);
+            $userRecord['visithit'] = $now;
+            $userRecord['visitstamp'] = $stamp;
+            $db->commit();
+        } catch (Exception $e) {
+            $db->rollback();
+            throw $e;
+        }
+        return $userRecord;
+    }
 
     /*
      * Returns the users' remote IP address

@@ -50,7 +50,7 @@ interface Dao_Spot
 
     public function isNewSpotMessageIdUnique($messageid);
 
-    public function getMaxMessageTime();
+    public function getMaxMessageTime($emptyValue = null);
 
     public function getMaxMessageId($headers);
 

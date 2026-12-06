@@ -154,11 +154,11 @@ class SpotTemplateHelper
 
     // getSpotComments
 
-    public function getFullSpot($messageId)
+    public function getFullSpot($messageId, $markAsRead = true)
     {
         // and actually retrieve the spot
         $svcActn_GetSpot = new Services_Actions_GetSpot($this->_settings, $this->_daoFactory, $this->_spotSec);
-        $fullSpot = $svcActn_GetSpot->getFullSpot($this->_currentSession, $messageId, true);
+        $fullSpot = $svcActn_GetSpot->getFullSpot($this->_currentSession, $messageId, $markAsRead);
 
         return $fullSpot;
     }

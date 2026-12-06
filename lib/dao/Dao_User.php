@@ -8,6 +8,10 @@ interface Dao_User
 
     public function getUser($userid);
 
+    public function lockVisit($userid);
+
+    public function setVisitSnapshot($userid, $hit, $stamp);
+
     public function getUserList();
 
     public function getUserListForDisplay();
