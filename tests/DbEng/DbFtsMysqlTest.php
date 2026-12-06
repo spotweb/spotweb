@@ -137,6 +137,28 @@ class DbFtsMysqlTest extends TestCase
         $this->assertStringContainsString("AGAINST ('+matrix' IN BOOLEAN MODE)", $sql);
     }
 
+    public function testMyIsamOnlyStopwordUsesFulltextOnInnoDb()
+    {
+        $sql = $this->createFilterSql('+also +matrix', [
+            'innodb_ft_min_token_size'  => 3,
+            'innodb_ft_enable_stopword' => 'ON',
+        ], 'InnoDB');
+
+        $this->assertStringNotContainsString('LIKE', $sql);
+        $this->assertStringContainsString("AGAINST ('+also +matrix' IN BOOLEAN MODE)", $sql);
+    }
+
+    public function testMyIsamStopwordStillUsesLikeOnMyIsam()
+    {
+        $sql = $this->createFilterSql('+also +matrix', [
+            'ft_min_word_len'  => 4,
+            'ft_stopword_file' => '(built-in)',
+        ], 'MyISAM');
+
+        $this->assertStringContainsString("s.title LIKE '%also%'", $sql);
+        $this->assertStringContainsString("AGAINST ('+matrix' IN BOOLEAN MODE)", $sql);
+    }
+
     public function testMyIsamEmptyStopwordFileSkipsStopwordLikeFallback()
     {
         $sql = $this->createFilterSql('+"Everything Everywhere All at Once"', [
