@@ -192,11 +192,11 @@ class dbfts_mysql extends dbfts_abs
                 || !in_array(strtoupper($serverVars['innodb_ft_enable_stopword']), ['OFF', '0'], true);
             if ($stopwordsEnabled) {
                 // InnoDB's built-in list (INFORMATION_SCHEMA.INNODB_FT_DEFAULT_STOPWORD)
-                $stopWords = array_values(array_unique(array_merge($stopWords, [
+                $stopWords = [
                     'a', 'about', 'an', 'are', 'as', 'at', 'be', 'by', 'com', 'de', 'en', 'for',
                     'from', 'how', 'i', 'in', 'is', 'it', 'la', 'of', 'on', 'or', 'that', 'the',
                     'this', 'to', 'was', 'what', 'when', 'where', 'who', 'will', 'with', 'und', 'www',
-                ])));
+                ];
             } else {
                 $stopWords = [];
             } // else
