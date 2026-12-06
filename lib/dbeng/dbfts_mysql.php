@@ -60,11 +60,50 @@ class dbfts_mysql extends dbfts_abs
         'yes', 'yet', 'you', 'you\'d', 'you\'ll', 'you\'re', 'you\'ve', 'your', 'yours', 'yourself',
         'yourselves', 'zero', ];
 
-    private function filterInvalidBooleanTerms($searchValue, $minWordLen)
+    private function filterInvalidBooleanTerms($searchValue, $minWordLen, $stopWords = null)
     {
+        if ($stopWords === null) {
+            $stopWords = $this->stop_words;
+        }
         $validTerms = [];
+        $pendingOp = '';
 
         foreach ($this->splitWords($searchValue) as $term) {
+            /*
+             * splitWords() emits a leading boolean operator before a quoted
+             * phrase (e.g. '+"Game of Thrones"') as a standalone '+' token.
+             * Attach it to the next kept term so dropping an invalid term
+             * never leaves a bare operator that fails MySQL syntax parsing.
+             */
+            if (in_array($term, ['+', '-', '~', '<', '>'], true)) {
+                $pendingOp = $term;
+                continue;
+            } // if
+
+            $unwrapped = trim($term, '()');
+            $isPhrase = (strlen($unwrapped) > 1) && ($unwrapped[0] === '"');
+
+            if ($isPhrase) {
+                $phraseBody = trim($unwrapped, '"');
+                $words = preg_split('/[^\p{L}\p{N}_\']+/u', $phraseBody, -1, PREG_SPLIT_NO_EMPTY);
+                if ($words === false) {
+                    $words = [];
+                } // if
+                $hasValidWord = false;
+                foreach ($words as $word) {
+                    if ((mb_strlen($word, 'UTF-8') >= $minWordLen) && !in_array(strtolower($word), $stopWords, true)) {
+                        $hasValidWord = true;
+                        break;
+                    } // if
+                } // foreach
+
+                if ($hasValidWord) {
+                    $validTerms[] = $pendingOp.$term;
+                } // if
+                $pendingOp = '';
+                continue;
+            } // if
+
             $termValue = trim($term, "()'\"");
             $termValue = ltrim($termValue, '+-~<>');
             $termValue = rtrim($termValue, '*');
@@ -73,16 +112,17 @@ class dbfts_mysql extends dbfts_abs
 
             foreach ($words as $word) {
                 if ($word !== '' &&
-                    ((strlen($word) < $minWordLen) || in_array(strtolower($word), $this->stop_words))) {
+                    ((mb_strlen($word, 'UTF-8') < $minWordLen) || in_array(strtolower($word), $stopWords, true))) {
                     $hasInvalidWord = true;
                     break;
-                }
-            }
+                } // if
+            } // foreach
 
             if (!$hasInvalidWord) {
-                $validTerms[] = $term;
-            }
-        }
+                $validTerms[] = $pendingOp.$term;
+            } // if
+            $pendingOp = '';
+        } // foreach
 
         return implode(' ', $validTerms);
     }
@@ -102,18 +142,81 @@ class dbfts_mysql extends dbfts_abs
         $filterValueSql = [];
         $sortFields = [];
         $addFields = [];
+        $booleanValues = [];
+        $booleanFields = [];
 
         /*
-         * InnoDB fulltext indexes have a configurable minimum token length. This means
-         * a search string like 'Top 40' may contain words that are not in the index.
-         *
-         * We query the server setting so invalid terms can be checked with LIKE.
+         * MySQL/MariaDB fulltext indexes have configurable minimum token
+         * lengths and stopwords. Query the server settings so invalid terms
+         * can be checked with LIKE, and skip the stopword LIKE fallback when
+         * stopwords are disabled on the index.
          */
-        $serverSetting = $this->_db->arrayQuery("SHOW VARIABLES WHERE variable_name = 'innodb_ft_min_token_size'");
-        if (empty($serverSetting)) {
-            $serverSetting = $this->_db->arrayQuery("SHOW VARIABLES WHERE variable_name = 'ft_min_word_len'");
-        }
-        $minWordLen = $serverSetting[0]['Value'];
+        $minWordLen = 4;
+        $fallbackMinWordLen = null;
+        $serverVars = [];
+        $serverSettings = $this->_db->arrayQuery("SHOW VARIABLES WHERE variable_name IN ('ft_min_word_len', 'ft_stopword_file', 'innodb_ft_min_token_size', 'innodb_ft_enable_stopword')");
+        foreach ($serverSettings as $serverSetting) {
+            if (isset($serverSetting['Variable_name'])) {
+                $serverVars[$serverSetting['Variable_name']] = $serverSetting['Value'];
+            } elseif (isset($serverSetting['Value'])) {
+                $fallbackMinWordLen = (int) $serverSetting['Value'];
+            } // elseif
+        } // foreach
+
+        /*
+         * The ft_* settings only apply to MyISAM. Since schema 0.71 the spots
+         * table is InnoDB, whose FULLTEXT index uses innodb_ft_min_token_size
+         * (default 3) and its own, much shorter, stopword list. Reading the
+         * MyISAM settings for an InnoDB table sends words the index does not
+         * hold (such as 'up' or 'who') to MATCH, which then finds nothing.
+         */
+        $stopWords = $this->stop_words;
+        $spotsEngine = $this->_db->arrayQuery("SELECT engine AS engine FROM information_schema.tables WHERE table_schema = DATABASE() AND table_name = 'spots'");
+        $isInnoDb = (!empty($spotsEngine)) && isset($spotsEngine[0]['engine']) && (strcasecmp($spotsEngine[0]['engine'], 'InnoDB') == 0);
+
+        if ($isInnoDb) {
+            if (isset($serverVars['innodb_ft_min_token_size'])) {
+                $minWordLen = (int) $serverVars['innodb_ft_min_token_size'];
+            } elseif ($fallbackMinWordLen !== null) {
+                $minWordLen = $fallbackMinWordLen;
+            } else {
+                $minWordLen = 3;
+            } // else
+
+            /*
+             * innodb_ft_enable_stopword is used when an index is built, so
+             * this is only right when the FULLTEXT indexes were (re)built
+             * with the current value.
+             */
+            $stopwordsEnabled = !isset($serverVars['innodb_ft_enable_stopword'])
+                || !in_array(strtoupper($serverVars['innodb_ft_enable_stopword']), ['OFF', '0'], true);
+            if ($stopwordsEnabled) {
+                // InnoDB's built-in list (INFORMATION_SCHEMA.INNODB_FT_DEFAULT_STOPWORD)
+                $stopWords = array_values(array_unique(array_merge($stopWords, [
+                    'a', 'about', 'an', 'are', 'as', 'at', 'be', 'by', 'com', 'de', 'en', 'for',
+                    'from', 'how', 'i', 'in', 'is', 'it', 'la', 'of', 'on', 'or', 'that', 'the',
+                    'this', 'to', 'was', 'what', 'when', 'where', 'who', 'will', 'with', 'und', 'www',
+                ])));
+            } else {
+                $stopWords = [];
+            } // else
+        } else {
+            if (isset($serverVars['ft_min_word_len'])) {
+                $minWordLen = (int) $serverVars['ft_min_word_len'];
+            } elseif ($fallbackMinWordLen !== null) {
+                $minWordLen = $fallbackMinWordLen;
+            } // elseif
+
+            /*
+             * An empty ft_stopword_file turns MySQL's stopwords off, so
+             * words like 'the' are in the index as well and don't need a
+             * LIKE. Without that, a title made of stopwords only, such as
+             * "Everything Everywhere All at Once", scans every spot.
+             */
+            if (isset($serverVars['ft_stopword_file']) && ($serverVars['ft_stopword_file'] === '')) {
+                $stopWords = [];
+            } // if
+        } // else
 
         //var_dump($searchFields);
 
@@ -154,7 +257,7 @@ class dbfts_mysql extends dbfts_abs
                  * If the term is a stopword (things like: the, it, ...) we have to
                  * fallback to a like search as well.
                  */
-                if (in_array(strtolower($term), $this->stop_words) !== false) {
+                if (in_array(strtolower($term), $stopWords) !== false) {
                     $hasStopWords = true;
                 } else {
                     $hasNoStopWords = true;
@@ -196,9 +299,11 @@ class dbfts_mysql extends dbfts_abs
                 /*
                  * + and - are only allowed at the beginning of the search to
                  * enforce it as an search operator. If they are in the
-                 * words themselves, we fall back to LIKE
+                 * words themselves, we fall back to LIKE. Inside a quoted
+                 * phrase MySQL reads them as word separators, so a phrase
+                 * like "Spider-Man" can still use the index.
                  */
-                if ((strpos($strippedTerm, '-') > 0) || (strpos($strippedTerm, '+') > 0) || (strpos($strippedTerm, '/') > 0)) {
+                if (($term[0] != '"') && ((strpos($strippedTerm, '-') > 0) || (strpos($strippedTerm, '+') > 0) || (strpos($strippedTerm, '/') > 0))) {
                     $hasSearchOpAsTerm = true;
                 } // if
 
@@ -233,15 +338,31 @@ class dbfts_mysql extends dbfts_abs
                  * we must disable the FTS completely.
                  *
                  */
-                if ((!$hasPhraseWithOnlyInvalids) && ($term[0] == '"')) {
+                if ($term[0] == '"') {
                     $tmpFoundValidTerms = false;
 
-                    $tmpTermList = explode(' ', $strippedTerm);
+                    /*
+                     * Split the phrase into words the way MySQL indexes it:
+                     * "X-Men" is the words X and Men, both too short to be in
+                     * the index, so it has to be found with LIKE. Punctuated
+                     * phrases containing a short word or stopword (such as
+                     * "A-Team") also keep the LIKE guard alongside MATCH.
+                     */
+                    $tmpTermList = preg_split('/[^\p{L}\p{N}_\']+/u', $strippedTerm, -1, PREG_SPLIT_NO_EMPTY);
+                    if ($tmpTermList === false) {
+                        $tmpTermList = [];
+                    } // if
                     foreach ($tmpTermList as $tmpTerm) {
-                        if (strlen($tmpTerm) >= $minWordLen) {
-                            if (in_array(strtolower($tmpTerm), $this->stop_words) === false) {
-                                $tmpFoundValidTerms = true;
-                            } // if
+                        $isShort = (mb_strlen($tmpTerm, 'UTF-8') < $minWordLen);
+                        $isStopword = in_array(strtolower($tmpTerm), $stopWords, true);
+                        if ($isShort) {
+                            $hasTooShortWords = true;
+                        } // if
+                        if ($isStopword) {
+                            $hasStopWords = true;
+                        } // if
+                        if (!$isShort && !$isStopword) {
+                            $tmpFoundValidTerms = true;
                         } // if
                     } // foreach
 
@@ -338,12 +459,14 @@ class dbfts_mysql extends dbfts_abs
             if (($searchMode == 'match-boolean') || ($searchMode == 'both-match-boolean')) {
                 $matchSearchValue = $searchValue;
                 if ($hasTooShortWords || $hasStopWords) {
-                    $matchSearchValue = $this->filterInvalidBooleanTerms($searchValue, $minWordLen);
+                    $matchSearchValue = $this->filterInvalidBooleanTerms($searchValue, $minWordLen, $stopWords);
                 }
 
                 if ($matchSearchValue !== '') {
                     $matchPart = ' MATCH('.$field.') AGAINST ('.$this->_db->safe($matchSearchValue).' IN BOOLEAN MODE)';
                     $queryPart[] = $matchPart;
+                    $booleanValues[] = $matchSearchValue;
+                    $booleanFields[] = $field;
                 } else {
                     $searchMode = 'normal';
                 }
@@ -375,6 +498,29 @@ class dbfts_mysql extends dbfts_abs
             }  // if
         } // foreach
 
+        /*
+         * The query parser joins the text searches on a field with the operator
+         * of the first one, and the newznab API ORs them: a movie's title OR its
+         * original title, "Seizoen 1" OR "Season 1" OR "S01*" for a season.
+         * MySQL cannot use a FULLTEXT index for an OR of MATCH()es, so it
+         * evaluates them for every spot, which takes seconds on a large database.
+         *
+         * When every branch is a boolean MATCH on the same field, also require
+         * one MATCH which holds whenever any of them does: '(branch 1) (branch 2) ...'.
+         * The result stays the same, but MySQL can answer it from the index and
+         * only has to check the branches for the spots it finds.
+         */
+        if ((count($filterValueSql) > 1) &&
+            isset($searchFields[0]['booloper']) &&
+            ($searchFields[0]['booloper'] == 'OR') &&
+            (count($booleanValues) == count($filterValueSql)) &&
+            (count(array_unique($booleanFields)) === 1) &&
+            $this->isBalanced($booleanValues)) {
+            $anyBranch = '('.implode(') (', $booleanValues).')';
+            $filterValueSql = [' (MATCH('.$booleanFields[0].') AGAINST ('.$this->_db->safe($anyBranch).' IN BOOLEAN MODE)'.
+                              ' AND ('.implode(' OR ', $filterValueSql).')) ', ];
+        } // if
+
         SpotTiming::stop(__CLASS__.'::'.__FUNCTION__, [$filterValueSql, $addFields, $sortFields]);
 
         //var_dump($filterValueSql);
@@ -389,4 +535,38 @@ class dbfts_mysql extends dbfts_abs
     }
 
     // createTextQuery()
+
+    /*
+     * True when every boolean search value has matching double quotes and
+     * parentheses, so wrapping each of them in parentheses cannot change how
+     * MySQL groups the terms.
+     */
+    private function isBalanced($values)
+    {
+        foreach ($values as $value) {
+            if ((substr_count($value, '"') % 2) != 0) {
+                return false;
+            } // if
+
+            // parentheses inside a quoted phrase are just text
+            $unquoted = preg_replace('/"[^"]*"/', '', $value);
+            $depth = 0;
+            $len = strlen($unquoted);
+            for ($i = 0; $i < $len; $i++) {
+                if ($unquoted[$i] == '(') {
+                    $depth++;
+                } elseif (($unquoted[$i] == ')') && (--$depth < 0)) {
+                    return false;
+                } // elseif
+            } // for
+
+            if ($depth != 0) {
+                return false;
+            } // if
+        } // foreach
+
+        return true;
+    }
+
+    // isBalanced()
 } // dbfts_mysql
