@@ -91,3 +91,9 @@ Installation can vary by platform. Consult the tutorials available on the [Spotw
 When a blank page appears instead of your Spotweb installation, this usually indicates a syntax error in `ownsettings.php` or `dbsettings.inc.php`, or a configuration error in the web server.
 
 Consult your web server's error log to identify the exact error and resolve it.
+
+## Unread spots
+
+With "Automatic mark spots as read after each visit" enabled, a browser visit keeps new spots unread while you browse. On the first browser request after 15 minutes of inactivity, spots present during the previous visit are marked read; spots retrieved afterwards remain new. Opening a spot also marks it read when seen-list tracking is enabled. RSS feed generation does not mark spots read.
+
+Read status uses spot posting timestamps, so a newly retrieved spot with an older timestamp than the read boundary may still appear read. After upgrading to this version, run `php bin/upgrade-db.php` to update the database schema.

@@ -12,7 +12,9 @@ interface Dao_UserFilterCount
 
     public function resetFilterCountForUser($userId);
 
-    public function updateCurrentFilterCounts();
+    public function captureCurrentFilterCounts($userId);
+
+    public function clampFilterCountsAfterRemoval();
 
     public function markFilterCountAsSeen($userId);
 } // Dao_UserFilterCount

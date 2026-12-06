@@ -78,6 +78,8 @@ class Dao_Base_User implements Dao_User
 								u.lastlogin AS lastlogin,
 								u.lastvisit AS lastvisit,
 								u.lastread AS lastread,
+								u.visithit AS visithit,
+								u.visitstamp AS visitstamp,
 								u.lastapiusage AS lastapiusage,
 								s.publickey AS publickey,
 								s.avatar AS avatar,
@@ -104,6 +106,26 @@ class Dao_Base_User implements Dao_User
     }
 
     // getUser
+
+    public function lockVisit($userid)
+    {
+        $this->_conn->modify(
+            'UPDATE users SET visithit = visithit WHERE id = :userid',
+            [':userid' => [$userid, PDO::PARAM_INT]]
+        );
+    }
+
+    public function setVisitSnapshot($userid, $hit, $stamp)
+    {
+        $this->_conn->modify(
+            'UPDATE users SET visithit = :hit, visitstamp = :stamp WHERE id = :userid',
+            [
+                ':hit'    => [$hit, PDO::PARAM_INT],
+                ':stamp'  => [$stamp, PDO::PARAM_INT],
+                ':userid' => [$userid, PDO::PARAM_INT],
+            ]
+        );
+    }
 
     /*
      * Retrieve a list of userids and some basic properties

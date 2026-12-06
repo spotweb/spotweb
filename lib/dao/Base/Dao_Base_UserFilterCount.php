@@ -204,37 +204,29 @@ class Dao_Base_UserFilterCount implements Dao_UserFilterCount
 
     // resetFilterCountForUser
 
-    /*
-     * Updates the last filtercounts for sessions which are active at the moment
-     */
-    public function updateCurrentFilterCounts()
+    public function captureCurrentFilterCounts($userId)
     {
-        /*
-         * Update the current filter counts if the session
-         * is still active
-         */
-        $filterList = $this->_conn->arrayQuery('SELECT currentspotcount,
-		                                               lastupdate,
-		                                               filterhash
-		                                          FROM filtercounts
-		                                          WHERE userid = -1');
-        foreach ($filterList as $filter) {
-            $this->_conn->modify(
-                'UPDATE filtercounts
-										SET currentspotcount = :currentspotcount,
-											lastupdate = :lastupdate
-										WHERE (filterhash = :filterhash)
-										  AND (userid IN (SELECT userid FROM sessions WHERE lasthit > lastupdate GROUP BY userid ))',
-                [
-                    ':currentspotcount' => [$filter['currentspotcount'], PDO::PARAM_INT],
-                    ':lastupdate'       => [$filter['lastupdate'], PDO::PARAM_INT],
-                    ':filterhash'       => [$filter['filterhash'], PDO::PARAM_STR],
-                ]
-            );
-        } // foreach
+        $this->_conn->modify(
+            'UPDATE filtercounts SET currentspotcount = (
+                SELECT t.currentspotcount FROM filtercounts t
+                WHERE t.userid = -1 AND t.filterhash = filtercounts.filterhash
+             )
+             WHERE userid = :userid AND EXISTS (
+                SELECT 1 FROM filtercounts t WHERE t.userid = -1 AND t.filterhash = filtercounts.filterhash
+             )',
+            [':userid' => [$userId, PDO::PARAM_INT]]
+        );
     }
 
-    // updateCurrentFilterCounts
+    /*
+     * Clamp cached counts after spot removal where required by the database engine.
+     */
+    public function clampFilterCountsAfterRemoval()
+    {
+        // Only MySQL needs to clamp counts after removed spots.
+    }
+
+    // clampFilterCountsAfterRemoval
 
     /*
      * Mark all filters as read

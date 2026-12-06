@@ -951,13 +951,13 @@ class Dao_Base_Spot implements Dao_Spot
      *
      * @return int
      */
-    public function getMaxMessageTime()
+    public function getMaxMessageTime($emptyValue = null)
     {
         SpotTiming::start(__CLASS__.'::'.__FUNCTION__);
 
         $stamp = $this->_conn->singleQuery('SELECT MAX(stamp) AS stamp FROM spots');
-        if ($stamp == null) {
-            $stamp = time();
+        if ($stamp === null) {
+            $stamp = ($emptyValue === null) ? time() : $emptyValue;
         } // if
 
         SpotTiming::stop(__CLASS__.'::'.__FUNCTION__, [$stamp]);

@@ -22,33 +22,21 @@ class Dao_Mysql_UserFilterCount extends Dao_Base_UserFilterCount
 
     // resetFilterCountForUser
 
-    /*
-     * Updates the last filtercounts for sessions which are active at the moment
-     */
-    public function updateCurrentFilterCounts()
+    public function captureCurrentFilterCounts($userId)
     {
-        /*
-         * We do this in two parts because MySQL seems to fall over
-         * when we use a subquery
-         */
-        $sessionList = $this->_conn->arrayQuery('SELECT s.userid FROM sessions s 
-														   INNER JOIN filtercounts f ON (f.userid = s.userid) 
-												 WHERE lasthit > f.lastupdate 
-												 GROUP BY s.userid');
+        $this->_conn->modify(
+            'UPDATE filtercounts f, filtercounts t
+             SET f.currentspotcount = t.currentspotcount
+             WHERE f.filterhash = t.filterhash AND t.userid = -1 AND f.userid = :userid',
+            [':userid' => [$userId, PDO::PARAM_INT]]
+        );
+    }
 
-        /*
-         * Update the current filter counts if the session
-         * is still active
-         */
-        if (!empty($sessionList)) {
-            $this->_conn->modify('UPDATE filtercounts f, filtercounts t 
-									SET f.currentspotcount = t.currentspotcount,
-										f.lastupdate = t.lastupdate
-									WHERE (f.filterhash = t.filterhash) 
-									  AND (t.userid = -1)
-									  AND (f.userid IN ('.$this->_conn->arrayValToIn($sessionList, 'userid').'))');
-        } // if
-
+    /*
+     * Clamp cached counts after spot removal.
+     */
+    public function clampFilterCountsAfterRemoval()
+    {
         /*
          * Sometimes retrieve removes some spots, make sure
          * we do not get confusing results
@@ -60,7 +48,7 @@ class Dao_Mysql_UserFilterCount extends Dao_Base_UserFilterCount
 								  AND (t.userid = -1)');
     }
 
-    // updateCurrentFilterCounts
+    // clampFilterCountsAfterRemoval
 
     /*
      * Mark all filters as read

@@ -71,14 +71,8 @@ class Services_Actions_CacheNewSpotCount
     {
         $statisticsUpdate = [];
 
-        /*
-         * Update the filter counts for the users.
-         *
-         * Basically it compares the lasthit of the session with the lastupdate
-         * of the filters. If lasthit>lastupdate, it will store the lastupdate as
-         * last counters read, hence we need to do it here and not at the end.
-         */
-        $this->_userFilterCountDao->updateCurrentFilterCounts();
+        // Keep counts valid if previously counted spots have been removed.
+        $this->_userFilterCountDao->clampFilterCountsAfterRemoval();
 
         /*
          * First we want a unique list of all currently
