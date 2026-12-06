@@ -66,8 +66,44 @@ class dbfts_mysql extends dbfts_abs
             $stopWords = $this->stop_words;
         }
         $validTerms = [];
+        $pendingOp = '';
 
         foreach ($this->splitWords($searchValue) as $term) {
+            /*
+             * splitWords() emits a leading boolean operator before a quoted
+             * phrase (e.g. '+"Game of Thrones"') as a standalone '+' token.
+             * Attach it to the next kept term so dropping an invalid term
+             * never leaves a bare operator that fails MySQL syntax parsing.
+             */
+            if (in_array($term, ['+', '-', '~', '<', '>'], true)) {
+                $pendingOp = $term;
+                continue;
+            } // if
+
+            $unwrapped = trim($term, '()');
+            $isPhrase = (strlen($unwrapped) > 1) && ($unwrapped[0] === '"');
+
+            if ($isPhrase) {
+                $phraseBody = trim($unwrapped, '"');
+                $words = preg_split('/[^\p{L}\p{N}_\']+/u', $phraseBody, -1, PREG_SPLIT_NO_EMPTY);
+                if ($words === false) {
+                    $words = [];
+                } // if
+                $hasValidWord = false;
+                foreach ($words as $word) {
+                    if ((mb_strlen($word, 'UTF-8') >= $minWordLen) && !in_array(strtolower($word), $stopWords, true)) {
+                        $hasValidWord = true;
+                        break;
+                    } // if
+                } // foreach
+
+                if ($hasValidWord) {
+                    $validTerms[] = $pendingOp.$term;
+                } // if
+                $pendingOp = '';
+                continue;
+            } // if
+
             $termValue = trim($term, "()'\"");
             $termValue = ltrim($termValue, '+-~<>');
             $termValue = rtrim($termValue, '*');
@@ -76,16 +112,17 @@ class dbfts_mysql extends dbfts_abs
 
             foreach ($words as $word) {
                 if ($word !== '' &&
-                    ((strlen($word) < $minWordLen) || in_array(strtolower($word), $stopWords))) {
+                    ((mb_strlen($word, 'UTF-8') < $minWordLen) || in_array(strtolower($word), $stopWords, true))) {
                     $hasInvalidWord = true;
                     break;
-                }
-            }
+                } // if
+            } // foreach
 
             if (!$hasInvalidWord) {
-                $validTerms[] = $term;
-            }
-        }
+                $validTerms[] = $pendingOp.$term;
+            } // if
+            $pendingOp = '';
+        } // foreach
 
         return implode(' ', $validTerms);
     }
@@ -260,9 +297,11 @@ class dbfts_mysql extends dbfts_abs
                 /*
                  * + and - are only allowed at the beginning of the search to
                  * enforce it as an search operator. If they are in the
-                 * words themselves, we fall back to LIKE
+                 * words themselves, we fall back to LIKE. Inside a quoted
+                 * phrase MySQL reads them as word separators, so a phrase
+                 * like "Spider-Man" can still use the index.
                  */
-                if ((strpos($strippedTerm, '-') > 0) || (strpos($strippedTerm, '+') > 0) || (strpos($strippedTerm, '/') > 0)) {
+                if (($term[0] != '"') && ((strpos($strippedTerm, '-') > 0) || (strpos($strippedTerm, '+') > 0) || (strpos($strippedTerm, '/') > 0))) {
                     $hasSearchOpAsTerm = true;
                 } // if
 
@@ -297,15 +336,31 @@ class dbfts_mysql extends dbfts_abs
                  * we must disable the FTS completely.
                  *
                  */
-                if ((!$hasPhraseWithOnlyInvalids) && ($term[0] == '"')) {
+                if ($term[0] == '"') {
                     $tmpFoundValidTerms = false;
 
-                    $tmpTermList = explode(' ', $strippedTerm);
+                    /*
+                     * Split the phrase into words the way MySQL indexes it:
+                     * "X-Men" is the words X and Men, both too short to be in
+                     * the index, so it has to be found with LIKE. Punctuated
+                     * phrases containing a short word or stopword (such as
+                     * "A-Team") also keep the LIKE guard alongside MATCH.
+                     */
+                    $tmpTermList = preg_split('/[^\p{L}\p{N}_\']+/u', $strippedTerm, -1, PREG_SPLIT_NO_EMPTY);
+                    if ($tmpTermList === false) {
+                        $tmpTermList = [];
+                    } // if
                     foreach ($tmpTermList as $tmpTerm) {
-                        if (strlen($tmpTerm) >= $minWordLen) {
-                            if (in_array(strtolower($tmpTerm), $stopWords) === false) {
-                                $tmpFoundValidTerms = true;
-                            } // if
+                        $isShort = (mb_strlen($tmpTerm, 'UTF-8') < $minWordLen);
+                        $isStopword = in_array(strtolower($tmpTerm), $stopWords, true);
+                        if ($isShort) {
+                            $hasTooShortWords = true;
+                        } // if
+                        if ($isStopword) {
+                            $hasStopWords = true;
+                        } // if
+                        if (!$isShort && !$isStopword) {
+                            $tmpFoundValidTerms = true;
                         } // if
                     } // foreach
 
