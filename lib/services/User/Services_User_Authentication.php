@@ -309,6 +309,7 @@ class Services_User_Authentication
     {
         $db = $this->_daoFactory->getConnection();
         $db->beginTransaction();
+
         try {
             // Serialize simultaneous browser requests for the same user.
             $this->_userDao->lockVisit($userRecord['userid']);
@@ -340,8 +341,10 @@ class Services_User_Authentication
             $db->commit();
         } catch (Exception $e) {
             $db->rollback();
+
             throw $e;
         }
+
         return $userRecord;
     }
 
