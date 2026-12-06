@@ -142,6 +142,8 @@ class dbfts_mysql extends dbfts_abs
         $filterValueSql = [];
         $sortFields = [];
         $addFields = [];
+        $booleanValues = [];
+        $booleanFields = [];
 
         /*
          * MySQL/MariaDB fulltext indexes have configurable minimum token
@@ -463,6 +465,8 @@ class dbfts_mysql extends dbfts_abs
                 if ($matchSearchValue !== '') {
                     $matchPart = ' MATCH('.$field.') AGAINST ('.$this->_db->safe($matchSearchValue).' IN BOOLEAN MODE)';
                     $queryPart[] = $matchPart;
+                    $booleanValues[] = $matchSearchValue;
+                    $booleanFields[] = $field;
                 } else {
                     $searchMode = 'normal';
                 }
@@ -494,6 +498,29 @@ class dbfts_mysql extends dbfts_abs
             }  // if
         } // foreach
 
+        /*
+         * The query parser joins the text searches on a field with the operator
+         * of the first one, and the newznab API ORs them: a movie's title OR its
+         * original title, "Seizoen 1" OR "Season 1" OR "S01*" for a season.
+         * MySQL cannot use a FULLTEXT index for an OR of MATCH()es, so it
+         * evaluates them for every spot, which takes seconds on a large database.
+         *
+         * When every branch is a boolean MATCH on the same field, also require
+         * one MATCH which holds whenever any of them does: '(branch 1) (branch 2) ...'.
+         * The result stays the same, but MySQL can answer it from the index and
+         * only has to check the branches for the spots it finds.
+         */
+        if ((count($filterValueSql) > 1) &&
+            isset($searchFields[0]['booloper']) &&
+            ($searchFields[0]['booloper'] == 'OR') &&
+            (count($booleanValues) == count($filterValueSql)) &&
+            (count(array_unique($booleanFields)) === 1) &&
+            $this->isBalanced($booleanValues)) {
+            $anyBranch = '('.implode(') (', $booleanValues).')';
+            $filterValueSql = [' (MATCH('.$booleanFields[0].') AGAINST ('.$this->_db->safe($anyBranch).' IN BOOLEAN MODE)'.
+                              ' AND ('.implode(' OR ', $filterValueSql).')) ', ];
+        } // if
+
         SpotTiming::stop(__CLASS__.'::'.__FUNCTION__, [$filterValueSql, $addFields, $sortFields]);
 
         //var_dump($filterValueSql);
@@ -508,4 +535,38 @@ class dbfts_mysql extends dbfts_abs
     }
 
     // createTextQuery()
+
+    /*
+     * True when every boolean search value has matching double quotes and
+     * parentheses, so wrapping each of them in parentheses cannot change how
+     * MySQL groups the terms.
+     */
+    private function isBalanced($values)
+    {
+        foreach ($values as $value) {
+            if ((substr_count($value, '"') % 2) != 0) {
+                return false;
+            } // if
+
+            // parentheses inside a quoted phrase are just text
+            $unquoted = preg_replace('/"[^"]*"/', '', $value);
+            $depth = 0;
+            $len = strlen($unquoted);
+            for ($i = 0; $i < $len; $i++) {
+                if ($unquoted[$i] == '(') {
+                    $depth++;
+                } elseif (($unquoted[$i] == ')') && (--$depth < 0)) {
+                    return false;
+                } // elseif
+            } // for
+
+            if ($depth != 0) {
+                return false;
+            } // if
+        } // foreach
+
+        return true;
+    }
+
+    // isBalanced()
 } // dbfts_mysql
