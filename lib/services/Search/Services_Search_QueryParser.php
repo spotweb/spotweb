@@ -293,7 +293,7 @@ class Services_Search_QueryParser
 
                     // dont filter the zz types (games/apps)
                     if ($type[1] !== 'z') {
-                        $tmpStr .= " AND (s.subcatz = '".$type."|')";
+                        $tmpStr .= ' AND (s.subcatz = '.$this->_dbEng->safe($type.'|').')';
                     } // if
 
                     $subcatItems = [];
@@ -306,9 +306,9 @@ class Services_Search_QueryParser
                              * can perform an equality filter instead of a LIKE
                              */
                             if ($subcat == 'a') {
-                                $subcatValues[] = "(s.subcata = '".$subcat.$subcatValue."|') ";
+                                $subcatValues[] = '(s.subcata = '.$this->_dbEng->safe($subcat.$subcatValue.'|').') ';
                             } elseif (in_array($subcat, ['b', 'c', 'd'])) {
-                                $subcatValues[] = '(s.subcat'.$subcat." LIKE '%".$subcat.$subcatValue."|%') ";
+                                $subcatValues[] = '(s.subcat'.$subcat.' LIKE '.$this->_dbEng->safe('%'.$subcat.$subcatValue.'|%').') ';
                             } // if
                         } // foreach
 
