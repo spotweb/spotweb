@@ -1,7 +1,7 @@
 <?php
 
     // JSON for the dialogs, HTML when $data['renderhtml'] is set
-    function showResults(Dto_FormResult $result, array $data = null)
+    function showResults(Dto_FormResult $result, ?array $data = null)
     {
         if ($result->isSubmitted()) {
             if (isset($data['renderhtml'])) {
