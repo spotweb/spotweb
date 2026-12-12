@@ -1,0 +1,225 @@
+/**
+ * @param buttonClick submit handler; null posts the form and expects JSON
+ * @param successAction 'autoclose', 'showresultsonly' or 'reload'
+ */
+function openDialog(divid, title, url, buttonClick, successAction, closeCb, openCb) {
+    var $dialdiv = $("#" + divid);
+
+    function positionDialogAboveToolbar() {
+        var $dialog = $dialdiv.closest(".ui-dialog");
+        var toolbarHeight = $("#toolbar").outerHeight() || 0;
+        var scrollTop = $(window).scrollTop() || 0;
+        var minTop = scrollTop + toolbarHeight + 12;
+        var currentTop = parseInt($dialog.css("top"), 10);
+
+        if ($dialog.length) {
+            $dialog.css("z-index", 9000);
+
+            if (isNaN(currentTop) || currentTop < minTop) {
+                $dialog.css("top", minTop + "px");
+            }
+        }
+
+        $(".ui-widget-overlay").css("z-index", 8900);
+    }
+
+    if (!$dialdiv.is(".ui-dialog-content")) {
+        $dialdiv.dialog( {
+            title: title,
+            autoOpen: false,
+            resizable: false,
+            position: 'center',
+            stack: true,
+            closeOnEscape: true,
+            height: 'auto',
+            width: 'auto',
+            modal: true
+        } );
+    } // if
+
+    // The option alone doesn't always update the title
+    $dialdiv.dialog("option", 'title', title);
+    $("span.ui-dialog-title").text(title);
+
+    if (!buttonClick) {
+        var buttonClick = function() {
+            // this is the clicked button; serialize() leaves it out
+            var formdata = $(this).attr("name") + "=" + $(this).val();
+            formdata = $(this.form).serialize() + "&" + formdata;
+
+            // Busy until the answer is in, so a slow request isn't sent twice
+            var $button = $(this);
+            if ($button.prop("disabled")) {
+                return false;
+            } // if
+            $button.prop("disabled", true).addClass("busy");
+
+            $.ajax({
+                complete: function() {
+                    $button.prop("disabled", false).removeClass("busy");
+                },
+                type: "POST",
+                url: this.form.action,
+                dataType: "json",
+                data: formdata,
+                success: function(data) {
+                    var $dialdiv = $("#"+divid);
+
+                    if ((data.result == 'success') && (successAction == 'autoclose')) {
+                        $dialdiv.dialog('close');
+                        $dialdiv.empty();
+                        dialogDoneToast($button.attr("name"));
+
+                        if (closeCb) {
+                            closeCb();
+                        } // if
+                    } else {
+                        if (successAction == 'reload') {
+                            loadDialogContent(false);
+                        } // if
+
+                        if ((successAction == 'showresultsonly') && (data.result == 'success')) {
+                            // Refresh what the dialog changed (e.g. the user list) once it closes
+                            if (closeCb) {
+                                $dialdiv.one('dialogclose', function() { closeCb(); });
+                            } // if
+
+                            if (data.data && data.data.username && data.data.password) {
+                                showCreatedUser($dialdiv, data.data.username, data.data.password);
+                                return;
+                            } // if
+
+                            $dialdiv.empty();
+                            $dialdiv.html("<ul class='formerrors'></ul><ul class='forminformation'></ul>");
+                        } // if
+
+                        var $formerrors = $dialdiv.find("ul.formerrors");
+                        $formerrors.empty();
+                        $.each(data.errors, function(key, val) {
+                            $formerrors.append("<li>" + val + "</li>");
+                        }); // each
+
+                        var $forminfo = $dialdiv.find("ul.forminformation");
+                        $forminfo.empty();
+                        $.each(data.info, function(key, val) {
+                            $forminfo.append("<li>" + val + "</li>");
+                        }); // each
+                    } // if post was not successful
+                }, // success()
+                // E.g. a PHP warning before the JSON: the action may still have been done
+                error: function() {
+                    var $dialdiv = $("#"+divid);
+                    var $formerrors = $dialdiv.find("ul.formerrors");
+                    if (!$formerrors.length) {
+                        $formerrors = $("<ul class='formerrors'></ul>").prependTo($dialdiv);
+                    } // if
+                    $formerrors.html("<li><t>Something went wrong. Check the result before you try again.</t></li>");
+                } // error()
+            }); // ajax call to submit the form
+
+            return false;
+        }; // buttonClick
+    } // if not defined
+
+    function loadDialogContent(async) {
+        $.ajax({
+            type: "GET",
+            dataType: "html",
+            async: async,
+            url: url,
+            data: {},
+            success: function(response) {
+                var $dialdiv = $("#" + divid);
+                $dialdiv.empty().html(response);
+
+                $dialdiv.data('dialogurl', url);
+
+                // Per button, so we know which submit button was pressed
+                var $buttons = $("#" + divid + " input[type='submit']");
+                $buttons.click(buttonClick);
+
+                if (openCb) {
+                    openCb();
+                } // if
+
+                $dialdiv.dialog('open');
+                positionDialogAboveToolbar();
+
+                return false;
+            } // success function
+        }); // ajax call
+    } // loadDialogContent
+
+    loadDialogContent(true);
+    return false;
+} // openDialog
+
+// Confirms what a dialog button did, the same way the settings pages confirm a save
+function dialogDoneToast(buttonName) {
+    var action = (/\[(\w+)\]$/.exec(buttonName || '') || [])[1];
+    var texts = {
+        submitedit: "<t>Saved</t>", submitchangename: "<t>Saved</t>", submitchangefilter: "<t>Saved</t>",
+        submitaddgroup: "<t>Added</t>", submitaddfilter: "<t>Added</t>", submitaddspotterid: "<t>Added</t>",
+        submitdelete: "<t>Deleted</t>", submitremovegroup: "<t>Deleted</t>", submitremovefilter: "<t>Deleted</t>", submitremovespotterid: "<t>Deleted</t>"
+    };
+    if (texts[action]) {
+        novaToast(texts[action]);
+    } // if
+}
+
+function novaToast(text) {
+    $('.novaToast').remove();
+    $("<div class='novaToast' role='status'></div>").text(text).appendTo(document.body);
+}
+
+// Result of "Add user": the details to pass on, with a copy button for the password
+function showCreatedUser($dialdiv, username, password) {
+    var $view = $(
+        "<div class='createdUser'>" +
+            "<div class='createdIcon' aria-hidden='true'></div>" +
+            "<h3><t>User added</t></h3>" +
+            "<p class='createdHint'><t>Pass these details on to the new user. The password can be changed after logging in.</t></p>" +
+            "<dl class='createdDetails'>" +
+                "<dt><t>Username</t></dt><dd><code class='createdName'></code></dd>" +
+                "<dt><t>Password</t></dt><dd><code class='createdPassword'></code>" +
+                    "<button type='button' class='greyButton copyPassword'><t>Copy</t></button></dd>" +
+            "</dl>" +
+            "<div class='dialogActions'><button type='button' class='greyButton primary closeCreated'><t>Close</t></button></div>" +
+        "</div>");
+    $view.find('.createdName').text(username);
+    $view.find('.createdPassword').text(password);
+
+    $view.find('.copyPassword').on('click', function() {
+        var $btn = $(this);
+        copyText(password, $view.find('.createdPassword')[0], function(ok) {
+            $btn.text(ok ? "<t>Copied</t>" : "<t>Select and copy it yourself</t>").toggleClass('copied', ok);
+            setTimeout(function() { $btn.text("<t>Copy</t>").removeClass('copied'); }, 2000);
+        });
+    });
+    $view.find('.closeCreated').on('click', function() { $dialdiv.dialog('close'); });
+
+    $dialdiv.empty().append($view);
+    $view.find('.copyPassword').focus();
+}
+
+// The clipboard API needs https (or localhost); fall back to selecting the text and execCommand
+function copyText(text, element, done) {
+    if (navigator.clipboard && window.isSecureContext) {
+        navigator.clipboard.writeText(text).then(function() { done(true); }, function() { done(copyBySelection(element)); });
+    } else {
+        done(copyBySelection(element));
+    }
+}
+
+function copyBySelection(element) {
+    try {
+        var range = document.createRange();
+        range.selectNodeContents(element);
+        var sel = window.getSelection();
+        sel.removeAllRanges();
+        sel.addRange(range);
+        return document.execCommand('copy');
+    } catch (e) {
+        return false;
+    }
+}

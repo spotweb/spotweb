@@ -1038,6 +1038,7 @@ class ComposerStaticInit504c4440a019baf1c7be3e9f33abe7d1
         'SpotTemplateHelper_Examplechild' => __DIR__ . '/../..' . '/templates/examplechild/SpotTemplateHelper_Examplechild.php',
         'SpotTemplateHelper_Mobile' => __DIR__ . '/../..' . '/templates/mobile/SpotTemplateHelper_Mobile.php',
         'SpotTemplateHelper_Modern' => __DIR__ . '/../..' . '/templates/modern/SpotTemplateHelper_Modern.php',
+        'SpotTemplateHelper_Nova' => __DIR__ . '/../..' . '/templates/nova/SpotTemplateHelper_Nova.php',
         'SpotTemplateHelper_We1rdo' => __DIR__ . '/../..' . '/templates/we1rdo/SpotTemplateHelper_We1rdo.php',
         'SpotThemes' => __DIR__ . '/../..' . '/lib/SpotThemes.php',
         'SpotTiming' => __DIR__ . '/../..' . '/lib/SpotTiming.php',

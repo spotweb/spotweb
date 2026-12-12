@@ -1,0 +1,50 @@
+/*
+ * Nova category / quick-link icons: one SVG per icon in img/icons, used as a mask
+ * so the icon takes the text colour (works in light and dark mode).
+ */
+.spoticon {
+    display: inline-block;
+    width: 16px;
+    height: 16px;
+    background: currentColor;
+    -webkit-mask: url(../img/icons/custom.svg) center / contain no-repeat;
+    mask: url(../img/icons/custom.svg) center / contain no-repeat;
+}
+.spoticon-apple { -webkit-mask-image: url(../img/icons/apple.svg); mask-image: url(../img/icons/apple.svg); }
+.spoticon-application { -webkit-mask-image: url(../img/icons/application.svg); mask-image: url(../img/icons/application.svg); }
+.spoticon-bluray { -webkit-mask-image: url(../img/icons/bluray.svg); mask-image: url(../img/icons/bluray.svg); }
+.spoticon-book { -webkit-mask-image: url(../img/icons/book.svg); mask-image: url(../img/icons/book.svg); }
+.spoticon-config { -webkit-mask-image: url(../img/icons/config.svg); mask-image: url(../img/icons/config.svg); }
+.spoticon-controller { -webkit-mask-image: url(../img/icons/controller.svg); mask-image: url(../img/icons/controller.svg); }
+.spoticon-custom { -webkit-mask-image: url(../img/icons/custom.svg); mask-image: url(../img/icons/custom.svg); }
+.spoticon-divx { -webkit-mask-image: url(../img/icons/divx.svg); mask-image: url(../img/icons/divx.svg); }
+.spoticon-download { -webkit-mask-image: url(../img/icons/download.svg); mask-image: url(../img/icons/download.svg); }
+.spoticon-dvd { -webkit-mask-image: url(../img/icons/dvd.svg); mask-image: url(../img/icons/dvd.svg); }
+.spoticon-eye { -webkit-mask-image: url(../img/icons/eye.svg); mask-image: url(../img/icons/eye.svg); }
+.spoticon-fav { -webkit-mask-image: url(../img/icons/fav.svg); mask-image: url(../img/icons/fav.svg); }
+.spoticon-female { -webkit-mask-image: url(../img/icons/female.svg); mask-image: url(../img/icons/female.svg); }
+.spoticon-film { -webkit-mask-image: url(../img/icons/film.svg); mask-image: url(../img/icons/film.svg); }
+.spoticon-hd { -webkit-mask-image: url(../img/icons/hd.svg); mask-image: url(../img/icons/hd.svg); }
+.spoticon-help { -webkit-mask-image: url(../img/icons/help.svg); mask-image: url(../img/icons/help.svg); }
+.spoticon-home { -webkit-mask-image: url(../img/icons/home.svg); mask-image: url(../img/icons/home.svg); }
+.spoticon-ipod { -webkit-mask-image: url(../img/icons/ipod.svg); mask-image: url(../img/icons/ipod.svg); }
+.spoticon-linux { -webkit-mask-image: url(../img/icons/linux.svg); mask-image: url(../img/icons/linux.svg); }
+.spoticon-mac { -webkit-mask-image: url(../img/icons/mac.svg); mask-image: url(../img/icons/mac.svg); }
+.spoticon-mpg { -webkit-mask-image: url(../img/icons/mpg.svg); mask-image: url(../img/icons/mpg.svg); }
+.spoticon-music { -webkit-mask-image: url(../img/icons/music.svg); mask-image: url(../img/icons/music.svg); }
+.spoticon-nintendo_ds { -webkit-mask-image: url(../img/icons/nintendo_ds.svg); mask-image: url(../img/icons/nintendo_ds.svg); }
+.spoticon-nintendo_wii { -webkit-mask-image: url(../img/icons/nintendo_wii.svg); mask-image: url(../img/icons/nintendo_wii.svg); }
+.spoticon-pda { -webkit-mask-image: url(../img/icons/pda.svg); mask-image: url(../img/icons/pda.svg); }
+.spoticon-phone { -webkit-mask-image: url(../img/icons/phone.svg); mask-image: url(../img/icons/phone.svg); }
+.spoticon-picture { -webkit-mask-image: url(../img/icons/picture.svg); mask-image: url(../img/icons/picture.svg); }
+.spoticon-playstation { -webkit-mask-image: url(../img/icons/playstation.svg); mask-image: url(../img/icons/playstation.svg); }
+.spoticon-refresh { -webkit-mask-image: url(../img/icons/refresh.svg); mask-image: url(../img/icons/refresh.svg); }
+.spoticon-spotweb { -webkit-mask-image: url(../img/icons/spotweb.svg); mask-image: url(../img/icons/spotweb.svg); }
+.spoticon-stats { -webkit-mask-image: url(../img/icons/stats.svg); mask-image: url(../img/icons/stats.svg); }
+.spoticon-tag { -webkit-mask-image: url(../img/icons/tag.svg); mask-image: url(../img/icons/tag.svg); }
+.spoticon-today { -webkit-mask-image: url(../img/icons/today.svg); mask-image: url(../img/icons/today.svg); }
+.spoticon-tv { -webkit-mask-image: url(../img/icons/tv.svg); mask-image: url(../img/icons/tv.svg); }
+.spoticon-vista { -webkit-mask-image: url(../img/icons/vista.svg); mask-image: url(../img/icons/vista.svg); }
+.spoticon-windows { -webkit-mask-image: url(../img/icons/windows.svg); mask-image: url(../img/icons/windows.svg); }
+.spoticon-wmv { -webkit-mask-image: url(../img/icons/wmv.svg); mask-image: url(../img/icons/wmv.svg); }
+.spoticon-xbox { -webkit-mask-image: url(../img/icons/xbox.svg); mask-image: url(../img/icons/xbox.svg); }

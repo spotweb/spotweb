@@ -525,6 +525,16 @@ class Services_Upgrade_Users
                 $dbCon->rawExec('INSERT INTO grouppermissions(groupid,permissionid,objectid) VALUES(4, '.SpotSecurity::spotsec_create_new_user.", '')");
             }
         }
+
+        //#######################################################################
+        // Security level 0.36
+        //#######################################################################
+        if ($forceReset || ($this->_settings->get('securityversion') < 0.36)) {
+            $exists = $dbCon->singleQuery('SELECT 1 FROM grouppermissions WHERE groupid=3 AND permissionid='.SpotSecurity::spotsec_select_template." AND objectid='nova' LIMIT 1");
+            if (!$exists) {
+                $dbCon->rawExec('INSERT INTO grouppermissions(groupid,permissionid,objectid) VALUES(3, '.SpotSecurity::spotsec_select_template.", 'nova')");
+            }
+        }
     }
 
     // updateSecurityGroups
