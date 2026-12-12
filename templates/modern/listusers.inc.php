@@ -49,7 +49,7 @@
 				</td>
 				<td> <?php echo $user['firstname']; ?> </td>
 				<td> <?php echo $user['lastname']; ?> </td>
-				<td> <?php echo $user['mail']; ?> </td>
+				<td> <?php echo htmlspecialchars($user['mail'], ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8'); ?> </td>
 				<td> <?php echo $tplHelper->formatDate($user['lastvisit'], 'userlist'); ?> </td>
 				<td> <?php echo $groupList; ?> </td>
 				<td> <?php echo $user['lastipaddr']; ?> </td>
