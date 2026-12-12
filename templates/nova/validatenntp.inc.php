@@ -1,4 +1,5 @@
 <?php
+
 /*
  * Settings > Newsservers, "Test connection": connects and logs in with the values
  * in the form (not the saved ones). POST only, with the settings form's token.
