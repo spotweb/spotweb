@@ -1,0 +1,209 @@
+<?php
+
+class SpotTemplateHelper_Nova extends SpotTemplateHelper
+{
+    public function getThemeName()
+    {
+        return 'nova';
+    }
+
+    // getThemeName
+
+    public function getTemplatePreferences()
+    {
+        return ['nova' => []];
+    }
+
+    // getTemplatePreferences
+
+    // Not bundled: older statics pages break the inline (data:) images in it
+    public function getThemeHeaderCssFiles()
+    {
+        return [$this->getThemeAssetPath('css/nova.css').'?v='.(int) @filemtime(__DIR__.'/css/nova.css')];
+    }
+
+    // getThemeHeaderCssFiles
+
+    public function getThemeHeaderJsFiles()
+    {
+        // Not bundled by the statics page, so add the file date: browsers fetch an update
+        return array_map(function ($file) {
+            return $this->getThemeAssetPath('js/'.$file).'?v='.(int) @filemtime(__DIR__.'/js/'.$file);
+        }, ['theme-toggle.js', 'back-fix.js', 'open-spot-fix.js', 'infinite.js']);
+    }
+
+    // getThemeHeaderJsFiles
+
+    // Decimal and thousands separator for the user's language
+    public function getNumberSeparators()
+    {
+        $lang = isset($this->_currentSession['user']['prefs']['user_language']) ? $this->_currentSession['user']['prefs']['user_language'] : 'en_US';
+        switch ($lang) {
+            case 'nl_NL':
+            case 'de_DE':
+            case 'tr_TR': return [',', '.'];
+            case 'fr_FR': return [',', "\u{202F}"];
+            default: return ['.', ','];
+        } // switch
+    }
+
+    // getNumberSeparators
+
+    public function formatNumber($number, $decimals = 0)
+    {
+        list($dec, $thousands) = $this->getNumberSeparators();
+
+        return number_format((float) $number, $decimals, $dec, $thousands);
+    }
+
+    // formatNumber
+
+    // Same rounding as the base helper (whole bytes/KB, 2 decimals above), in the user's number style
+    public function format_size($size)
+    {
+        $sizes = [' Bytes', ' KB', ' MB', ' GB', ' TB', ' PB', ' EB', ' ZB', ' YB'];
+        if ($size == 0) {
+            return 'n/a';
+        } // if
+
+        $i = (int) floor(log($size, 1024));
+        $value = round($size / pow(1024, $i), $i > 1 ? 2 : 0);
+        $fraction = strpos((string) $value, '.');
+        $decimals = ($fraction === false) ? 0 : strlen((string) $value) - $fraction - 1;
+
+        return $this->formatNumber($value, $decimals).$sizes[$i];
+    }
+
+    // format_size
+
+    /*
+     * Statistics as data (labels + values per graph) so the page can draw its own
+     * charts in the theme colours instead of showing the server-rendered images
+     */
+    public function getStatisticsChartData($limit)
+    {
+        $svcPrv_Stats = $this->statisticsProvider();
+
+        $charts = [];
+        foreach (array_keys($svcPrv_Stats->getValidStatisticsGraphs()) as $graph) {
+            $data = $svcPrv_Stats->getChartData($graph, $limit);
+            if ($data !== null) {
+                $charts[$graph] = $data;
+            } // if
+        } // foreach
+
+        return $charts;
+    }
+
+    // getStatisticsChartData
+
+    // Spots over time in the period, optionally for one head category
+    public function getStatisticsTimeline($limit, $category = null)
+    {
+        return $this->statisticsProvider()->getTimelineData($limit, $category);
+    }
+
+    // Per subcategory type (type, format, genre, ...) the counts within a head category
+    public function getStatisticsBreakdown($limit, $category)
+    {
+        $svcPrv_Stats = $this->statisticsProvider();
+
+        $charts = [];
+        foreach ($svcPrv_Stats->getSubcatTypes($category) as $subcatType) {
+            $data = $svcPrv_Stats->getSubcatChartData($limit, $category, $subcatType);
+            if (!empty($data['values'])) {
+                $charts[$subcatType] = $data;
+            } // if
+        } // foreach
+
+        return $charts;
+    }
+
+    // A preset period or a date range 'YYYYMMDD-YYYYMMDD'
+    public function isValidStatisticsLimit($limit)
+    {
+        return $this->statisticsProvider()->isValidLimit($limit);
+    }
+
+    public function isStatisticsRange($limit)
+    {
+        return $this->statisticsProvider()->isRange($limit);
+    }
+
+    /*
+     * The theme also runs on a Spotweb without its backend changes (installed
+     * from a zip); these tell whether the retrieve status and full statistics are there.
+     */
+    public function hasRetrieveStatus()
+    {
+        return method_exists('SpotTemplateHelper', 'isRetrieverRunning');
+    }
+
+    public function hasFullStatistics()
+    {
+        return method_exists('Services_Providers_Statistics', 'getTimelineData');
+    }
+
+    // Highest spot id: the retrieve status counts the spots added after it
+    public function getNewestSpotId()
+    {
+        return (int) $this->_daoFactory->getConnection()->singleQuery('SELECT MAX(id) FROM spots');
+    }
+
+    // Oldest and newest spot, as timestamps
+    public function getStatisticsSpan()
+    {
+        $spotDao = $this->_daoFactory->getSpotDao();
+
+        return [(int) $spotDao->getOldestSpotTimestamp(), (int) $spotDao->getNewestSpotTimestamp()];
+    }
+
+    private function statisticsProvider()
+    {
+        if (!isset($this->_statsProvider)) {
+            $this->_statsProvider = new Services_Providers_Statistics(
+                $this->_daoFactory->getSpotDao(),
+                $this->_daoFactory->getCacheDao($this->_settings->get('cache_path')),
+                $this->getLastSpotUpdates()
+            );
+        } // if
+
+        return $this->_statsProvider;
+    }
+
+    private $_statsProvider;
+
+    /*
+     * Nova brings its own complete stylesheet, so the base theme's style.css is
+     * left out; only the third-party widget styles and the icon sprite remain.
+     */
+    public function getStaticFiles($type)
+    {
+        if ($type !== 'css') {
+            return parent::getStaticFiles($type);
+        } // if
+
+        return [
+            'js/dynatree/skin-vista/ui.dynatree.css',
+            $this->getThemeAssetPath('css/jquery-ui-1.8.23.custom.css'),
+            $this->getThemeAssetPath('css/spoticons.css'),
+            $this->getThemeAssetPath('css/tipTip.css'),
+        ];
+    }
+
+    // getStaticFiles
+
+    protected function getThemePostingJsFile()
+    {
+        return $this->getThemeAssetPath('js/novapost.js');
+    }
+
+    // getThemePostingJsFile
+
+    protected function getThemeExtraStaticFiles($type)
+    {
+        return [];
+    }
+
+    // getThemeExtraStaticFiles
+}

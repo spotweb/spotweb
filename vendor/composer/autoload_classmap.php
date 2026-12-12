@@ -828,6 +828,7 @@ return array(
     'SpotTemplateHelper_Examplechild' => $baseDir . '/templates/examplechild/SpotTemplateHelper_Examplechild.php',
     'SpotTemplateHelper_Mobile' => $baseDir . '/templates/mobile/SpotTemplateHelper_Mobile.php',
     'SpotTemplateHelper_Modern' => $baseDir . '/templates/modern/SpotTemplateHelper_Modern.php',
+    'SpotTemplateHelper_Nova' => $baseDir . '/templates/nova/SpotTemplateHelper_Nova.php',
     'SpotTemplateHelper_We1rdo' => $baseDir . '/templates/we1rdo/SpotTemplateHelper_We1rdo.php',
     'SpotThemes' => $baseDir . '/lib/SpotThemes.php',
     'SpotTiming' => $baseDir . '/lib/SpotTiming.php',
