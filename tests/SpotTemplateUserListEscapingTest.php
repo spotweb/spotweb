@@ -14,12 +14,12 @@ class SpotTemplateUserListEscapingTestHelper
     public function getUserList()
     {
         return [[
-            'userid' => 1,
-            'username' => 'user',
-            'firstname' => 'Test',
-            'lastname' => 'User',
-            'mail' => $this->mail,
-            'lastvisit' => 0,
+            'userid'     => 1,
+            'username'   => 'user',
+            'firstname'  => 'Test',
+            'lastname'   => 'User',
+            'mail'       => $this->mail,
+            'lastvisit'  => 0,
             'lastipaddr' => '127.0.0.1',
         ]];
     }
