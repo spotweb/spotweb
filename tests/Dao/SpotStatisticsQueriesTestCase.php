@@ -264,6 +264,7 @@ abstract class SpotStatisticsQueriesTestCase extends TestCase
         }
         $this->assertFalse($page->isHeld());
         $this->assertTrue($retrieve->acquire());
+
         try {
             $this->assertTrue($page->isHeld());
         } finally {
