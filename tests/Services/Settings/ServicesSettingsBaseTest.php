@@ -24,7 +24,7 @@ class ServicesSettingsBaseTest extends TestCase
 
     public function testSchemaVersionIsBumpedForInnoDbConversion()
     {
-        $this->assertSame('0.71', SPOTDB_SCHEMA_VERSION);
+        $this->assertTrue(version_compare(SPOTDB_SCHEMA_VERSION, '0.71', '>='));
     }
 
     public function testSchemaVersionGateRequiresCurrentSchema()

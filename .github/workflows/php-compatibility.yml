@@ -5,6 +5,36 @@ on:
   pull_request:
 
 jobs:
+  phpunit:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+
+      - name: Set up PHP
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.2'
+          extensions: mbstring, openssl, pcntl, pdo_sqlite
+          tools: composer
+          coverage: none
+
+      - name: Install dependencies
+        run: composer install --no-interaction --prefer-dist
+
+      - name: Verify test extensions
+        run: |
+          php -r 'foreach (["mbstring", "openssl", "pcntl", "pdo_sqlite"] as $extension) {
+            if (!extension_loaded($extension)) {
+              fwrite(STDERR, "Missing PHP extension: $extension\n");
+              exit(1);
+            }
+          }'
+
+      - name: Run PHPUnit
+        run: vendor/bin/phpunit --no-coverage
+
   compatibility:
     runs-on: ubuntu-latest
 
