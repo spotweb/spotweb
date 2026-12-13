@@ -350,11 +350,11 @@ html[data-style="glass"][data-theme="dark"].spot-panel-open #spotBackdrop { back
 /* Inside: header across the top, then two columns */
 html[data-style="glass"] div.details {
     display: grid;
-    grid-template-columns: minmax(180px, 260px) minmax(0, 1fr);
+    grid-template-columns: minmax(150px, 220px) minmax(0, 1fr);
     column-gap: 20px;
     align-items: start;
 }
-html[data-style="glass"] #overlay div.details { padding: 0 24px 20px; }
+html[data-style="glass"] #overlay div.details { padding: 0 22px 14px; }
 html[data-style="glass"] div.details > * { grid-column: 2; min-width: 0; }
 html[data-style="glass"] div.details > .spotheader { grid-column: 1 / -1; }
 html[data-style="glass"] div.details .spotbody { display: contents; }
@@ -362,25 +362,25 @@ html[data-style="glass"] div.details figure.img {
     grid-column: 1;
     grid-row: 2 / span 4;
     position: sticky;
-    top: 92px;
-    margin: 0 0 12px;
+    top: 80px;
+    margin: 0 0 10px;
 }
-html[data-style="glass"] div.details section.info { margin-bottom: 12px; padding: 2px 16px; }
+html[data-style="glass"] div.details section.info { margin-bottom: 10px; padding: 0 14px; }
 
 /* Header: big title, the actions as a row of glass pills under it */
 html[data-style="glass"] #overlay div.details .spotheader {
     position: sticky;
     gap: 8px 10px;
-    margin: 0 -24px 14px;
-    padding: 20px 24px 10px;
+    margin: 0 -22px 10px;
+    padding: 18px 22px 8px;
     border-bottom: 1px solid var(--divider);
     border-radius: 32px 32px 0 0;
     background-color: color-mix(in srgb, var(--surface-solid) 72%, transparent);
 }
 html[data-style="glass"] div.details .spotheader .title {
     font-family: var(--font-display);
-    font-size: 19px;
-    line-height: 25px;
+    font-size: 18px;
+    line-height: 23px;
     font-weight: 600;
     letter-spacing: -0.015em;
 }
@@ -402,7 +402,7 @@ html[data-style="glass"] #overlay div.details .spotactions span.watch a { height
 
 /* Details: label/value pairs in two columns, tighter rows */
 html[data-style="glass"] #overlay dl.spotinfo { grid-template-columns: 96px minmax(0, 1fr) 96px minmax(0, 1fr); column-gap: 12px; font-size: 13px; }
-html[data-style="glass"] #overlay dl.spotinfo dt, html[data-style="glass"] #overlay dl.spotinfo dd { padding: 6px 0; line-height: 18px; }
+html[data-style="glass"] #overlay dl.spotinfo dt, html[data-style="glass"] #overlay dl.spotinfo dd { padding: 4px 0; line-height: 18px; }
 html[data-style="glass"] #overlay dl.spotinfo dt { font-size: 12px; }
 html[data-style="glass"] #overlay dl.spotinfo dt:has(+ dd.sender), html[data-style="glass"] #overlay dl.spotinfo dt:has(+ dd.tag) { grid-column: 1; }
 html[data-style="glass"] #overlay dl.spotinfo dd.sender, html[data-style="glass"] #overlay dl.spotinfo dd.tag { grid-column: 2 / -1; padding: 4px 0; }
@@ -412,17 +412,21 @@ html[data-style="glass"] #overlay div.details .warning, html[data-style="glass"]
 
 /* Description and comments: slimmer headers, the description scrolls when it is long */
 html[data-style="glass"] #overlay div.details section.description,
-html[data-style="glass"] #overlay div.details section.comments { margin-bottom: 12px; }
+html[data-style="glass"] #overlay div.details section.comments { margin-bottom: 10px; }
 html[data-style="glass"] #overlay div.details section.description h2,
-html[data-style="glass"] #overlay div.details section.comments h2 { padding: 8px 16px; font-size: 13.5px; }
+html[data-style="glass"] #overlay div.details section.comments h2 { padding: 6px 14px; font-size: 13px; }
 html[data-style="glass"] #overlay div.details section.description pre {
-    max-height: min(240px, 32vh);
+    max-height: min(150px, 20vh);
     overflow-y: auto;
-    padding: 10px 16px;
+    padding: 8px 14px;
     font-size: 12.5px;
     line-height: 18px;
     scrollbar-width: thin;
 }
+
+html[data-style="glass"] #overlay #commentslist { max-height: min(200px, 24vh); overflow-y: auto; scrollbar-width: thin; font-size: 13px; }
+html[data-style="glass"] #overlay #commentslist > li { padding: 8px 14px; }
+html[data-style="glass"] #overlay #commentslist > li.addComment { padding: 8px 14px; }
 
 /* Poster: a framed picture with a soft glow */
 html[data-style="glass"] div.details a.postimage {
