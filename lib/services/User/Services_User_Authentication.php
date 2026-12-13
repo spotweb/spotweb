@@ -127,13 +127,16 @@ class Services_User_Authentication
      * Checks whether the user already has a session in its cookie. If it
      * has, we use the existing session, else we create a new one for the
      * anonymous user.
+     *
+     * $countAsVisit = false for background polls (status bars): they would keep
+     * the visit open forever, so 'new' spots would never become read.
      */
-    public function useOrStartSession($forceAnonymous)
+    public function useOrStartSession($forceAnonymous, $countAsVisit = true)
     {
         $userSession = false;
 
         if ((isset($_COOKIE['spotsession'])) && (!$forceAnonymous)) {
-            $userSession = $this->validSession($_COOKIE['spotsession']);
+            $userSession = $this->validSession($_COOKIE['spotsession'], $countAsVisit);
         } // if
 
         if ($userSession === false) {
@@ -273,7 +276,7 @@ class Services_User_Authentication
      * Checks whether an given session is valid. If the session
      * is valid, this function returns an userrecord
      */
-    private function validSession($sessionCookie)
+    private function validSession($sessionCookie, $countAsVisit = true)
     {
         $sessionParts = explode('.', $sessionCookie);
         if (count($sessionParts) != 2) {
@@ -297,7 +300,9 @@ class Services_User_Authentication
             return false;
         } // if
 
-        $userRecord = $this->updateVisit($userRecord);
+        if ($countAsVisit) {
+            $userRecord = $this->updateVisit($userRecord);
+        } // if
 
         return ['user' => $userRecord,
             'session'  => $sessionValid, ];

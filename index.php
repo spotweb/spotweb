@@ -34,7 +34,9 @@ try {
     if ($req->doesExist('apikey')) {
         $currentSession = $svcUserAuth->verifyApi($req->getDef('apikey', ''));
     } else {
-        $currentSession = $svcUserAuth->useOrStartSession(false);
+        // Status polls (retrieve status, download client) don't count as a visit
+        $isStatusPoll = ($page == 'retrievestatus') || ($page == 'nzbhandlerapi' && $req->getDef('action', '') == 'getstatus');
+        $currentSession = $svcUserAuth->useOrStartSession(false, !$isStatusPoll);
     } // if
 
     /*
