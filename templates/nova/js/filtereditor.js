@@ -97,6 +97,7 @@ function initFilterEditor($form) {
     $tree.dynatree({
         initAjax: { url: '?page=catsjson&search[tree]=' + encodeURIComponent($tree.attr('data-tree') || '') },
         autoFocus: false,
+        debugLevel: 0,
         checkbox: true,
         persist: false,
         selectMode: 3,

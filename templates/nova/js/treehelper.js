@@ -39,6 +39,7 @@
         $("div#tree").dynatree({
             initAjax: { url: "?page=catsjson" + spotweb_currentfilter_params },
             autoFocus: false,
+            debugLevel: 0,
             checkbox: true,
             persist: false,
             selectMode: 3, //  1:single, 2:multi, 3:multi-hier
