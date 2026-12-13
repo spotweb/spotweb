@@ -28,6 +28,7 @@ class SpotPageNewznabApiCapabilitiesTest extends TestCase
         }
 
         ob_start();
+
         try {
             $page->render();
 
