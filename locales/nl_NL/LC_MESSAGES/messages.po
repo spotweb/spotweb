@@ -2660,3 +2660,18 @@ msgstr "Fout bij het uploaden van filters"
 
 msgid "Click again to delete"
 msgstr "Klik nogmaals om te verwijderen"
+
+msgid "Kids"
+msgstr "Kinderen"
+
+msgid "Comics"
+msgstr "Strips"
+
+msgid "Favourite"
+msgstr "Favoriet"
+
+msgid "Erotica (men)"
+msgstr "Erotiek (mannen)"
+
+msgid "Erotica (couple)"
+msgstr "Erotiek (stel)"

@@ -16,6 +16,42 @@ class SpotTemplateHelper_Nova extends SpotTemplateHelper
 
     // getTemplatePreferences
 
+    // The core icons plus nova's own, with the dated ones at the end
+    public function getFilterIcons()
+    {
+        $core = parent::getFilterIcons();
+        $old = ['divx', 'wmv', 'mpg', 'vista', 'ipod', 'pda', 'nintendo_ds', 'nintendo_wii'];
+
+        $icons = [];
+        foreach (array_diff_key($core, array_flip($old)) as $icon => $desc) {
+            $icons[$icon] = $desc;
+            if ($icon === 'female') {
+                $icons['male'] = _('Erotica (men)');
+                $icons['couple'] = _('Erotica (couple)');
+            } // if
+        } // foreach
+
+        $icons += [
+            'uhd'         => _('4K / UHD'),
+            'documentary' => _('Documentary'),
+            'kids'        => _('Kids'),
+            'anime'       => _('Anime'),
+            'sport'       => _('Sport'),
+            'concert'     => _('Concert'),
+            'audiobook'   => _('Audiobook'),
+            'comics'      => _('Comics'),
+            'podcast'     => _('Podcast'),
+            'package'     => _('Software'),
+            'android'     => _('Android'),
+            'globe'       => _('Language'),
+            'star'        => _('Favourite'),
+        ];
+
+        return $icons + array_intersect_key($core, array_flip($old));
+    }
+
+    // getFilterIcons
+
     // Not bundled: older statics pages break the inline (data:) images in it
     public function getThemeHeaderCssFiles()
     {
