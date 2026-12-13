@@ -59,9 +59,9 @@ class Dao_Sqlite_Spot extends Dao_Base_Spot
      */
     public function getSpotCountPerHour($limit)
     {
-        $filter = ($limit) ? 'WHERE stamp > '.strtotime('-1 '.$limit) : '';
+        list($where, $params) = $this->statsFilter($limit, null);
 
-        return $this->_conn->arrayQuery("SELECT strftime('%H', time(stamp, 'unixepoch')) AS data, count(*) AS amount FROM spots ".$filter.' GROUP BY data;');
+        return $this->_conn->arrayQuery("SELECT strftime('%H', datetime(stamp, 'unixepoch')) AS data, COUNT(*) AS amount FROM spots".$where.' GROUP BY data', $params);
     }
 
     // getSpotCountPerHour
@@ -71,9 +71,9 @@ class Dao_Sqlite_Spot extends Dao_Base_Spot
      */
     public function getSpotCountPerWeekday($limit)
     {
-        $filter = ($limit) ? 'WHERE stamp > '.strtotime('-1 '.$limit) : '';
+        list($where, $params) = $this->statsFilter($limit, null);
 
-        return $this->_conn->arrayQuery("SELECT strftime('%w', time(stamp, 'unixepoch')) AS data, count(*) AS amount FROM spots ".$filter.' GROUP BY data;');
+        return $this->_conn->arrayQuery("SELECT strftime('%w', datetime(stamp, 'unixepoch')) AS data, COUNT(*) AS amount FROM spots".$where.' GROUP BY data', $params);
     }
 
     // getSpotCountPerWeekday
@@ -83,9 +83,9 @@ class Dao_Sqlite_Spot extends Dao_Base_Spot
      */
     public function getSpotCountPerMonth($limit)
     {
-        $filter = ($limit) ? 'WHERE stamp > '.strtotime('-1 '.$limit) : '';
+        list($where, $params) = $this->statsFilter($limit, null);
 
-        return $this->_conn->arrayQuery("SELECT strftime('%m', time(stamp, 'unixepoch')) AS data, count(*) AS amount FROM spots ".$filter.' GROUP BY data;');
+        return $this->_conn->arrayQuery("SELECT strftime('%m', datetime(stamp, 'unixepoch')) AS data, COUNT(*) AS amount FROM spots".$where.' GROUP BY data', $params);
     }
 
     // getSpotCountPerMonth

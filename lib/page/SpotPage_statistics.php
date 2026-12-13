@@ -36,7 +36,8 @@ class SpotPage_statistics extends SpotPage_Abs
         $this->template('statistics', ['quicklinks' => $this->_settings->get('quicklinks'),
             'filters'                               => $svcUserFilter->getFilterList($this->_currentSession['user']['userid'], 'filter'),
             'parsedsearch'                          => $parsedSearch,
-            'limit'                                 => $this->_params['limit'], ]);
+            'limit'                                 => $this->_params['limit'],
+            'statcategory'                          => isset($this->_params['category']) ? $this->_params['category'] : '', ]);
     }
 
     // render

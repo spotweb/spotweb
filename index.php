@@ -34,7 +34,9 @@ try {
     if ($req->doesExist('apikey')) {
         $currentSession = $svcUserAuth->verifyApi($req->getDef('apikey', ''));
     } else {
-        $currentSession = $svcUserAuth->useOrStartSession(false);
+        // Status polls (retrieve status, download client) don't count as a visit
+        $isStatusPoll = ($page == 'retrievestatus') || ($page == 'nzbhandlerapi' && $req->getDef('action', '') == 'getstatus');
+        $currentSession = $svcUserAuth->useOrStartSession(false, !$isStatusPoll);
     } // if
 
     /*
@@ -169,6 +171,12 @@ try {
             $page->render();
             break;
             // markallasread
+
+        case 'retrievestatus':
+            $page = new SpotPage_retrievestatus($daoFactory, $settings, $currentSession, $req->getDef("since", 0));
+            $page->render();
+            break;
+            // retrievestatus
 
         case 'getimage':
             $page = new SpotPage_getimage(
@@ -428,7 +436,7 @@ try {
                 $daoFactory,
                 $settings,
                 $currentSession,
-                ['limit' => $req->getDef('limit', '')]
+                ['limit' => $req->getDef('limit', ''), 'category' => $req->getDef('cat', '')]
             );
             $page->render();
             break;
@@ -470,7 +478,7 @@ try {
     SpotTiming::stop('total');
 
     // enable or disable timer
-    if ($settings->get('enable_timing') && (!in_array($req->getDef('page', ''), ['catsjson', 'statics', 'getnzb', 'getnzbmobile', 'markallasread']))) {
+    if ($settings->get('enable_timing') && (!in_array($req->getDef('page', ''), ['catsjson', 'statics', 'getnzb', 'getnzbmobile', 'markallasread', 'retrievestatus']))) {
         SpotTiming::display();
     } // if
 } catch (PermissionDeniedException $x) {

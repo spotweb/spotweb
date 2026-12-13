@@ -18,7 +18,7 @@
             'Cards' => _('Cards'), 'Table' => _('Table'), 'View' => _('View'), 'Appearance' => _('Appearance'),
             'Style' => _('Style'), 'Mode' => _('Mode'), 'Light' => _('Light'), 'Dark' => _('Dark'), 'Auto' => _('Auto'),
             'Menu' => _('Menu'), 'Search' => _('Search'), 'Saving…' => _('Saving…'),
-            'Load more' => _('Load more'), 'Loading…' => _('Loading…'),
+            'Load more' => _('Load more'), 'Loading…' => _('Loading…'), 'Searching…' => _('Searching…'),
             'Lavender, violet-pink gradient' => _('Lavender, violet-pink gradient'),
             'Neutral grey, one blue accent' => _('Neutral grey, one blue accent'),
             'Monospace, phosphor green' => _('Monospace, phosphor green'),
@@ -72,7 +72,7 @@
 <?php } ?>
 		<!-- Nova JS (loaded separately to avoid statics concatenation issues) -->
 <?php foreach ($tplHelper->getThemeHeaderJsFiles() as $jsFile) {
-    // theme-toggle.js runs before the list is drawn (SpotwebTheme.early() after the sidebar)
+    // theme-toggle.js runs before the list is drawn (SpotwebTheme.early() right after the toolbar)
     $defer = (strpos($jsFile, 'theme-toggle.js') === false) ? ' defer' : ''; ?>
 		<script src="<?php echo htmlspecialchars($jsFile, ENT_QUOTES, 'UTF-8'); ?>" type="text/javascript"<?php echo $defer; ?>></script>
 <?php } ?>

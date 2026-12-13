@@ -82,9 +82,9 @@
     if (b) { b.setAttribute('aria-expanded', open ? 'true' : 'false'); }
   }
 
-  function buildMobileControls(toolbar) {
-    var filter = document.getElementById('filter');
-    if (filter && !document.getElementById('menuToggle')) {
+  // hasSidebar: called before the sidebar (#filter) is parsed, which follows the toolbar
+  function buildMobileControls(toolbar, hasSidebar) {
+    if ((hasSidebar || document.getElementById('filter')) && !document.getElementById('menuToggle')) {
       var menu = iconButton('menuToggle', t('Menu'), ICONS.menu);
       menu.setAttribute('aria-controls', 'filter');
       menu.onclick = function (ev) { ev.stopPropagation(); setDrawer(!document.documentElement.classList.contains('drawer-open')); };
@@ -96,8 +96,8 @@
       document.body.appendChild(backdrop);
       document.addEventListener('keydown', function (ev) { if (ev.key === 'Escape') { setDrawer(false); } });
       // Following a link closes it (filters, quick links)
-      filter.addEventListener('click', function (ev) {
-        var a = ev.target.closest('a[href]');
+      document.addEventListener('click', function (ev) {
+        var a = ev.target.closest('#filter a[href]');
         if (a && a.getAttribute('href').charAt(0) !== '#') { setDrawer(false); }
       });
     }
@@ -121,8 +121,8 @@
     }
   }
 
-  function buildControls(toolbar) {
-    buildMobileControls(toolbar);
+  function buildControls(toolbar, hasSidebar) {
+    buildMobileControls(toolbar, hasSidebar);
     if (!document.getElementById('viewSwitch')) {
       var view = currentView();
       var wrap = document.createElement('div');
@@ -236,7 +236,10 @@
         // has a view (a reload elsewhere, e.g. after saving settings, would lose the open section)
         var u = new URL(location.href);
         var stored = read(VIEW_KEY, '');
-        if ((gotTable || gotCards) && !isNarrow() && !u.searchParams.has('view') && stored && stored !== 'cards') {
+        // Only when the server rendered another view: it already follows the cookie, so
+        // reloading every search result page just showed it twice
+        if (gotCards && !isNarrow() && !u.searchParams.has('view') && stored === 'table') {
+          try { document.cookie = 'spotweb_view=table; path=/; max-age=' + (60 * 60 * 24 * 365); } catch (e) {}
           u.searchParams.set('view', stored);
           location.replace(u.toString());
           return;
@@ -272,11 +275,11 @@
     trackHeaderHeight();
   }
 
-  // Called inline right after the sidebar, so the toolbar is complete before the list is drawn
+  // Called inline right after the toolbar, so its controls are there before it is first drawn
   function early() {
     var toolbar = document.getElementById('toolbar');
     if (!toolbar) { return; }
-    buildControls(toolbar);
+    buildControls(toolbar, true);
     var sab = toolbar.querySelector('.sabStatusBar');
     if (sab && read('spotweb_sabbar', '0') === '1') {
       sab.hidden = false;

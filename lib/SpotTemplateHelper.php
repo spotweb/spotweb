@@ -531,6 +531,12 @@ class SpotTemplateHelper
 
     // makeRetrieveUrl
 
+    // Is a retrieve running right now (started from here, another tab or cron)?
+    public function isRetrieverRunning()
+    {
+        return Services_Retriever_CommandLock::forRetrieve($this->_daoFactory->getConnection())->isHeld();
+    }
+
     /*
      * Geef het pad op naar de image
      */

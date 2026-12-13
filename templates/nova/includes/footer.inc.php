@@ -16,7 +16,7 @@
             var spotweb_keep_downloadlist = <?php echo (int) (!empty($currentSession['user']['prefs']['keep_downloadlist']) && $tplHelper->allowed(SpotSecurity::spotsec_keep_own_downloadlist, '')); ?>;
             var spotweb_theme_asset_base = '<?php echo $tplHelper->getThemeAssetPath(); ?>';
             var spotweb_number_format = <?php list($numDec, $numThousands) = $tplHelper->getNumberSeparators(); echo json_encode(['decimal' => $numDec, 'thousands' => $numThousands], JSON_UNESCAPED_UNICODE); ?>;
-            <?php if ($tplHelper->makeRetrieveUrl() !== '' && $tplHelper->hasRetrieveStatus()) { ?>var spotweb_retrieve_status = { url: '?page=retrievestatus', running: <?php echo $tplHelper->isRetrieverRunning() ? 'true' : 'false'; ?>, since: <?php echo $tplHelper->getNewestSpotId(); ?> };<?php } ?>
+            <?php if ($tplHelper->makeRetrieveUrl() !== '') { ?>var spotweb_retrieve_status = { url: '?page=retrievestatus', running: <?php echo $tplHelper->isRetrieverRunning() ? 'true' : 'false'; ?>, since: <?php echo $tplHelper->getNewestSpotId(); ?> };<?php } ?>
         </script>
         <script src='?page=statics&amp;type=js&amp;lang=<?php echo urlencode($currentSession['user']['prefs']['user_language']); ?>&amp;mod=<?php echo $tplHelper->getStaticModTime('js'); ?>' type='text/javascript'></script>
 

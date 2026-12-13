@@ -2,6 +2,17 @@
 
 class Dao_Mysql_Spot extends Dao_Base_Spot
 {
+    // MySQL divides into decimals with /
+    protected function intDivSql($expr, $divisor)
+    {
+        return '('.$expr.') DIV '.(int) $divisor;
+    }
+
+    protected function stampSql()
+    {
+        return 'CAST(stamp AS SIGNED)';
+    }
+
     /*
      * adds a list of fullspots to the database. Don't use this without having an entry in the header
      * table as it will remove the spot from the list
@@ -86,23 +97,9 @@ class Dao_Mysql_Spot extends Dao_Base_Spot
      */
     public function getSpotCountPerHour($limit)
     {
-        if (empty($limit)) {
-            return $this->_conn->arrayQuery('SELECT EXTRACT(HOUR FROM FROM_UNIXTIME(stamp)) AS data,
-                                                    COUNT(*) AS amount
-                                               FROM spots
-                                               GROUP BY data');
-        } else {
-            return $this->_conn->arrayQuery(
-                'SELECT EXTRACT(HOUR FROM FROM_UNIXTIME(stamp)) AS data,
-                                                    COUNT(*) AS amount
-                                               FROM spots
-                                               WHERE stamp > :stamp
-                                               GROUP BY data',
-                [
-                    ':stamp' => [strtotime('-1'.$limit), PDO::PARAM_INT],
-                ]
-            );
-        } // else
+        list($where, $params) = $this->statsFilter($limit, null);
+
+        return $this->_conn->arrayQuery('SELECT EXTRACT(HOUR FROM FROM_UNIXTIME(stamp)) AS data, COUNT(*) AS amount FROM spots'.$where.' GROUP BY data', $params);
     }
 
     // getSpotCountPerHour
@@ -112,23 +109,9 @@ class Dao_Mysql_Spot extends Dao_Base_Spot
      */
     public function getSpotCountPerWeekday($limit)
     {
-        if (empty($limit)) {
-            return $this->_conn->arrayQuery("SELECT FROM_UNIXTIME(stamp,'%w') AS data,
-                                                    COUNT(*) AS amount
-                                               FROM spots
-                                               GROUP BY data");
-        } else {
-            return $this->_conn->arrayQuery(
-                "SELECT FROM_UNIXTIME(stamp,'%w') AS data,
-                                                    COUNT(*) AS amount
-                                               FROM spots
-                                               WHERE stamp > :stamp
-                                               GROUP BY data",
-                [
-                    ':stamp' => [strtotime('-1'.$limit), PDO::PARAM_INT],
-                ]
-            );
-        } // else
+        list($where, $params) = $this->statsFilter($limit, null);
+
+        return $this->_conn->arrayQuery("SELECT FROM_UNIXTIME(stamp,'%w') AS data, COUNT(*) AS amount FROM spots".$where.' GROUP BY data', $params);
     }
 
     // getSpotCountPerWeekday
@@ -138,23 +121,9 @@ class Dao_Mysql_Spot extends Dao_Base_Spot
      */
     public function getSpotCountPerMonth($limit)
     {
-        if (empty($limit)) {
-            return $this->_conn->arrayQuery('SELECT EXTRACT(MONTH FROM FROM_UNIXTIME(stamp)) AS data,
-                                                    COUNT(*) AS amount
-                                               FROM spots
-                                               GROUP BY data');
-        } else {
-            return $this->_conn->arrayQuery(
-                'SELECT EXTRACT(MONTH FROM FROM_UNIXTIME(stamp)) AS data,
-                                                    COUNT(*) AS amount
-                                               FROM spots
-                                               WHERE stamp > :stamp
-                                               GROUP BY data',
-                [
-                    ':stamp' => [strtotime('-1'.$limit), PDO::PARAM_INT],
-                ]
-            );
-        } // else
+        list($where, $params) = $this->statsFilter($limit, null);
+
+        return $this->_conn->arrayQuery('SELECT EXTRACT(MONTH FROM FROM_UNIXTIME(stamp)) AS data, COUNT(*) AS amount FROM spots'.$where.' GROUP BY data', $params);
     }
 
     // getSpotCountPerMonth

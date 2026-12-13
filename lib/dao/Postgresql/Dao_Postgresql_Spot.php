@@ -68,23 +68,9 @@ class Dao_Postgresql_Spot extends Dao_Base_Spot
      */
     public function getSpotCountPerHour($limit)
     {
-        if (empty($limit)) {
-            return $this->_conn->arrayQuery('SELECT EXTRACT(HOUR FROM to_timestamp(stamp)) AS data,
-                                                    COUNT(*) AS amount
-                                               FROM spots
-                                               GROUP BY data');
-        } else {
-            return $this->_conn->arrayQuery(
-                'SELECT EXTRACT(HOUR FROM to_timestamp(stamp)) AS data,
-                                                    COUNT(*) AS amount
-                                               FROM spots
-                                               WHERE stamp > :stamp
-                                               GROUP BY data',
-                [
-                    ':stamp' => [strtotime('-1'.$limit), PDO::PARAM_INT],
-                ]
-            );
-        } // else
+        list($where, $params) = $this->statsFilter($limit, null);
+
+        return $this->_conn->arrayQuery('SELECT EXTRACT(HOUR FROM to_timestamp(stamp)) AS data, COUNT(*) AS amount FROM spots'.$where.' GROUP BY data', $params);
     }
 
     // getSpotCountPerHour
@@ -94,23 +80,9 @@ class Dao_Postgresql_Spot extends Dao_Base_Spot
      */
     public function getSpotCountPerWeekday($limit)
     {
-        if (empty($limit)) {
-            return $this->_conn->arrayQuery('SELECT EXTRACT(DOW FROM to_timestamp(stamp)) AS data,
-                                                    COUNT(*) AS amount
-                                               FROM spots
-                                               GROUP BY data');
-        } else {
-            return $this->_conn->arrayQuery(
-                'SELECT EXTRACT(DOW FROM to_timestamp(stamp)) AS data,
-                                                    COUNT(*) AS amount
-                                               FROM spots
-                                               WHERE stamp > :stamp
-                                               GROUP BY data',
-                [
-                    ':stamp' => [strtotime('-1'.$limit), PDO::PARAM_INT],
-                ]
-            );
-        } // else
+        list($where, $params) = $this->statsFilter($limit, null);
+
+        return $this->_conn->arrayQuery('SELECT EXTRACT(DOW FROM to_timestamp(stamp)) AS data, COUNT(*) AS amount FROM spots'.$where.' GROUP BY data', $params);
     }
 
     // getSpotCountPerWeekday
@@ -120,23 +92,9 @@ class Dao_Postgresql_Spot extends Dao_Base_Spot
      */
     public function getSpotCountPerMonth($limit)
     {
-        if (empty($limit)) {
-            return $this->_conn->arrayQuery('SELECT EXTRACT(MONTH FROM to_timestamp(stamp)) AS data,
-                                                    COUNT(*) AS amount
-                                               FROM spots
-                                               GROUP BY data');
-        } else {
-            return $this->_conn->arrayQuery(
-                'SELECT EXTRACT(MONTH FROM to_timestamp(stamp)) AS data,
-                                                    COUNT(*) AS amount
-                                               FROM spots
-                                               WHERE stamp > :stamp
-                                               GROUP BY data',
-                [
-                    ':stamp' => [strtotime('-1'.$limit), PDO::PARAM_INT],
-                ]
-            );
-        } // else
+        list($where, $params) = $this->statsFilter($limit, null);
+
+        return $this->_conn->arrayQuery('SELECT EXTRACT(MONTH FROM to_timestamp(stamp)) AS data, COUNT(*) AS amount FROM spots'.$where.' GROUP BY data', $params);
     }
 
     // getSpotCountPerMonth

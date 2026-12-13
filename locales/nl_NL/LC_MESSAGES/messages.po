@@ -1967,3 +1967,600 @@ msgstr "Systeem software"
 
 msgid "Navigation systems"
 msgstr "Navigatie systemen"
+
+#: nova theme
+
+msgid "%d member"
+msgid_plural "%d members"
+msgstr[0] "%d lid"
+msgstr[1] "%d leden"
+
+msgid "%d permission"
+msgid_plural "%d permissions"
+msgstr[0] "%d permissie"
+msgstr[1] "%d permissies"
+
+msgid "%d user"
+msgid_plural "%d users"
+msgstr[0] "%d gebruiker"
+msgstr[1] "%d gebruikers"
+
+msgid "A user gets the permissions of every group they are in."
+msgstr "Een gebruiker krijgt de permissies van elke groep waar hij of zij lid van is."
+
+msgid "Access denied"
+msgstr "Toegang geweigerd"
+
+msgid "Add as filter"
+msgstr "Toevoegen als filter"
+
+msgid "Add filter for this spotter"
+msgstr "Filter toevoegen voor deze spotter"
+
+msgid "Add filter for this tag"
+msgstr "Filter toevoegen voor deze tag"
+
+msgid "Add to watchlist (w)"
+msgstr "Toevoegen aan volglijst (w)"
+
+msgid "All categories"
+msgstr "Alle categorieën"
+
+msgid "An updated version of Spotweb is available"
+msgstr "Er is een nieuwe versie van Spotweb beschikbaar"
+
+msgid "Appearance"
+msgstr "Uiterlijk"
+
+msgid "Article pipeline depth"
+msgstr "Pipelinediepte voor artikelen"
+
+msgid "Ask permission"
+msgstr "Toestemming vragen"
+
+msgid "Auto"
+msgstr "Automatisch"
+
+msgid "B"
+msgstr "B"
+
+msgid "Back"
+msgstr "Terug"
+
+msgid "Back to overview"
+msgstr "Terug naar het overzicht"
+
+msgid "Black outlines, hard shadows"
+msgstr "Zwarte randen, harde schaduwen"
+
+msgid "Blacklist"
+msgstr "Blacklist"
+
+msgid "Blacklisted spotter"
+msgstr "Spotter op de blacklist"
+
+msgid "Built-in"
+msgstr "Standaard"
+
+msgid "Built-in groups can't be changed. Create your own group to give users extra permissions."
+msgstr "Standaardgroepen kun je niet wijzigen. Maak een eigen groep aan om gebruikers extra permissies te geven."
+
+msgid "Busiest day"
+msgstr "Drukste dag"
+
+msgid "Busiest hour"
+msgstr "Drukste uur"
+
+msgid "Cannot reach the download client"
+msgstr "De downloadclient is niet bereikbaar"
+
+msgid "Cat."
+msgstr "Cat."
+
+msgid "Close"
+msgstr "Sluiten"
+
+msgid "Close (Esc)"
+msgstr "Sluiten (Esc)"
+
+msgid "Configure NZB handling before sending this spot to a download client"
+msgstr "Stel eerst de NZB-afhandeling in voordat je deze spot naar een downloadclient stuurt"
+
+msgid "Delete the group \"%s\"? Its members lose the permissions it gives."
+msgstr "Groep \"%s\" verwijderen? De leden verliezen de permissies die deze groep geeft."
+
+msgid "Download %1 spots"
+msgstr "Download %1 spots"
+
+msgid "Download 1 spot"
+msgstr "Download 1 spot"
+
+msgid "E-mail Address"
+msgstr "E-mailadres"
+
+msgid "EB"
+msgstr "EB"
+
+msgid "ETA"
+msgstr "Klaar om"
+
+msgid "Edit"
+msgstr "Bewerken"
+
+msgid "Edit spot"
+msgstr "Spot bewerken"
+
+msgid "Empty"
+msgstr "Leeg"
+
+msgid "Enable \"Keep watchlist\" in your user preferences to use favorites."
+msgstr "Zet \"Volglijst bijhouden\" aan in je voorkeuren om favorieten te gebruiken."
+
+msgid "Encryption (recommended; disabling sends credentials and articles unencrypted)"
+msgstr "Versleuteling (aanbevolen; uitgeschakeld gaan inloggegevens en artikelen onversleuteld over het netwerk)"
+
+msgid "Filter users"
+msgstr "Gebruikers filteren"
+
+msgid "Free storage"
+msgstr "Vrije opslag"
+
+msgid "GB"
+msgstr "GB"
+
+msgid "Groups"
+msgstr "Groepen"
+
+msgid "IP"
+msgstr "IP"
+
+msgid "Include current search terms"
+msgstr "Huidige zoektermen meenemen"
+
+msgid "KB"
+msgstr "KB"
+
+msgid "Keep the sidebar visible while viewing a spot"
+msgstr "Zijbalk zichtbaar houden bij het bekijken van een spot"
+
+msgid "Last 2 minutes"
+msgstr "Laatste 2 minuten"
+
+msgid "Lavender, violet-pink gradient"
+msgstr "Lavendel, paars-roze verloop"
+
+msgid "Light"
+msgstr "Licht"
+
+msgid "Loading..."
+msgstr "Laden..."
+
+msgid "MB"
+msgstr "MB"
+
+msgid "Malware"
+msgstr "Malware"
+
+msgid "Menu"
+msgstr "Menu"
+
+msgid "Microsoft Cognitive Services - Subscription Key"
+msgstr "Microsoft Cognitive Services - abonnementssleutel"
+
+msgid "Mode"
+msgstr "Modus"
+
+msgid "Monospace, phosphor green"
+msgstr "Monospace, fosforgroen"
+
+msgid "Neutral grey, one blue accent"
+msgstr "Neutraal grijs, één blauw accent"
+
+msgid "New group"
+msgstr "Nieuwe groep"
+
+msgid "New key"
+msgstr "Nieuwe sleutel"
+
+msgid "No download client is configured. Configure NZB handling in your preferences first."
+msgstr "Er is geen downloadclient ingesteld. Stel eerst de NZB-afhandeling in bij je voorkeuren."
+
+msgid "No spots in this period."
+msgstr "Geen spots in deze periode."
+
+msgid "No users match this filter."
+msgstr "Geen gebruikers gevonden met dit filter."
+
+msgid "None"
+msgstr "Geen"
+
+msgid "Note: "
+msgstr "Let op: "
+
+msgid "Nothing here"
+msgstr "Niets te zien"
+
+msgid "Notify me when this filter has new spots?"
+msgstr "Melding sturen als dit filter nieuwe spots heeft?"
+
+msgid "Open preferences now?"
+msgstr "Voorkeuren nu openen?"
+
+msgid "Opened"
+msgstr "Geopend"
+
+msgid "PB"
+msgstr "PB"
+
+msgid "Password for sabnzbd?"
+msgstr "Wachtwoord voor SABnzbd?"
+
+msgid "Password:"
+msgstr "Wachtwoord:"
+
+msgid "Pause"
+msgstr "Pauzeren"
+
+msgid "Period"
+msgstr "Periode"
+
+msgid "Please specify the reason why this Spot should be marked as spam"
+msgstr "Geef aan waarom deze spot als spam gemarkeerd moet worden"
+
+msgid "Poster cards, sunset gradient"
+msgstr "Postervormige kaarten, zonsondergangverloop"
+
+msgid "Preferences"
+msgstr "Voorkeuren"
+
+msgid "Refresh"
+msgstr "Vernieuwen"
+
+msgid "Remaining"
+msgstr "Resterend"
+
+msgid "Remove account %s"
+msgstr "Account %s verwijderen"
+
+msgid "Remove spotter %s from the list?"
+msgstr "Spotter %s van de lijst verwijderen?"
+
+msgid "Rename"
+msgstr "Hernoemen"
+
+msgid "Report"
+msgstr "Melden"
+
+msgid "Report spam"
+msgstr "Spam melden"
+
+msgid "Reported"
+msgstr "Gemeld"
+
+msgid "Reserved for future scheduled retrieval paths. Use 1 to disable pipelining. Valid range: 1-128."
+msgstr "Gereserveerd voor toekomstige geplande ophaalroutes. Gebruik 1 om pipelining uit te zetten. Geldig bereik: 1-128."
+
+msgid "Resume"
+msgstr "Hervatten"
+
+msgid "Retrieving spots…"
+msgstr "Spots ophalen…"
+
+msgid "STARTTLS (explicit upgrade, usually port 119)"
+msgstr "STARTTLS (expliciete upgrade, meestal poort 119)"
+
+msgid "Save"
+msgstr "Opslaan"
+
+msgid "Search spot in category %s"
+msgstr "Zoek spots in categorie %s"
+
+msgid "Search spots"
+msgstr "Zoek spots"
+
+msgid "Selected NZB download methode doesn't support sidepanel"
+msgstr "De gekozen NZB-downloadmethode ondersteunt het zijpaneel niet"
+
+msgid "Send message when an enabled filter has new spots available?"
+msgstr "Bericht sturen als een ingeschakeld filter nieuwe spots heeft?"
+
+msgid "Send to download client"
+msgstr "Naar downloadclient sturen"
+
+msgid "Set up download client"
+msgstr "Downloadclient instellen"
+
+msgid "Sort on date"
+msgstr "Sorteer op datum"
+
+msgid "Sort on number of comments"
+msgstr "Sorteer op aantal reacties"
+
+msgid "Sort on sender"
+msgstr "Sorteer op afzender"
+
+msgid "Sort on size"
+msgstr "Sorteer op omvang"
+
+msgid "Sort on title"
+msgstr "Sorteer op titel"
+
+msgid "Spam reports"
+msgstr "Spammeldingen"
+
+msgid "Speed"
+msgstr "Snelheid"
+
+msgid "Speed limit"
+msgstr "Snelheidslimiet"
+
+msgid "Spot edited"
+msgstr "Spot bewerkt"
+
+msgid "Spots"
+msgstr "Spots"
+
+msgid "Spots per day"
+msgstr "Spots per dag"
+
+msgid "Spots per month of the year"
+msgstr "Spots per maand van het jaar"
+
+msgid "Spots per year"
+msgstr "Spots per jaar"
+
+msgid "Spotweb can use the Microsoft Translator API to translate comments and Spot description to the users native language. This requires either a subscription key from Microsoft Cognitive Services in the Azure Portal. You can find instructions at <a href=\"http://docs.microsofttranslator.com/text-translate.html\">http://docs.microsofttranslator.com/text-translate.html</a>. Please enter the subscription key in the field below."
+msgstr "Spotweb kan de Microsoft Translator API gebruiken om reacties en spotomschrijvingen te vertalen naar de eigen taal van de gebruiker. Hiervoor is een abonnementssleutel van Microsoft Cognitive Services uit het Azure Portal nodig. Instructies vind je op <a href=\"http://docs.microsofttranslator.com/text-translate.html\">http://docs.microsofttranslator.com/text-translate.html</a>. Vul de abonnementssleutel hieronder in."
+
+msgid "Style"
+msgstr "Stijl"
+
+msgid "TB"
+msgstr "TB"
+
+msgid "TLS (implicit encryption, usually port 563)"
+msgstr "TLS (directe versleuteling, meestal poort 563)"
+
+msgid "TMDB API key"
+msgstr "TMDB API-sleutel"
+
+msgid "Table"
+msgstr "Tabel"
+
+msgid "There are no spots in this list."
+msgstr "Er staan geen spots in deze lijst."
+
+msgid "There are no spots visible yet. Usually this means your database is still empty or the current filter returns no results."
+msgstr "Er zijn nog geen spots zichtbaar. Meestal is de database nog leeg of levert het huidige filter geen resultaten op."
+
+msgid "There are no spotters on your black- or whitelist yet."
+msgstr "Er staan nog geen spotters op je black- of whitelist."
+
+msgid "This comment is moderated"
+msgstr "Deze reactie is gemodereerd"
+
+msgid "This spot is moderated"
+msgstr "Deze spot is gemodereerd"
+
+msgid "This upload is broken"
+msgstr "Deze upload is kapot"
+
+msgid "This user is spamming for a website"
+msgstr "Deze gebruiker spamt voor een website"
+
+msgid "Tip"
+msgstr "Tip"
+
+msgid "Top category"
+msgstr "Grootste categorie"
+
+msgid "Troll"
+msgstr "Trol"
+
+msgid "Trust"
+msgstr "Vertrouwen"
+
+msgid "URL to SABnzbd (HTTP, path and portnumber where SABnzbd is installed)?"
+msgstr "URL naar SABnzbd (HTTP, pad en poortnummer waarop SABnzbd draait)?"
+
+msgid "Use SMTP (keep disabled to use PHP's internal mail function)"
+msgstr "SMTP gebruiken (laat uit om de ingebouwde mailfunctie van PHP te gebruiken)"
+
+msgid "Use SSL?"
+msgstr "SSL gebruiken?"
+
+msgid "Used by scheduled bulk retrieval. Use 1 to disable pipelining. Valid range: 1-128."
+msgstr "Wordt gebruikt bij het geplande bulk ophalen. Gebruik 1 om pipelining uit te zetten. Geldig bereik: 1-128."
+
+msgid "Username for nzbget?"
+msgstr "Gebruikersnaam voor NZBGet?"
+
+msgid "Username for sabnzbd? (used for HTTP authentication, usually best be left empty)"
+msgstr "Gebruikersnaam voor SABnzbd? (voor HTTP-authenticatie, meestal leeg laten)"
+
+msgid "Username:"
+msgstr "Gebruikersnaam:"
+
+msgid "Users"
+msgstr "Gebruikers"
+
+msgid "Verify certificate and hostname (recommended)"
+msgstr "Certificaat en hostnaam controleren (aanbevolen)"
+
+msgid "View"
+msgstr "Weergave"
+
+msgid "View permissions"
+msgstr "Permissies bekijken"
+
+msgid "Whitelist this sender"
+msgstr "Deze afzender op de whitelist zetten"
+
+msgid "Whitelisted spotter"
+msgstr "Spotter op de whitelist"
+
+msgid "Within filter"
+msgstr "Binnen filter"
+
+msgid "Wrong categories (accidentally)"
+msgstr "Verkeerde categorieën (per ongeluk)"
+
+msgid "Wrong categories (on purpose, eg porn posted as a childrens book)"
+msgstr "Verkeerde categorieën (expres, bijv. porno gepost als kinderboek)"
+
+msgid "YB"
+msgstr "YB"
+
+msgid "ZB"
+msgstr "ZB"
+
+msgid "click for details"
+msgstr "klik voor details"
+
+msgid "comment"
+msgstr "reactie"
+
+msgid "comments"
+msgstr "reacties"
+
+msgid "free of"
+msgstr "vrij van"
+
+msgid "last 5 years"
+msgstr "afgelopen 5 jaar"
+
+msgid "max"
+msgstr "max"
+
+msgid "top %d, %d more"
+msgstr "top %d, nog %d meer"
+
+#: nova theme
+
+msgid "Preferences saved"
+msgstr "Voorkeuren opgeslagen"
+
+msgid "Saving…"
+msgstr "Opslaan…"
+
+msgid "Settings saved"
+msgstr "Instellingen opgeslagen"
+
+#: nova theme
+
+msgid "Click a filter to change it. Drag filters to change their order or nesting."
+msgstr "Klik op een filter om het te wijzigen. Sleep filters om de volgorde of nesting te veranderen."
+
+msgid "Close the %s panel"
+msgstr "Paneel %s sluiten"
+
+msgid "No access"
+msgstr "Geen toegang"
+
+msgid "Remove"
+msgstr "Verwijderen"
+
+msgid "You don't have permission to open this page."
+msgstr "Je hebt geen toestemming om deze pagina te openen."
+
+#: nova theme
+
+msgid "Load more"
+msgstr "Meer laden"
+
+msgid "Loading…"
+msgstr "Laden…"
+
+msgid "Searching…"
+msgstr "Zoeken…"
+
+msgid "Retrieve failed"
+msgstr "Ophalen mislukt"
+
+msgid "Retrieving spots..."
+msgstr "Spots ophalen..."
+
+msgid "Spots from \"%s\""
+msgstr "Spots van \"%s\""
+
+msgid "Tag \"%s\""
+msgstr "Tag \"%s\""
+
+
+msgid "No spots yet"
+msgstr "Nog geen spots"
+
+msgid "Enter your newsserver in Settings, then retrieve the spots."
+msgstr "Vul je nieuwsserver in bij Instellingen en haal daarna de spots op."
+
+msgid "Retrieve spots to fill the database."
+msgstr "Haal spots op om de database te vullen."
+
+msgid "No spots have been retrieved yet."
+msgstr "Er zijn nog geen spots opgehaald."
+
+msgid "Something went wrong. Check the result before you try again."
+msgstr "Er ging iets mis. Controleer het resultaat voordat je het opnieuw probeert."
+
+msgid "User added"
+msgstr "Gebruiker toegevoegd"
+
+msgid "Pass these details on to the new user. The password can be changed after logging in."
+msgstr "Geef deze gegevens door aan de nieuwe gebruiker. Het wachtwoord kan na het inloggen worden gewijzigd."
+
+msgid "Copy"
+msgstr "Kopiëren"
+
+msgid "Copied"
+msgstr "Gekopieerd"
+
+msgid "Select and copy it yourself"
+msgstr "Selecteer en kopieer het zelf"
+
+msgid "Ask the administrator of this Spotweb for access."
+msgstr "Vraag de beheerder van deze Spotweb om toegang."
+
+msgid "From"
+msgstr "Van"
+
+msgid "To"
+msgstr "Tot en met"
+
+msgid "Show"
+msgstr "Toon"
+
+msgid "Saved"
+msgstr "Opgeslagen"
+
+msgid "Added"
+msgstr "Toegevoegd"
+
+msgid "Deleted"
+msgstr "Verwijderd"
+
+msgid "1 new spot"
+msgstr "1 nieuwe spot"
+
+msgid "%d new spots"
+msgstr "%d nieuwe spots"
+
+msgid "No new spots"
+msgstr "Geen nieuwe spots"
+
+msgid "Test connection"
+msgstr "Verbinding testen"
+
+msgid "Connecting..."
+msgstr "Verbinden..."
+
+msgid "Connection OK"
+msgstr "Verbinding gelukt"
+
+msgid "Connection failed"
+msgstr "Verbinding mislukt"
+
+msgid "This page has expired, reload it and try again."
+msgstr "Deze pagina is verlopen, laad hem opnieuw en probeer het nog eens."
+
+msgid "Invalid encryption setting"
+msgstr "Ongeldige versleutelingsinstelling"

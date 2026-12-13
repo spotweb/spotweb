@@ -799,19 +799,125 @@ class Dao_Base_Spot implements Dao_Spot
      */
     public function getSpotCountPerCategory($limit)
     {
-        if (!empty($limit)) {
-            return $this->_conn->arrayQuery(
-                'SELECT * FROM (SELECT category AS data, COUNT(category) AS amount FROM spots WHERE stamp > :stamp GROUP BY data) AS sub ORDER BY data',
-                [
-                    ':stamp' => [strtotime('-1 '.$limit), PDO::PARAM_INT],
-                ]
-            );
-        } else {
-            return $this->_conn->arrayQuery('SELECT * FROM (SELECT category AS data, COUNT(category) AS amount FROM spots GROUP BY data) AS sub ORDER BY data');
-        } // else
+        list($where, $params) = $this->statsFilter($limit, null);
+
+        return $this->_conn->arrayQuery('SELECT * FROM (SELECT category AS data, COUNT(category) AS amount FROM spots'.$where.' GROUP BY data) AS sub ORDER BY data', $params);
     }
 
     // getSpotCountPerCategory
+
+    public function getNewestSpotTimestamp()
+    {
+        return $this->_conn->singleQuery('SELECT MAX(stamp) FROM spots;');
+    }
+
+    /*
+     * Start of a statistics period ('year', 'month', ... '5years' or a range), as unix timestamp
+     */
+    public function statsSince($limit)
+    {
+        $period = $this->statsPeriod($limit);
+
+        return $period ? $period[0] : false;
+    }
+
+    // statsSince
+
+    /*
+     * [after, before] timestamps of a statistics period; before is null for periods up to now.
+     * A range is 'YYYYMMDD-YYYYMMDD', both days included. Null for everything, false when invalid.
+     */
+    public function statsPeriod($limit)
+    {
+        if (empty($limit)) {
+            return null;
+        } // if
+
+        if (preg_match('/^(\d{4})(\d{2})(\d{2})-(\d{4})(\d{2})(\d{2})$/', $limit, $m)) {
+            if (!checkdate((int) $m[2], (int) $m[3], (int) $m[1]) || !checkdate((int) $m[5], (int) $m[6], (int) $m[4])) {
+                return false;
+            } // if
+            $from = mktime(0, 0, 0, (int) $m[2], (int) $m[3], (int) $m[1]);
+            $to = mktime(0, 0, 0, (int) $m[5], (int) $m[6] + 1, (int) $m[4]);
+
+            return ($from < $to) ? [$from - 1, $to] : false;
+        } // if
+
+        $periods = ['day' => '-1 day', 'week' => '-1 week', 'month' => '-1 month', 'year' => '-1 year', '5years' => '-5 years'];
+
+        return isset($periods[$limit]) ? [strtotime($periods[$limit]), null] : false;
+    }
+
+    // statsPeriod
+
+    // Integer division in SQL; MySQL needs DIV
+    protected function intDivSql($expr, $divisor)
+    {
+        return '('.$expr.') / '.(int) $divisor;
+    }
+
+    // The stamp column in arithmetic; MySQL's is unsigned, so a negative offset needs a signed cast
+    protected function stampSql()
+    {
+        return 'stamp';
+    }
+
+    /*
+     * Spot counts per time slot: data is (stamp + offset) divided by the slot size,
+     * so slots of a day start at local midnight when offset is the UTC offset
+     */
+    public function getSpotCountOverTime($limit, $slotSeconds, $offset, $category = null)
+    {
+        list($where, $params) = $this->statsFilter($limit, $category);
+        $slot = $this->intDivSql($this->stampSql().' + '.(int) $offset, $slotSeconds);
+
+        return $this->_conn->arrayQuery('SELECT '.$slot.' AS data, COUNT(*) AS amount FROM spots'.$where.' GROUP BY data', $params);
+    }
+
+    // getSpotCountOverTime
+
+    /*
+     * Spot counts per value of a subcategory column (a, b, c, d or z) within one head
+     * category; data holds the stored list, eg. 'd2|d6|'
+     */
+    public function getSpotCountPerSubcat($limit, $category, $subcatType)
+    {
+        if (!in_array($subcatType, ['a', 'b', 'c', 'd', 'z'], true)) {
+            throw new InvalidArgumentException('Unknown subcategory type');
+        } // if
+
+        list($where, $params) = $this->statsFilter($limit, $category);
+
+        return $this->_conn->arrayQuery('SELECT subcat'.$subcatType.' AS data, COUNT(*) AS amount FROM spots'.$where.' GROUP BY subcat'.$subcatType, $params);
+    }
+
+    // getSpotCountPerSubcat
+
+    protected function statsFilter($limit, $category)
+    {
+        $where = [];
+        $params = [];
+        $period = $this->statsPeriod($limit);
+        if ($period === false) {
+            throw new InvalidArgumentException('Unknown statistics period');
+        } // if
+        if ($period !== null) {
+            $where[] = 'stamp > :stamp';
+            $params[':stamp'] = [$period[0], PDO::PARAM_INT];
+            if ($period[1] !== null) {
+                $where[] = 'stamp < :before';
+                $params[':before'] = [$period[1], PDO::PARAM_INT];
+            } // if
+        } // if
+        if ($category !== null) {
+            $where[] = 'category = :category';
+            $params[':category'] = [(int) $category, PDO::PARAM_INT];
+        } // if
+
+        return [empty($where) ? '' : ' WHERE '.implode(' AND ', $where), $params];
+    }
+
+    // statsFilter
 
     /**
      * Remove extra spots.

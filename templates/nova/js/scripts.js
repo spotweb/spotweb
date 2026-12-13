@@ -5,7 +5,7 @@ $.address.init(function() {
 			basePATH = location.href.replace('#' + $.address.value(), '');
 			if ($.address.value() == '/' && basePATH.indexOf('/?page=getspot') < 0 && basePATH.indexOf('/details/') < 0) {
 				if ($("body").hasClass("spotinfo")) { restoreListPosition(); }
-			} else if ($.address.value() != '/') openSpot($('table.spots tr.active a.spotlink'), $.address.value());
+			} else if ($.address.value() != '/') openSpot(activeSpot().find('a.spotlink').first(), $.address.value());
 		});
 
 var BaseURL = createBaseURL();
@@ -407,14 +407,15 @@ $(document).on('keydown', function (e) {
 	if (e.key === 'Escape' && $('#imageLightbox').length) { e.stopImmediatePropagation(); closeImageLightbox(); }
 });
 
+// No spot is selected until j/k or a click, so an Enter meant for the search can't open the first one
 function attachKeyBindings() {
-	$('table.spots tbody tr').first().addClass('active');
-
 	// jquery.hotkeys only skips text and password fields, not e.g. type=search
 	var $document = {
 		bind: function (type, key, fn) {
 			$(document).bind(type, key, function (e) {
 				if ($(e.target).is('input, textarea, select, [contenteditable]')) { return; }
+				// While a search loads, keys belong to the next page (Enter must not open a spot)
+				if (document.documentElement.classList.contains('searching')) { return false; }
 				return fn.apply(this, arguments);
 			});
 		}
@@ -979,17 +980,6 @@ function retrieveSpots() {
 			var response = (data || "").toString();
 			retrieveState.own = false;
 
-			// Stock Spotweb has no status page: report the result and reload, like the other themes
-			if (typeof spotweb_retrieve_status == 'undefined') {
-				setRetrieveBusy(false);
-				if (/already running|fatal error|crashed|exception|unable to connect/i.test(response)) {
-					$("li.info").text(response.trim().split("\n").pop() || "<t>Retrieve failed</t>");
-				} else {
-					setTimeout(function() { location.reload() }, 1000);
-				}
-				return;
-			}
-
 			// Started elsewhere (another tab or cron): follow that one
 			if (/already running/i.test(response)) {
 				pollRetrieveStatus(0);
@@ -1018,11 +1008,6 @@ function retrieveSpots() {
 		error: function(xhr, status) {
 			// The request can be cut off (proxy timeout) while the retrieve carries on
 			retrieveState.own = false;
-			if (typeof spotweb_retrieve_status == 'undefined') {
-				setRetrieveBusy(false);
-				$("li.info").html("<t>Retrieve failed</t>");
-				return;
-			}
 			retrieveState.failMessage = "<t>Retrieve failed</t>";
 			pollRetrieveStatus(0);
 		}
@@ -1186,8 +1171,12 @@ function removeFilter(href, fieldname, operator, booloper, value) {
 }
 
 function submitFilterBtn(searchform) {
-	var valelems = searchform.elements['search[value][]'];
-	
+	// A second Enter right after the first is ignored; later on (e.g. the load was stopped) search again
+	if (document.documentElement.classList.contains('searching') && Date.now() - searchStartedAt < 3000) {
+		return false;
+	}
+	resetSearching();
+
 	for (var i=0; i < searchform.elements['search[type]'].length; i++) {
 		if (searchform.elements['search[type]'][i].checked) {
 			var rad_val = searchform.elements['search[type]'][i].value;
@@ -1200,40 +1189,91 @@ function submitFilterBtn(searchform) {
 			type: 'hidden',
 			name: 'search[value][]',
 			value: rad_val + ':=:DEF:' + searchform.elements['search[text]'].value
-		}).appendTo('form#filterform');
+		}).addClass('searchAdded').appendTo('form#filterform');
 	}
-	
-	$('form#filterform').find('input[name=search\\[text\\]]').remove();
-	$('form#filterform').find('input[name=search\\[type\\]]').remove();
+
+	omitField($('form#filterform').find('input[name=search\\[text\\]], input[name=search\\[type\\]]'));
 
 	// Without "Within filter" the current filter values are dropped
 	if ($('#searchfilter-includeprevfilter-toggle').val() != 'true') {
-		$('form#filterform [data-currentfilter="true"]').each(function(index, value) { 
-			$(value).remove();
-		});	
-	}
-	
-	// Drop the age dropdown's empty value
-	$('form#filterform').find('select[name=search\\[value\\]\\[\\]]').filter(':input[value=""]').remove(); 
-	
-	$('#searchfilter-includeprevfilter-toggle').remove();
-	
-	// Leave out sliders still at their defaults
-	if ($('#min-filesize').val() == 'filesize:>:DEF:0') {
-		$('form#filterform').find('#min-filesize').remove();
-	}
-	if ($('#max-filesize').val() == 'filesize:<:DEF:274877906944') {
-		$('form#filterform').find('#max-filesize').remove();
-	}
-	
-	// we use 21 reports as a magic value to say 'disable reporting'
-	if ($('#max-reportcount').val() == 'reportcount:<=:21') { 
-		$('form#filterform').find('#max-reportcount').remove();
+		omitField($('form#filterform [data-currentfilter="true"]'));
 	}
 
+	// Drop the age dropdown's empty value
+	omitField($('form#filterform').find('select[name=search\\[value\\]\\[\\]]').filter(function() { return this.value === ''; }));
+
+	omitField($('#searchfilter-includeprevfilter-toggle'));
+
+	// Leave out sliders still at their defaults
+	if ($('#min-filesize').val() == 'filesize:>:DEF:0') {
+		omitField($('#min-filesize'));
+	}
+	if ($('#max-filesize').val() == 'filesize:<:DEF:274877906944') {
+		omitField($('#max-filesize'));
+	}
+
+	// we use 21 reports as a magic value to say 'disable reporting'
+	if ($('#max-reportcount').val() == 'reportcount:<=:21') {
+		omitField($('#max-reportcount'));
+	}
+
+	// Close the panel but keep the focus in the search box, so Enter can't reach the spot list
+	$(".sidebarPanel:visible").hide();
+	setPanelBackdrop(false);
+	setSearching(true);
 	return true;
 }
-	
+
+// Leave a field out of the request without removing it: removing it moves the buttons
+// and takes the focus out of the search box
+function omitField($fields) {
+	$fields.each(function() {
+		if (this.name) {
+			$(this).attr('data-omitted-name', this.name).removeAttr('name');
+		}
+	});
+}
+
+// A search on a large database can take seconds: show it is busy until the next page
+var searchStartedAt = 0;
+function setSearching(busy) {
+	if (busy) {
+		searchStartedAt = Date.now();
+	}
+	document.documentElement.classList.toggle('searching', busy);
+	var notice = document.getElementById('searchingNotice');
+	if (busy && !notice) {
+		notice = document.createElement('div');
+		notice.id = 'searchingNotice';
+		notice.setAttribute('role', 'status');
+		notice.textContent = (window.spotwebText && spotwebText['Searching…']) || 'Searching…';
+		document.body.appendChild(notice);
+	}
+}
+
+$(document).on('click', '#filter a.filter[href^="?"]', function(e) {
+	if (!(e.ctrlKey || e.metaKey || e.shiftKey || e.button)) {
+		setSearching(true);
+	}
+});
+
+// Undo what a search changed: back from the browser cache, or the load was stopped
+function resetSearching() {
+	setSearching(false);
+	$('#filterform [data-omitted-name]').each(function() {
+		$(this).attr('name', $(this).attr('data-omitted-name')).removeAttr('data-omitted-name');
+	});
+	$('#filterform input.searchAdded').remove();
+}
+window.addEventListener('pageshow', resetSearching);
+
+// Esc stops the page load in the browser; the page must not stay locked then
+document.addEventListener('keydown', function(e) {
+	if (e.key === 'Escape' && document.documentElement.classList.contains('searching')) {
+		resetSearching();
+	}
+}, true);
+
 // A number in the user's style (separators come from the page footer)
 function formatNumber(n, decimals) {
 	var sep = (typeof spotweb_number_format != 'undefined') ? spotweb_number_format : { decimal: '.', thousands: ',' };

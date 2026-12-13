@@ -4,12 +4,6 @@
 
     $validLimits = $tplHelper->getValidStatisticsLimits();
 
-    if (!$tplHelper->hasFullStatistics()) {
-        require __DIR__.'/includes/statistics-basic.inc.php';
-
-        return;
-    }
-
     // The date picker sends from/to (Y-m-d); links carry the range as limit=YYYYMMDD-YYYYMMDD
     $isDate = function ($d) { return is_string($d) && preg_match('/^\d{4}-\d{2}-\d{2}$/', $d); };
     if (isset($_GET['from'], $_GET['to']) && $isDate($_GET['from']) && $isDate($_GET['to'])) {

@@ -130,20 +130,6 @@ class SpotTemplateHelper_Nova extends SpotTemplateHelper
         return $this->statisticsProvider()->isRange($limit);
     }
 
-    /*
-     * The theme also runs on a Spotweb without its backend changes (installed
-     * from a zip); these tell whether the retrieve status and full statistics are there.
-     */
-    public function hasRetrieveStatus()
-    {
-        return method_exists('SpotTemplateHelper', 'isRetrieverRunning');
-    }
-
-    public function hasFullStatistics()
-    {
-        return method_exists('Services_Providers_Statistics', 'getTimelineData');
-    }
-
     // Highest spot id: the retrieve status counts the spots added after it
     public function getNewestSpotId()
     {

@@ -40,6 +40,10 @@ class Services_Providers_Statistics
             foreach ($this->getValidStatisticsGraphs() as $graphValue => $graphName) {
                 $this->renderStatImage($graphValue, $limitValue);
             } // foreach graph
+
+            // Only the overview timeline; category drill-downs are computed on first view
+            set_time_limit(120);
+            $this->getTimelineData($limitValue);
         } // foreach limit
     }
 
@@ -181,6 +185,10 @@ class Services_Providers_Statistics
             $limits[''] = _('Everything');
         } // if
 
+        if ($this->_oldestSpotAge > 5 * 365 + 31) {
+            $limits['5years'] = _('last 5 years');
+        } // if
+
         if ($this->_oldestSpotAge > 31) {
             $limits['year'] = _('last year');
         } // if
@@ -199,6 +207,260 @@ class Services_Providers_Statistics
     }
 
     // getValidStatisticsLimits
+
+    /*
+     * Graph data as labels and values, for templates that draw their own charts.
+     * Weekdays start on Monday (the database returns 0 = Sunday).
+     */
+    public function getChartData($statType, $dateLimit)
+    {
+        $graphs = $this->getValidStatisticsGraphs();
+        $limits = $this->getValidStatisticsLimits();
+        if ((!isset($graphs[$statType])) || (!$this->isValidLimit($dateLimit))) {
+            return null;
+        } // if
+
+        $data = $this->getStatisticsData($statType, $dateLimit);
+        switch ($statType) {
+            case 'spotsperhour':
+                $keys = range(0, 23);
+                $labels = array_map('strval', $keys);
+                break;
+            case 'spotsperweekday':
+                $keys = [1, 2, 3, 4, 5, 6, 0];
+                $labels = [_('Monday'), _('Tuesday'), _('Wednesday'), _('Thursday'), _('Friday'), _('Saturday'), _('Sunday')];
+                break;
+            case 'spotspermonth':
+                $keys = range(1, 12);
+                $labels = [_('January'), _('February'), _('March'), _('April'), _('May'), _('June'), _('July'), _('August'), _('September'), _('October'), _('November'), _('December')];
+                break;
+            case 'spotspercategory':
+                $keys = range(0, 3);
+                $labels = array_map(function ($cat) { return _(SpotCategories::HeadCat2Desc($cat)); }, $keys);
+                break;
+            default:
+                return null;
+        } // switch
+
+        $values = [];
+        foreach ($keys as $key) {
+            $values[] = isset($data[$key]) ? (float) $data[$key] : 0;
+        } // foreach
+
+        return ['title' => $graphs[$statType], 'labels' => $labels, 'values' => $values];
+    }
+
+    // getChartData
+
+    /*
+     * Spot counts over the period, per hour, day, month or year depending on its length
+     */
+    public function getTimelineData($dateLimit, $category = null)
+    {
+        if ((!$this->isValidLimit($dateLimit)) || (($category !== null) && (!isset(SpotCategories::$_head_categories[$category])))) {
+            return null;
+        } // if
+
+        list($start, $end) = $this->timelineBounds($dateLimit);
+        $unit = $this->timelineUnit($dateLimit, $end - $start);
+        $slotSeconds = ($unit === 'hour') ? 3600 : 86400;
+        $offset = (int) date('Z');
+
+        // Counts per hour or day, keyed by their local date; rolled up to months or years here
+        $rows = $this->cachedStats(
+            'timeline.'.$slotSeconds.'.'.$offset.'.'.$category.'.'.$dateLimit,
+            function () use ($dateLimit, $slotSeconds, $offset, $category) {
+                return $this->_spotDao->getSpotCountOverTime($dateLimit, $slotSeconds, $offset, $category);
+            },
+            !$this->isRange($dateLimit)
+        );
+
+        $formats = ['hour' => 'YmdH', 'day' => 'Ymd', 'month' => 'Ym', 'year' => 'Y'];
+        $counts = [];
+        foreach ($rows as $slot => $amount) {
+            $key = gmdate($formats[$unit], (int) $slot * $slotSeconds);
+            $counts[$key] = (isset($counts[$key]) ? $counts[$key] : 0) + $amount;
+        } // foreach
+
+        // Walk every slot of the period, in local time
+        $utc = new DateTimeZone('UTC');
+        $cursor = new DateTime('@'.($start + $offset));
+        $end = new DateTime('@'.($end + $offset));
+        switch ($unit) {
+            case 'hour': $cursor->setTime((int) $cursor->format('H'), 0);
+                $step = 'PT1H';
+                break;
+            case 'day': $cursor->setTime(0, 0);
+                $step = 'P1D';
+                break;
+            case 'month': $cursor->setDate((int) $cursor->format('Y'), (int) $cursor->format('m'), 1)->setTime(0, 0);
+                $step = 'P1M';
+                break;
+            default: $cursor->setDate((int) $cursor->format('Y'), 1, 1)->setTime(0, 0);
+                $step = 'P1Y';
+        } // switch
+        $cursor->setTimezone($utc);
+
+        $months = [_('January'), _('February'), _('March'), _('April'), _('May'), _('June'), _('July'), _('August'), _('September'), _('October'), _('November'), _('December')];
+        $labels = [];
+        $short = [];
+        $values = [];
+        while ($cursor <= $end) {
+            $key = $cursor->format($formats[$unit]);
+            $month = mb_substr($months[(int) $cursor->format('n') - 1], 0, 3);
+            switch ($unit) {
+                case 'hour': $labels[] = $cursor->format('j').' '.$month.' '.$cursor->format('H').':00';
+                    $short[] = $cursor->format('H');
+                    break;
+                case 'day': $labels[] = $cursor->format('j').' '.$month.' '.$cursor->format('Y');
+                    $short[] = ($cursor->format('j') == 1) ? $month : $cursor->format('j');
+                    break;
+                case 'month': $labels[] = $month.' '.$cursor->format('Y');
+                    $short[] = ($cursor->format('n') == 1) ? $cursor->format('Y') : $month;
+                    break;
+                default: $labels[] = $cursor->format('Y');
+                    $short[] = $cursor->format('Y');
+            } // switch
+            $values[] = isset($counts[$key]) ? (float) $counts[$key] : 0;
+            $cursor->add(new DateInterval($step));
+        } // while
+
+        $titles = ['hour' => _('Spots per hour'), 'day' => _('Spots per day'), 'month' => _('Spots per month'), 'year' => _('Spots per year')];
+
+        return ['title' => $titles[$unit], 'unit' => $unit, 'labels' => $labels, 'short' => $short, 'values' => $values];
+    }
+
+    // getTimelineData
+
+    private function timelineUnit($dateLimit, $span)
+    {
+        switch ($dateLimit) {
+            case 'day': return 'hour';
+            case 'week':
+            case 'month': return 'day';
+            case 'year':
+            case '5years': return 'month';
+        } // switch
+
+        // Everything or a range: by its length
+        $days = $span / 86400;
+        if ($days <= 2) {
+            return 'hour';
+        } elseif ($days <= 92) {
+            return 'day';
+        } elseif ($days <= 3 * 365) {
+            return 'month';
+        } // if
+
+        return 'year';
+    }
+
+    // First and last moment of the timeline: everything runs from the oldest to the newest spot
+    private function timelineBounds($dateLimit)
+    {
+        $period = $this->_spotDao->statsPeriod($dateLimit);
+        if ($period === null) {
+            $start = (int) $this->_spotDao->getOldestSpotTimestamp() ?: time();
+
+            return [$start, max((int) $this->_spotDao->getNewestSpotTimestamp(), $start)];
+        } // if
+
+        $end = ($period[1] === null) ? time() : min($period[1] - 1, time());
+
+        return [$period[0] + 1, max($end, $period[0] + 1)];
+    }
+
+    // A preset period or a date range 'YYYYMMDD-YYYYMMDD'
+    public function isValidLimit($dateLimit)
+    {
+        return isset($this->getValidStatisticsLimits()[$dateLimit]) || $this->isRange($dateLimit);
+    }
+
+    public function isRange($dateLimit)
+    {
+        return (strpos((string) $dateLimit, '-') !== false) && is_array($this->_spotDao->statsPeriod($dateLimit));
+    }
+
+    // timelineUnit
+
+    // Subcategory types of a head category: type, format/platform and genre first
+    public function getSubcatTypes($category)
+    {
+        if (!isset(SpotCategories::$_subcat_descriptions[$category])) {
+            return [];
+        } // if
+
+        $first = ['z', 'a', SpotCategories::SubcatNumberFromHeadcat($category)];
+        $types = array_keys(SpotCategories::$_subcat_descriptions[$category]);
+
+        return array_values(array_unique(array_merge(array_intersect($first, $types), $types)));
+    }
+
+    // getSubcatTypes
+
+    /*
+     * Spot counts per subcategory value (eg. genre), largest first;
+     * a spot with several genres counts for each
+     */
+    public function getSubcatChartData($dateLimit, $category, $subcatType, $top = 12)
+    {
+        if ((!$this->isValidLimit($dateLimit)) || (!in_array($subcatType, $this->getSubcatTypes($category), true))) {
+            return null;
+        } // if
+
+        $rows = $this->cachedStats(
+            'subcat.'.$category.'.'.$subcatType.'.'.$dateLimit,
+            function () use ($dateLimit, $category, $subcatType) {
+                return $this->_spotDao->getSpotCountPerSubcat($dateLimit, $category, $subcatType);
+            },
+            !$this->isRange($dateLimit)
+        );
+
+        $counts = [];
+        foreach ($rows as $list => $amount) {
+            foreach (array_filter(explode('|', (string) $list)) as $code) {
+                $counts[$code] = (isset($counts[$code]) ? $counts[$code] : 0) + $amount;
+            } // foreach
+        } // foreach
+        arsort($counts);
+
+        $labels = [];
+        foreach (array_keys(array_slice($counts, 0, $top, true)) as $code) {
+            $label = SpotCategories::Cat2Desc($category, $code);
+            $labels[] = ($label === '-' || $label === '') ? $code : _($label);
+        } // foreach
+
+        return [
+            'title'  => _(SpotCategories::SubcatDescription($category, $subcatType)),
+            'type'   => $subcatType,
+            'labels' => $labels,
+            'values' => array_values(array_slice($counts, 0, $top)),
+            'more'   => max(count($counts) - $top, 0),
+        ];
+    }
+
+    // getSubcatChartData
+
+    // Raw [data => amount] rows from the cache, or from the database after a new retrieve
+    private function cachedStats($resourceId, callable $fetch, $cache = true)
+    {
+        $rs = $cache ? $this->_cacheDao->getCachedStats($resourceId) : false;
+        if (($rs !== false) && ((int) $rs['stamp'] >= $this->_nntpUpdate)) {
+            return unserialize($rs['content']);
+        } // if
+
+        $data = [];
+        foreach ($fetch() as $row) {
+            $data[$row['data']] = (float) $row['amount'];
+        } // foreach
+        if ($cache) {
+            $this->_cacheDao->saveStatsCache($resourceId, $data);
+        } // if
+
+        return $data;
+    }
+
+    // cachedStats
 
     /*
      * Returns the current oldest spot in the database in number of days
@@ -223,7 +485,8 @@ class Services_Providers_Statistics
          * Check whether we can find the resource in the cache
          */
         $resourceid = $statType.'.'.$dateLimit;
-        $rs = $this->_cacheDao->getCachedStats($resourceid);
+        $cache = !$this->isRange($dateLimit);
+        $rs = $cache ? $this->_cacheDao->getCachedStats($resourceid) : false;
 
         /*
          * Check to see if the resource is avilable in the cache
@@ -252,7 +515,9 @@ class Services_Providers_Statistics
             /*
              * and store the retrieved raw data into the cache.
              */
-            $this->_cacheDao->saveStatsCache($resourceid, $preparedData);
+            if ($cache) {
+                $this->_cacheDao->saveStatsCache($resourceid, $preparedData);
+            } // if
         } else {
             $preparedData = unserialize($rs['content']);
         } // else
