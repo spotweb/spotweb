@@ -86,9 +86,12 @@ class SpotThemes
             $helperPath = str_replace('\\', '/', $helperFiles[0]);
             $helperClass = basename($helperPath, '.php');
 
+            $manifest = static::readThemeManifest($themeDir);
+
             $themeDefinitions[$themeName] = [
                 'name'         => $themeName,
-                'label'        => $themeName,
+                'label'        => $manifest['label'] !== '' ? $manifest['label'] : $themeName,
+                'parent'       => $manifest['parent'],
                 'path'         => str_replace('\\', '/', $themeDir),
                 'helper_path'  => $helperPath,
                 'helper_class' => $helperClass,
@@ -102,6 +105,50 @@ class SpotThemes
     }
 
     // discoverThemeDefinitions
+
+    /*
+     * Optional theme.json in a theme directory: a display name for the theme
+     * selection ("label") and the theme it builds on ("parent")
+     */
+    protected static function readThemeManifest($themeDir)
+    {
+        $manifest = ['label' => '', 'parent' => ''];
+        $manifestFile = $themeDir.'/theme.json';
+        if (!is_file($manifestFile)) {
+            return $manifest;
+        } // if
+
+        $data = json_decode((string) file_get_contents($manifestFile), true);
+        if (!is_array($data)) {
+            return $manifest;
+        } // if
+
+        foreach (array_keys($manifest) as $key) {
+            if (isset($data[$key]) && is_string($data[$key])) {
+                $manifest[$key] = trim($data[$key]);
+            } // if
+        } // foreach
+
+        if (!preg_match('/^[a-z0-9_-]*$/i', $manifest['parent'])) {
+            $manifest['parent'] = '';
+        } // if
+
+        return $manifest;
+    }
+
+    // readThemeManifest
+
+    public static function getThemeParent($themeName)
+    {
+        $themeDefinitions = static::discoverThemeDefinitions();
+        if (isset($themeDefinitions[$themeName])) {
+            return $themeDefinitions[$themeName]['parent'];
+        } // if
+
+        return '';
+    }
+
+    // getThemeParent
 
     public static function discoverThemes()
     {
@@ -234,9 +281,12 @@ class SpotThemes
             'required_files' => static::getRequiredThemeFiles(),
         ];
 
+        // A theme that builds on another one may leave templates to its parent
+        $parentTheme = static::getThemeParent($themeName);
+
         foreach ($validation['required_files'] as $requiredFile) {
             $themeFile = static::getThemePath($themeName).'/'.$requiredFile;
-            if (!file_exists($themeFile)) {
+            if (!file_exists($themeFile) && (empty($parentTheme) || !file_exists(static::getThemePath($parentTheme).'/'.$requiredFile))) {
                 $validation['missing_files'][] = str_replace('\\', '/', $themeFile);
             } // if
         } // foreach

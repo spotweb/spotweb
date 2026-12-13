@@ -1,5 +1,5 @@
 <!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 4.01//EN" "http://www.w3.org/TR/html4/strict.dtd">
-<html>
+<html<?php echo $tplHelper->getHtmlStyleAttributes(); ?>>
 	<head>
 		<meta http-equiv='Content-Type' content='text/html; charset=utf-8'>
 		<title>SpotWeb - <?php echo htmlspecialchars((string) $pagetitle, ENT_QUOTES, 'UTF-8', false); ?></title>
@@ -33,11 +33,13 @@
 		    var pref = localStorage.getItem('spotweb_theme') || 'auto';
 		    var mode = pref === 'auto' ? (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light') : pref;
 		    document.documentElement.setAttribute('data-theme', mode);
-		    document.documentElement.setAttribute('data-style', localStorage.getItem('spotweb_style') || 'soft');
+		    if (!document.documentElement.hasAttribute('data-style-locked')) {
+		      document.documentElement.setAttribute('data-style', localStorage.getItem('spotweb_style') || 'soft');
+		    }
 		  } catch(e) {}
 		  // Fetch the style's font right away, so text doesn't change width after the first paint
 		  try {
-		    var fonts = { soft: 'nunito', graphite: 'inter', retro: 'jetbrains-mono', cinema: 'outfit', bold: 'space-grotesk' };
+		    var fonts = { soft: 'nunito', graphite: 'inter', retro: 'jetbrains-mono', cinema: 'outfit', bold: 'space-grotesk', glass: 'inter' };
 		    var font = fonts[document.documentElement.getAttribute('data-style')];
 		    if (font) {
 		      var l = document.createElement('link');

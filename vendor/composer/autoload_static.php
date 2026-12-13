@@ -952,6 +952,7 @@ class ComposerStaticInit504c4440a019baf1c7be3e9f33abe7d1
         'SpotStruct_sqlite' => __DIR__ . '/../..' . '/lib/dbstruct/SpotStruct_sqlite.php',
         'SpotTemplateHelper' => __DIR__ . '/../..' . '/lib/SpotTemplateHelper.php',
         'SpotTemplateHelper_Examplechild' => __DIR__ . '/../..' . '/templates/examplechild/SpotTemplateHelper_Examplechild.php',
+        'SpotTemplateHelper_Liquidglass' => __DIR__ . '/../..' . '/templates/liquidglass/SpotTemplateHelper_Liquidglass.php',
         'SpotTemplateHelper_Mobile' => __DIR__ . '/../..' . '/templates/mobile/SpotTemplateHelper_Mobile.php',
         'SpotTemplateHelper_Modern' => __DIR__ . '/../..' . '/templates/modern/SpotTemplateHelper_Modern.php',
         'SpotTemplateHelper_Nova' => __DIR__ . '/../..' . '/templates/nova/SpotTemplateHelper_Nova.php',

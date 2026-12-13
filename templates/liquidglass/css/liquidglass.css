@@ -1,0 +1,421 @@
+/*
+ * Liquid Glass: frosted, translucent panels floating over a soft colour field.
+ *
+ * Loaded after nova.css. Nova draws every component from its tokens, so this
+ * file first sets the tokens for html[data-style="glass"] (light and dark) and
+ * then adds the glass material: blur behind the panels, a light sheen from the
+ * top-left, a bright top edge and a soft drop shadow. The look is based on the
+ * Dashticz Liquid Glass themes.
+ */
+
+/* ------------------------------------------------------------------ tokens */
+
+html[data-style="glass"] {
+    /* Colour field behind the glass */
+    --bg: #EDF1F8;
+    --page-bg:
+        radial-gradient(1100px 620px at 8% -8%, rgba(125, 211, 252, 0.55), transparent 62%),
+        radial-gradient(900px 600px at 100% 0%, rgba(196, 181, 253, 0.55), transparent 60%),
+        radial-gradient(900px 700px at 85% 100%, rgba(153, 246, 228, 0.45), transparent 62%),
+        radial-gradient(800px 640px at 0% 100%, rgba(251, 207, 232, 0.50), transparent 60%);
+    --blob-1: rgba(56, 189, 248, 0.40);
+    --blob-2: rgba(167, 139, 250, 0.38);
+    --blob-3: rgba(45, 212, 191, 0.30);
+
+    /* Glass material */
+    --surface: rgba(255, 255, 255, 0.58);
+    --surface-2: rgba(255, 255, 255, 0.44);
+    --surface-solid: rgba(250, 252, 255, 0.86);
+    --stripe: rgba(255, 255, 255, 0.22);
+    --glass-blur: blur(22px) saturate(170%);
+    --glass-blur-soft: blur(14px) saturate(160%);
+    --glass-sheen: linear-gradient(160deg, rgba(255, 255, 255, 0.55) 0%, rgba(255, 255, 255, 0.10) 38%, rgba(255, 255, 255, 0) 60%);
+    --glass-edge: rgba(255, 255, 255, 0.85);
+    --glass-rim: rgba(255, 255, 255, 0.55);
+    --glass-hairline: rgba(15, 23, 42, 0.08);
+
+    --border: rgba(15, 23, 42, 0.10);
+    --divider: rgba(15, 23, 42, 0.07);
+    --input-border: rgba(15, 23, 42, 0.18);
+    --control-border: rgba(255, 255, 255, 0.70);
+    --panel-border: rgba(255, 255, 255, 0.65);
+    --panel-bw: 1px;
+
+    --text: #0B1324;
+    --text-2: #33405A;
+    --muted: #56627A;
+    --accent: #0A64E8;
+    --accent-hover: #0750C2;
+    --accent-weak: rgba(10, 100, 232, 0.12);
+    --on-accent: #FFFFFF;
+    --grad: linear-gradient(135deg, #22C1EE 0%, #2F7CF6 48%, #7C5CFA 100%);
+    --grad-soft: linear-gradient(135deg, rgba(34, 193, 238, 0.18) 0%, rgba(124, 92, 250, 0.18) 100%);
+    --grad-bar: linear-gradient(180deg, #22C1EE, #7C5CFA);
+    --on-grad: #FFFFFF;
+    --selected-fg: #0750C2;
+    --danger: #D7263D;
+    --danger-border: rgba(215, 38, 61, 0.30);
+    --success: #0E9F5A;
+    --star: #F59E0B;
+    --selected: rgba(10, 100, 232, 0.10);
+    --row-hover: rgba(255, 255, 255, 0.55);
+    --selection: rgba(47, 124, 246, 0.24);
+
+    --shadow-card: 0 1px 1px rgba(15, 23, 42, 0.04), 0 10px 30px rgba(30, 58, 120, 0.10);
+    --shadow-pop: 0 24px 60px rgba(30, 58, 120, 0.22), 0 2px 8px rgba(15, 23, 42, 0.06);
+    --shadow-hover: 0 18px 44px rgba(30, 58, 120, 0.20);
+    --shadow-primary: 0 6px 18px rgba(47, 124, 246, 0.35);
+
+    --cat0-bg: rgba(59, 130, 246, 0.16); --cat0-fg: #1D4FB8;
+    --cat1-bg: rgba(249, 115, 22, 0.16); --cat1-fg: #A8420C;
+    --cat2-bg: rgba(16, 185, 129, 0.16); --cat2-fg: #086B47;
+    --cat3-bg: rgba(236, 72, 153, 0.16); --cat3-fg: #A3165E;
+    --chip-border: rgba(255, 255, 255, 0.55);
+
+    --topbar: rgba(255, 255, 255, 0.50);
+    --topbar-2: rgba(255, 255, 255, 0.40);
+    --topbar-border: rgba(255, 255, 255, 0.70);
+    --topbar-text: #0B1324;
+    --topbar-muted: #56627A;
+    --topbar-control: rgba(255, 255, 255, 0.55);
+    --toolbar-blur: blur(26px) saturate(180%);
+    --brand-1: #22C1EE; --brand-2: #2F7CF6; --brand-3: #7C5CFA; --brand-fg: #FFFFFF;
+
+    --font: Inter, -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", system-ui, Roboto, Arial, sans-serif;
+    --font-display: Outfit, Inter, -apple-system, "SF Pro Display", "Segoe UI", system-ui, sans-serif;
+    --display-weight: 600;
+    --radius: 12px;
+    --radius-lg: 20px;
+    --radius-card: 24px;
+    --radius-item: 12px;
+    --radius-thumb: 16px;
+    --thumb-inset: 8px;
+    --thumb-ratio: 16 / 10;
+    --card-lift: translateY(-4px);
+    color-scheme: light;
+}
+
+html[data-style="glass"][data-theme="dark"] {
+    --bg: #060A16;
+    --page-bg:
+        radial-gradient(1100px 620px at 6% -10%, rgba(37, 99, 235, 0.45), transparent 62%),
+        radial-gradient(900px 600px at 100% 0%, rgba(124, 58, 237, 0.38), transparent 60%),
+        radial-gradient(900px 700px at 90% 100%, rgba(13, 148, 136, 0.30), transparent 62%),
+        radial-gradient(800px 640px at 0% 100%, rgba(30, 64, 175, 0.35), transparent 60%);
+    --blob-1: rgba(59, 130, 246, 0.32);
+    --blob-2: rgba(139, 92, 246, 0.28);
+    --blob-3: rgba(20, 184, 166, 0.22);
+
+    --surface: rgba(30, 44, 84, 0.42);
+    --surface-2: rgba(45, 65, 122, 0.36);
+    --surface-solid: rgba(16, 24, 48, 0.90);
+    --stripe: rgba(140, 170, 255, 0.04);
+    --glass-sheen: linear-gradient(160deg, rgba(200, 220, 255, 0.16) 0%, rgba(200, 220, 255, 0.04) 40%, rgba(200, 220, 255, 0) 60%);
+    --glass-edge: rgba(200, 220, 255, 0.30);
+    --glass-rim: rgba(160, 195, 255, 0.20);
+    --glass-hairline: rgba(0, 8, 32, 0.40);
+
+    --border: rgba(160, 195, 255, 0.16);
+    --divider: rgba(160, 195, 255, 0.10);
+    --input-border: rgba(160, 195, 255, 0.30);
+    --control-border: rgba(160, 195, 255, 0.24);
+    --panel-border: rgba(160, 195, 255, 0.20);
+
+    --text: #EEF3FF;
+    --text-2: #BFCDEB;
+    --muted: #93A4C8;
+    --accent: #5BAEFF;
+    --accent-hover: #8CC6FF;
+    --accent-weak: rgba(91, 174, 255, 0.16);
+    --on-accent: #06101F;
+    --grad: linear-gradient(135deg, #22C1EE 0%, #3B82F6 48%, #8B5CF6 100%);
+    --grad-soft: linear-gradient(135deg, rgba(34, 193, 238, 0.20) 0%, rgba(139, 92, 246, 0.22) 100%);
+    --selected-fg: #A9D3FF;
+    --danger: #FF6B7A;
+    --danger-border: rgba(255, 107, 122, 0.35);
+    --success: #4ADE9B;
+    --star: #FFC857;
+    --selected: rgba(91, 174, 255, 0.14);
+    --row-hover: rgba(80, 112, 192, 0.28);
+    --selection: rgba(91, 174, 255, 0.30);
+
+    --shadow-card: 0 1px 1px rgba(0, 0, 0, 0.30), 0 12px 32px rgba(0, 8, 32, 0.45);
+    --shadow-pop: 0 28px 64px rgba(0, 6, 24, 0.65), 0 2px 8px rgba(0, 0, 0, 0.35);
+    --shadow-hover: 0 20px 48px rgba(0, 10, 40, 0.60), 0 0 0 1px rgba(160, 195, 255, 0.18);
+    --shadow-primary: 0 6px 22px rgba(59, 130, 246, 0.45);
+
+    --cat0-bg: rgba(59, 130, 246, 0.22); --cat0-fg: #A8CCFF;
+    --cat1-bg: rgba(249, 115, 22, 0.20); --cat1-fg: #FFC199;
+    --cat2-bg: rgba(16, 185, 129, 0.20); --cat2-fg: #8EEBC4;
+    --cat3-bg: rgba(236, 72, 153, 0.20); --cat3-fg: #FFAED6;
+    --chip-border: rgba(160, 195, 255, 0.14);
+
+    --topbar: rgba(14, 22, 48, 0.55);
+    --topbar-2: rgba(30, 44, 84, 0.45);
+    --topbar-border: rgba(160, 195, 255, 0.18);
+    --topbar-text: #EEF3FF;
+    --topbar-muted: #93A4C8;
+    --topbar-control: rgba(45, 65, 122, 0.45);
+    color-scheme: dark;
+}
+
+/* ------------------------------------------------------------ colour field */
+
+/* The field sits on <html>; drifting light blobs float between it and the page */
+html[data-style="glass"] { background: var(--page-bg), var(--bg); background-attachment: fixed; }
+html[data-style="glass"] body { background: transparent; }
+html[data-style="glass"] body::before {
+    content: "";
+    position: fixed;
+    inset: -20vmax;
+    z-index: -1;
+    pointer-events: none;
+    background:
+        radial-gradient(32vmax 32vmax at 25% 30%, var(--blob-1), transparent 70%),
+        radial-gradient(28vmax 28vmax at 75% 40%, var(--blob-2), transparent 70%),
+        radial-gradient(30vmax 30vmax at 50% 80%, var(--blob-3), transparent 70%);
+    filter: blur(40px);
+    animation: glass-drift 40s ease-in-out infinite alternate;
+}
+@keyframes glass-drift {
+    0% { transform: translate3d(0, 0, 0) rotate(0deg); }
+    50% { transform: translate3d(4vmax, -3vmax, 0) rotate(8deg); }
+    100% { transform: translate3d(-3vmax, 3vmax, 0) rotate(-6deg); }
+}
+
+/* ---------------------------------------------------------- glass material */
+
+/* Large panels: strong blur, sheen, bright top edge, rim and drop shadow */
+html[data-style="glass"] #toolbar .sidebarPanel,
+html[data-style="glass"] #toolbar .appearanceMenu,
+html[data-style="glass"] #toolbar .toolbarButton.dropdown ul ul,
+html[data-style="glass"] table.spots,
+html[data-style="glass"] .cardsEmptyState,
+html[data-style="glass"] .cardsNotice,
+html[data-style="glass"] div.details section.info,
+html[data-style="glass"] div.details section.description,
+html[data-style="glass"] div.details section.comments,
+html[data-style="glass"] .ui-tabs .ui-tabs-panel,
+html[data-style="glass"] .ui-dialog,
+html[data-style="glass"] .ui-datepicker.ui-widget,
+html[data-style="glass"] .statTile,
+html[data-style="glass"] .statCard,
+html[data-style="glass"] .sabItem,
+html[data-style="glass"] #searchingNotice,
+html[data-style="glass"] .authCard {
+    border: 1px solid var(--panel-border);
+    background-image: var(--glass-sheen);
+    background-color: var(--surface);
+    -webkit-backdrop-filter: var(--glass-blur);
+    backdrop-filter: var(--glass-blur);
+    box-shadow: inset 0 1px 0 var(--glass-edge), inset 0 0 0 1px var(--glass-rim), var(--shadow-card);
+}
+/* Pop-ups float higher and stay readable over busy content */
+html[data-style="glass"] #toolbar .sidebarPanel,
+html[data-style="glass"] #toolbar .appearanceMenu,
+html[data-style="glass"] #toolbar .toolbarButton.dropdown ul ul,
+html[data-style="glass"] .ui-dialog,
+html[data-style="glass"] .ui-datepicker.ui-widget,
+html[data-style="glass"] #searchingNotice {
+    background-color: var(--surface-solid);
+    box-shadow: inset 0 1px 0 var(--glass-edge), inset 0 0 0 1px var(--glass-rim), var(--shadow-pop);
+}
+html[data-style="glass"] .statTile { background-image: var(--glass-sheen), var(--grad-soft); }
+
+/* Toolbar: a floating bar of glass */
+html[data-style="glass"] #toolbar {
+    background-image: var(--glass-sheen);
+    background-color: var(--topbar);
+    border-bottom: 1px solid var(--topbar-border);
+    box-shadow: inset 0 1px 0 var(--glass-edge), 0 8px 32px rgba(15, 30, 80, 0.10);
+}
+html[data-style="glass"][data-theme="dark"] #toolbar { box-shadow: inset 0 1px 0 var(--glass-edge), 0 8px 32px rgba(0, 8, 32, 0.45); }
+
+/* Sidebar: a pane of glass beside the list */
+html[data-style="glass"] #filter {
+    margin: 12px 0 12px 12px;
+    height: calc(100vh - var(--header-h, var(--toolbar-h)) - 24px);
+    top: calc(var(--header-h, var(--toolbar-h)) + 12px);
+    border: 1px solid var(--panel-border);
+    border-radius: var(--radius-card);
+    background-image: var(--glass-sheen);
+    background-color: var(--surface-2);
+    -webkit-backdrop-filter: var(--glass-blur);
+    backdrop-filter: var(--glass-blur);
+    box-shadow: inset 0 1px 0 var(--glass-edge), inset 0 0 0 1px var(--glass-rim), var(--shadow-card);
+}
+
+/* Cards: lighter blur, the sheen catches the light when lifted */
+html[data-style="glass"] .spotCard {
+    border: 1px solid var(--panel-border);
+    background-image: var(--glass-sheen);
+    background-color: var(--surface);
+    -webkit-backdrop-filter: var(--glass-blur-soft);
+    backdrop-filter: var(--glass-blur-soft);
+    box-shadow: inset 0 1px 0 var(--glass-edge), inset 0 0 0 1px var(--glass-rim), var(--shadow-card);
+    transition: box-shadow 0.25s ease, transform 0.25s cubic-bezier(0.2, 0.8, 0.2, 1), background-color 0.25s ease;
+}
+html[data-style="glass"] .spotCard:hover {
+    background-color: var(--row-hover);
+    box-shadow: inset 0 1px 0 var(--glass-edge), inset 0 0 0 1px var(--glass-rim), var(--shadow-hover);
+}
+html[data-style="glass"] .spotCard.active { box-shadow: inset 0 1px 0 var(--glass-edge), 0 0 0 2px var(--accent), var(--shadow-hover); }
+html[data-style="glass"] .spotCard .thumb { box-shadow: 0 0 0 1px var(--glass-hairline); }
+
+/* Spot panel: a large sheet of glass sliding over the blurred list */
+html[data-style="glass"] #overlay {
+    border-left: 1px solid var(--panel-border);
+    background-image: var(--glass-sheen);
+    background-color: var(--surface-solid);
+    -webkit-backdrop-filter: blur(30px) saturate(180%);
+    backdrop-filter: blur(30px) saturate(180%);
+    box-shadow: inset 1px 0 0 var(--glass-edge), var(--shadow-pop);
+}
+html[data-style="glass"] div.details .spotheader {
+    background: transparent;
+    -webkit-backdrop-filter: var(--glass-blur);
+    backdrop-filter: var(--glass-blur);
+}
+html[data-style="glass"].spot-panel-open #spotBackdrop {
+    background: rgba(220, 230, 250, 0.18);
+    -webkit-backdrop-filter: blur(8px) saturate(140%);
+    backdrop-filter: blur(8px) saturate(140%);
+}
+html[data-style="glass"][data-theme="dark"].spot-panel-open #spotBackdrop { background: rgba(2, 6, 20, 0.40); }
+
+/* Table: glass rows, a frosted sticky header */
+html[data-style="glass"] table.spots tr.head th {
+    background-color: var(--surface-solid);
+    -webkit-backdrop-filter: var(--glass-blur);
+    backdrop-filter: var(--glass-blur);
+}
+html[data-style="glass"] table.spots tbody tr:hover td { background: var(--row-hover); }
+
+/* -------------------------------------------------------------- controls */
+
+/* Fields and plain buttons are small glass pills */
+html[data-style="glass"] input[type="text"], html[data-style="glass"] input[type="password"],
+html[data-style="glass"] input[type="email"], html[data-style="glass"] input[type="number"],
+html[data-style="glass"] input[type="search"], html[data-style="glass"] input[type="url"],
+html[data-style="glass"] input:not([type]), html[data-style="glass"] select, html[data-style="glass"] textarea {
+    border-color: var(--input-border);
+    background-color: var(--surface);
+    box-shadow: inset 0 1px 2px rgba(15, 23, 42, 0.06);
+}
+html[data-style="glass"] select option { background: var(--bg); color: var(--text); }
+html[data-style="glass"] input:focus, html[data-style="glass"] select:focus, html[data-style="glass"] textarea:focus {
+    border-color: var(--accent);
+    box-shadow: 0 0 0 4px var(--accent-weak);
+}
+html[data-style="glass"] button,
+html[data-style="glass"] input[type="submit"],
+html[data-style="glass"] input[type="button"],
+html[data-style="glass"] input[type="reset"],
+html[data-style="glass"] a.greyButton,
+html[data-style="glass"] .greyButton,
+html[data-style="glass"] div.details .spotactions > a,
+html[data-style="glass"] div.details .spotactions span.watch a,
+html[data-style="glass"] div.details a.closeDetails,
+html[data-style="glass"] .cardsPager a,
+html[data-style="glass"] .tablePager a {
+    border-color: var(--control-border);
+    background-image: var(--glass-sheen);
+    background-color: var(--surface);
+    -webkit-backdrop-filter: var(--glass-blur-soft);
+    backdrop-filter: var(--glass-blur-soft);
+    box-shadow: inset 0 1px 0 var(--glass-edge), 0 2px 8px rgba(15, 30, 80, 0.08);
+    transition: background-color 0.15s ease, box-shadow 0.15s ease, transform 0.15s ease;
+}
+html[data-style="glass"] button:active,
+html[data-style="glass"] input[type="submit"]:active,
+html[data-style="glass"] a.greyButton:active { transform: scale(0.97); }
+
+/* Primary actions: a lit, liquid gradient */
+html[data-style="glass"] input[type="submit"].default,
+html[data-style="glass"] button.primary,
+html[data-style="glass"] a.greyButton.primary,
+html[data-style="glass"] .spotCard .actions a.nzb,
+html[data-style="glass"] table.spots td.nzb a.nzb,
+html[data-style="glass"] #toolbar .toolbarButton.addspot > p > a:hover {
+    background-image: linear-gradient(180deg, rgba(255, 255, 255, 0.28), rgba(255, 255, 255, 0) 55%), var(--grad);
+    background-color: transparent;
+    color: var(--on-grad);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.45), var(--shadow-primary);
+}
+
+/* Toolbar controls */
+html[data-style="glass"] #filterform div.search,
+html[data-style="glass"] #toolbar .toolbarButton > p > a,
+html[data-style="glass"] #toolbar .toolbarButton > ul > li > p > a,
+html[data-style="glass"] #toolbar .iconButton,
+html[data-style="glass"] #toolbar .segmented {
+    border-color: var(--control-border);
+    background-image: var(--glass-sheen);
+    background-color: var(--topbar-control);
+    box-shadow: inset 0 1px 0 var(--glass-edge), 0 1px 4px rgba(15, 30, 80, 0.06);
+}
+html[data-style="glass"] #toolbar .segmented a[aria-pressed="true"],
+html[data-style="glass"] .segmented a[aria-pressed="true"] {
+    background: var(--surface-solid);
+    color: var(--selected-fg);
+    box-shadow: 0 1px 3px rgba(15, 30, 80, 0.15), inset 0 1px 0 var(--glass-edge);
+}
+
+/* Sidebar items */
+html[data-style="glass"] #filter a.viewState h4 { color: var(--muted); opacity: 1; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; font-size: 11px; }
+html[data-style="glass"] #filter ul.filterlist a.filter:hover { background: var(--surface); color: var(--text); }
+html[data-style="glass"] #filter ul.filterlist a.filter.selected,
+html[data-style="glass"] #filter ul.filterlist a.filter.active {
+    background-image: var(--glass-sheen), var(--grad-soft);
+    background-color: var(--surface);
+    color: var(--selected-fg);
+    box-shadow: inset 0 1px 0 var(--glass-edge), inset 0 0 0 1px var(--glass-rim);
+}
+
+/* Category chips: tinted glass */
+html[data-style="glass"] .badge,
+html[data-style="glass"] table.spots td.category a,
+html[data-style="glass"] div.details th.category span {
+    -webkit-backdrop-filter: blur(8px);
+    backdrop-filter: blur(8px);
+    box-shadow: inset 0 0 0 1px var(--chip-border);
+}
+
+html[data-style="glass"] h1, html[data-style="glass"] h2 { letter-spacing: -0.015em; }
+html[data-style="glass"] ::-webkit-scrollbar-thumb { border-radius: 999px; background: rgba(120, 135, 170, 0.35); }
+
+/* --------------------------------------------------- comfort and fallbacks */
+
+/* Small screens: the sidebar is a drawer from the left edge */
+@media (max-width: 900px) {
+    html[data-style="glass"] #filter {
+        top: 0;
+        height: auto;
+        margin: 0;
+        border-width: 0 1px 0 0;
+        border-radius: 0 var(--radius-card) var(--radius-card) 0;
+        background-color: var(--surface-solid);
+        box-shadow: inset -1px 0 0 var(--glass-rim), var(--shadow-pop);
+    }
+    html[data-style="glass"] #drawerBackdrop {
+        background: rgba(10, 20, 50, 0.25);
+        -webkit-backdrop-filter: blur(6px);
+        backdrop-filter: blur(6px);
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    html[data-style="glass"] body::before { animation: none; }
+    html[data-style="glass"] .spotCard:hover { transform: none; }
+}
+
+/* Users who ask for less transparency, and browsers without backdrop blur, get frosted solid panels */
+@media (prefers-reduced-transparency: reduce) {
+    html[data-style="glass"] { --surface: rgba(255, 255, 255, 0.92); --surface-2: rgba(246, 248, 252, 0.94); --surface-solid: #FFFFFF; --topbar: rgba(255, 255, 255, 0.94); }
+    html[data-style="glass"][data-theme="dark"] { --surface: rgba(20, 30, 58, 0.94); --surface-2: rgba(26, 38, 72, 0.94); --surface-solid: #111A33; --topbar: rgba(12, 18, 40, 0.95); }
+    html[data-style="glass"] body::before { display: none; }
+}
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+    html[data-style="glass"] { --surface: rgba(255, 255, 255, 0.88); --surface-2: rgba(246, 248, 252, 0.90); --surface-solid: #FFFFFF; --topbar: rgba(255, 255, 255, 0.92); }
+    html[data-style="glass"][data-theme="dark"] { --surface: rgba(20, 30, 58, 0.92); --surface-2: rgba(26, 38, 72, 0.92); --surface-solid: #111A33; --topbar: rgba(12, 18, 40, 0.94); }
+}
