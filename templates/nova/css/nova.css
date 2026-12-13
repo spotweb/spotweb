@@ -3003,7 +3003,7 @@ html[data-theme="dark"] .greyButton.danger:hover { border-color: transparent; ba
     -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 20h4L19 9l-4-4L4 16z'/%3E%3C/svg%3E") no-repeat center / contain;
     mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 20h4L19 9l-4-4L4 16z'/%3E%3C/svg%3E") no-repeat center / contain;
 }
-#sortablefilterlist li > div > a:hover::after { opacity: 1; }
+#sortablefilterlist li > div:hover > a::after { opacity: 1; }
 @media (hover: none) { #sortablefilterlist li > div > a::after { opacity: 0.6; } }
 /* Preferences > Listed spotters */
 .listTag { padding: 2px 10px; border-radius: var(--pill); font-size: 12px; font-weight: 700; white-space: nowrap; }
