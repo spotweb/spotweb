@@ -68,6 +68,8 @@ class Dao_Base_UserFilter implements Dao_UserFilter
             $tmpFilter['tparent'] = $parentId;
             $this->addFilter($userId, $tmpFilter);
         } // foreach
+
+        return $parentId;
     }
 
     // addFilter
@@ -170,16 +172,22 @@ class Dao_Base_UserFilter implements Dao_UserFilter
     // getUserIndexFilter
 
     /*
-     * Updates some values of an existing filter
+     * Updates an existing filter, including what it selects
      */
     public function updateFilter($userId, $filter)
     {
+        $valueList = is_array($filter['valuelist']) ? implode('&', $filter['valuelist']) : $filter['valuelist'];
+
         $tmpResult = $this->_conn->modify(
-            'UPDATE filters 
+            'UPDATE filters
 												SET title = :title,
 												    icon = :icon,
 													torder = :torder,
 													tparent = :tparent,
+													tree = :tree,
+													valuelist = :valuelist,
+													sorton = :sorton,
+													sortorder = :sortorder,
 													enablenotify = :isenablenotify
 												WHERE userid = :userid AND id = :filterid',
             [
@@ -187,6 +195,10 @@ class Dao_Base_UserFilter implements Dao_UserFilter
                 ':icon'           => [$filter['icon'], PDO::PARAM_STR],
                 ':torder'         => [$filter['torder'], PDO::PARAM_INT],
                 ':tparent'        => [$filter['tparent'], PDO::PARAM_INT],
+                ':tree'           => [$filter['tree'], PDO::PARAM_STR],
+                ':valuelist'      => [$valueList, PDO::PARAM_STR],
+                ':sorton'         => [$filter['sorton'], PDO::PARAM_STR],
+                ':sortorder'      => [$filter['sortorder'], PDO::PARAM_STR],
                 ':isenablenotify' => [$filter['enablenotify'], PDO::PARAM_BOOL],
                 ':userid'         => [$userId, PDO::PARAM_STR],
                 ':filterid'       => [$filter['id'], PDO::PARAM_STR],

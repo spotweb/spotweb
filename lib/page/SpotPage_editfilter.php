@@ -76,12 +76,31 @@ class SpotPage_editfilter extends SpotPage_Abs
                 case 'importfilters':
                     $uploadHandler = new Services_Providers_FileUpload('editfilterform', 'filterimport');
 
+                    // Sent from a script (nova): answer with a result instead of pop-ups and a redirect
+                    if (!empty($this->_editFilterForm['json'])) {
+                        if (!$uploadHandler->isUploaded()) {
+                            $result->addError(_("Filter hasn't been uploaded"));
+                        } elseif (!$uploadHandler->success()) {
+                            $result->addError(_('Error uploading filters').': '.$uploadHandler->errorText());
+                        } else {
+                            $result = $svcUserFilter->importFilters(
+                                $this->_currentSession['user']['userid'],
+                                file_get_contents($uploadHandler->getTempName()),
+                                (isset($this->_editFilterForm['importmode']) && ($this->_editFilterForm['importmode'] == 'append'))
+                            );
+                        } // else
+
+                        break;
+                    } // if
+
                     if ($uploadHandler->isUploaded()) {
                         if ($uploadHandler->success()) {
                             try {
                                 $xml = file_get_contents($uploadHandler->getTempName());
-                                $filterList = $svcUserFilter->xmlToFilters($xml);
-                                $svcUserFilter->setFilterList($this->_currentSession['user']['userid'], $filterList->getData('filters'));
+                                $importResult = $svcUserFilter->importFilters($this->_currentSession['user']['userid'], $xml, false);
+                                if (!$importResult->isSuccess()) {
+                                    throw new Exception(implode(' ', $importResult->getErrors()));
+                                } // if
                                 echo '<script language = "javascript">';
                                 echo 'alert("Successfully imported filters!")';
                                 echo '</script>';
@@ -112,11 +131,11 @@ class SpotPage_editfilter extends SpotPage_Abs
                     // case 'importfilters'
 
                 case 'addfilter':
-                    // Create a new filter record, we will always add the filter to the root with no children
+                    // A new filter goes at the end of the list, or of the filter it is added under
                     $filter = $this->_editFilterForm;
-                    $filter['valuelist'] = explode('&', $filter['valuelist']);
+                    $filter['valuelist'] = explode('&', (string) $filter['valuelist']);
                     $filter['torder'] = 999;
-                    $filter['tparent'] = 0;
+                    $filter['tparent'] = isset($filter['tparent']) ? (int) $filter['tparent'] : 0;
                     $filter['children'] = [];
                     $filter['filtertype'] = 'filter';
                     $filter['enablenotify'] = isset($filter['enablenotify']) ? true : false;
@@ -140,6 +159,12 @@ class SpotPage_editfilter extends SpotPage_Abs
                     // Retrieve the filter we want to edit
                     $this->_editFilterForm['id'] = $this->_filterId;
 
+                    // An unticked checkbox isn't sent: without this, notifications could not be turned off
+                    $this->_editFilterForm['enablenotify'] = isset($this->_editFilterForm['enablenotify']);
+                    if (!empty($this->_editFilterForm['editcontents'])) {
+                        $this->_editFilterForm['valuelist'] = explode('&', (string) $this->_editFilterForm['valuelist']);
+                    } // if
+
                     $result = $svcUserFilter->changeFilter(
                         $this->_currentSession['user']['userid'],
                         $this->_editFilterForm
@@ -147,6 +172,22 @@ class SpotPage_editfilter extends SpotPage_Abs
 
                     break;
                     // case 'changefilter'
+
+                case 'duplicatefilter':
+                    $result = $svcUserFilter->duplicateFilter($this->_currentSession['user']['userid'], $this->_filterId);
+
+                    break;
+                    // case 'duplicatefilter'
+
+                case 'countfilter':
+                    $result = $svcUserFilter->countFilterSpots(
+                        $this->_currentSession,
+                        isset($this->_editFilterForm['tree']) ? $this->_editFilterForm['tree'] : '',
+                        explode('&', isset($this->_editFilterForm['valuelist']) ? (string) $this->_editFilterForm['valuelist'] : '')
+                    );
+
+                    break;
+                    // case 'countfilter'
             } // switch
         } // if
 
@@ -159,6 +200,7 @@ class SpotPage_editfilter extends SpotPage_Abs
             'lastformaction'                    => $formAction,
             'result'                            => $result,
             'data'                              => $this->_data,
+            'jsonresult'                        => !empty($this->_editFilterForm['json']),
             'http_referer'                      => $this->_editFilterForm['http_referer'], ]);
     }
 

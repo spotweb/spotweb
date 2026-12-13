@@ -2564,3 +2564,96 @@ msgstr "Deze pagina is verlopen, laad hem opnieuw en probeer het nog eens."
 
 msgid "Invalid encryption setting"
 msgstr "Ongeldige versleutelingsinstelling"
+
+msgid "This filter does not exist"
+msgstr "Dit filter bestaat niet"
+
+msgid "Default"
+msgstr "Standaard"
+
+msgid "Added under \"%s\""
+msgstr "Toegevoegd onder \"%s\""
+
+msgid "Tick to include a category, untick it again to exclude it. Nothing ticked: all categories."
+msgstr "Vink een categorie aan om hem mee te nemen, vink hem nogmaals uit om hem uit te sluiten. Niets aangevinkt: alle categorieën."
+
+msgid "Search terms"
+msgstr "Zoektermen"
+
+msgid "Search term"
+msgstr "Zoekterm"
+
+msgid "Add search term"
+msgstr "Zoekterm toevoegen"
+
+msgid "Direction"
+msgstr "Richting"
+
+msgid "Descending"
+msgstr "Aflopend"
+
+msgid "Ascending"
+msgstr "Oplopend"
+
+msgid "New filter"
+msgstr "Nieuw filter"
+
+msgid "Add a filter under this one"
+msgstr "Filter hieronder toevoegen"
+
+msgid "Duplicate"
+msgstr "Dupliceren"
+
+msgid "A file made with \"Download your filters\", here or in another Spotweb, or with Spotweb Filter Creator."
+msgstr "Een bestand gemaakt met \"Download je filters\", hier of in een andere Spotweb, of met Spotweb Filter Creator."
+
+msgid "Filter file"
+msgstr "Filterbestand"
+
+msgid "Add to my filters"
+msgstr "Toevoegen aan mijn filters"
+
+msgid "Replace my filters"
+msgstr "Mijn filters vervangen"
+
+msgid "Counting spots…"
+msgstr "Spots tellen…"
+
+msgid "Matches 1 spot"
+msgstr "Komt overeen met 1 spot"
+
+msgid "Matches %d spots"
+msgstr "Komt overeen met %d spots"
+
+msgid "Filter copied"
+msgstr "Filter gekopieerd"
+
+msgid "Choose a filter file first"
+msgstr "Kies eerst een filterbestand"
+
+msgid "The filters have been imported"
+msgstr "De filters zijn geïmporteerd"
+
+msgid "Seen"
+msgstr "Bekeken"
+
+msgid "Whitelisted spotters"
+msgstr "Spotters op de witte lijst"
+
+msgid "Moderated"
+msgstr "Gemodereerd"
+
+msgid "The filter name is too long"
+msgstr "De filternaam is te lang"
+
+msgid "Invalid categories"
+msgstr "Ongeldige categorieën"
+
+msgid "%s (copy)"
+msgstr "%s (kopie)"
+
+msgid "This file contains no Spotweb filters"
+msgstr "Dit bestand bevat geen Spotweb-filters"
+
+msgid "Error uploading filters"
+msgstr "Fout bij het uploaden van filters"

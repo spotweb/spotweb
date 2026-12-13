@@ -130,6 +130,67 @@ class SpotTemplateHelper_Nova extends SpotTemplateHelper
         return $this->statisticsProvider()->isRange($limit);
     }
 
+    /*
+     * Splits a filter's conditions ('field:operator:booloper:value', URL-decoded) for the
+     * filter editor: text searches, the age limit, and the rest (kept as they are)
+     */
+    public function splitFilterValues(array $values)
+    {
+        $parts = ['text' => [], 'age' => '', 'other' => []];
+
+        foreach ($values as $value) {
+            if (($value === '') || ($value === 'NULL')) {
+                continue;
+            } // if
+
+            $tmp = explode(':', $value);
+            if (count($tmp) < 3) {
+                $tmp = [$tmp[0], '=', isset($tmp[1]) ? $tmp[1] : ''];
+            } // if
+            if (count($tmp) < 4) {
+                $tmp = [$tmp[0], $tmp[1], 'DEF', $tmp[2]];
+            } // if
+            $condition = ['fieldname' => $tmp[0], 'operator' => $tmp[1], 'booloper' => $tmp[2], 'value' => implode(':', array_slice($tmp, 3))];
+
+            $field = strtolower($condition['fieldname']);
+            if (in_array($field, ['title', 'titel', 'poster', 'tag', 'spotterid']) && ($condition['operator'] == '=')) {
+                $condition['fieldname'] = ($field == 'titel') ? 'Title' : $condition['fieldname'];
+                $parts['text'][] = $condition;
+            } elseif (($field == 'date') && ($condition['operator'] == '>') && ($parts['age'] === '') && in_array($condition['value'], $this->getFilterAgeLimits(), true)) {
+                $parts['age'] = $condition['value'];
+            } else {
+                $parts['other'][] = ['raw' => $value, 'label' => $this->describeFilterValue($condition)];
+            } // else
+        } // foreach
+
+        return $parts;
+    }
+
+    // splitFilterValues
+
+    public function getFilterAgeLimits()
+    {
+        return ['-1 day', '-3 days', '-1 week', '-2 weeks', '-1 month', '-3 months', '-6 months', '-1 year'];
+    }
+
+    // A readable line for a condition the editor can't change
+    private function describeFilterValue(array $condition)
+    {
+        $field = strtolower($condition['fieldname']);
+        $value = $condition['value'];
+        $labels = ['filesize' => _('Size'), 'reportcount' => _('Number of reports'), 'date' => _('Date'), 'stamp' => _('Date'),
+            'commentcount' => _('Comments'), 'new' => _('New'), 'downloaded' => _('Downloaded'), 'watch' => _('Watchlist'),
+            'seen' => _('Seen'), 'mypostedspots' => _('My spots'), 'whitelistedspotters' => _('Whitelisted spotters'), 'moderated' => _('Moderated'), ];
+
+        if (($field == 'filesize') && is_numeric($value)) {
+            $value = $this->format_size($value);
+        } // if
+
+        return trim((isset($labels[$field]) ? $labels[$field] : $condition['fieldname']).' '.$condition['operator'].' '.$value);
+    }
+
+    // describeFilterValue
+
     // Highest spot id: the retrieve status counts the spots added after it
     public function getNewestSpotId()
     {
@@ -188,7 +249,7 @@ class SpotTemplateHelper_Nova extends SpotTemplateHelper
 
     protected function getThemeExtraStaticFiles($type)
     {
-        return [];
+        return ($type === 'js') ? [$this->getThemeAssetPath('js/filtereditor.js')] : [];
     }
 
     // getThemeExtraStaticFiles
