@@ -3,6 +3,20 @@
  * @param successAction 'autoclose', 'showresultsonly' or 'reload'
  */
 function openDialog(divid, title, url, buttonClick, successAction, closeCb, openCb) {
+    // A refreshed tab can bring a second div with this id; keep one, or the dialog opens under its overlay
+    var $same = $("[id='" + divid + "']");
+    if ($same.length > 1) {
+        var $keep = $same.filter(".ui-dialog-content").first();
+        if (!$keep.length) {
+            $keep = $same.first();
+        } // if
+        $same.not($keep).each(function() {
+            if ($(this).is(".ui-dialog-content")) {
+                $(this).dialog("destroy");
+            } // if
+            $(this).remove();
+        });
+    } // if
     var $dialdiv = $("#" + divid);
 
     function positionDialogAboveToolbar() {
