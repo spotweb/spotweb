@@ -301,10 +301,13 @@ html[data-style="glass"][data-theme="dark"].spot-panel-open #spotBackdrop { back
    (stays in view), details on the right */
 html[data-style="glass"] {
     --spot-win-w: min(1280px, calc(100vw - 32px));
-    --spot-sheet-top: calc(var(--header-h, var(--toolbar-h)) + max(48px, 9vh));
+    --spot-sheet-top: calc(var(--header-h, var(--toolbar-h)) + 16px);
 }
+/* The sheet is only as tall as its content, at most up to just under the toolbar */
 html[data-style="glass"] #overlay {
-    top: var(--spot-sheet-top);
+    top: auto;
+    max-height: calc(100vh - var(--spot-sheet-top));
+    max-height: calc(100dvh - var(--spot-sheet-top));
     right: auto;
     bottom: 0;
     left: 50%;
@@ -347,11 +350,11 @@ html[data-style="glass"][data-theme="dark"].spot-panel-open #spotBackdrop { back
 /* Inside: header across the top, then two columns */
 html[data-style="glass"] div.details {
     display: grid;
-    grid-template-columns: minmax(220px, 340px) minmax(0, 1fr);
-    column-gap: 28px;
+    grid-template-columns: minmax(180px, 260px) minmax(0, 1fr);
+    column-gap: 20px;
     align-items: start;
 }
-html[data-style="glass"] #overlay div.details { padding: 0 32px 32px; }
+html[data-style="glass"] #overlay div.details { padding: 0 24px 20px; }
 html[data-style="glass"] div.details > * { grid-column: 2; min-width: 0; }
 html[data-style="glass"] div.details > .spotheader { grid-column: 1 / -1; }
 html[data-style="glass"] div.details .spotbody { display: contents; }
@@ -359,30 +362,31 @@ html[data-style="glass"] div.details figure.img {
     grid-column: 1;
     grid-row: 2 / span 4;
     position: sticky;
-    top: 112px;
-    margin: 0 0 24px;
+    top: 92px;
+    margin: 0 0 12px;
 }
-html[data-style="glass"] div.details section.info { margin-bottom: 20px; }
+html[data-style="glass"] div.details section.info { margin-bottom: 12px; padding: 2px 16px; }
 
 /* Header: big title, the actions as a row of glass pills under it */
 html[data-style="glass"] #overlay div.details .spotheader {
     position: sticky;
-    margin: 0 -32px 24px;
-    padding: 26px 32px 16px;
+    gap: 8px 10px;
+    margin: 0 -24px 14px;
+    padding: 20px 24px 10px;
     border-bottom: 1px solid var(--divider);
     border-radius: 32px 32px 0 0;
     background-color: color-mix(in srgb, var(--surface-solid) 72%, transparent);
 }
 html[data-style="glass"] div.details .spotheader .title {
     font-family: var(--font-display);
-    font-size: 24px;
-    line-height: 30px;
+    font-size: 19px;
+    line-height: 25px;
     font-weight: 600;
     letter-spacing: -0.015em;
 }
 html[data-style="glass"] #overlay div.details a.closeDetails {
-    width: 36px;
-    height: 36px;
+    width: 32px;
+    height: 32px;
     border-radius: 999px;
 }
 html[data-style="glass"] div.details .spotactions > a.nzb {
@@ -392,22 +396,50 @@ html[data-style="glass"] div.details .spotactions > a.nzb {
     box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.45), var(--shadow-primary);
 }
 
+html[data-style="glass"] #overlay div.details .spotactions { gap: 6px; }
+html[data-style="glass"] #overlay div.details .spotactions > a,
+html[data-style="glass"] #overlay div.details .spotactions span.watch a { height: 30px; padding: 0 12px; font-size: 13px; }
+
+/* Details: label/value pairs in two columns, tighter rows */
+html[data-style="glass"] #overlay dl.spotinfo { grid-template-columns: 96px minmax(0, 1fr) 96px minmax(0, 1fr); column-gap: 12px; font-size: 13px; }
+html[data-style="glass"] #overlay dl.spotinfo dt, html[data-style="glass"] #overlay dl.spotinfo dd { padding: 6px 0; line-height: 18px; }
+html[data-style="glass"] #overlay dl.spotinfo dt { font-size: 12px; }
+html[data-style="glass"] #overlay dl.spotinfo dt:has(+ dd.sender), html[data-style="glass"] #overlay dl.spotinfo dt:has(+ dd.tag) { grid-column: 1; }
+html[data-style="glass"] #overlay dl.spotinfo dd.sender, html[data-style="glass"] #overlay dl.spotinfo dd.tag { grid-column: 2 / -1; padding: 4px 0; }
+html[data-style="glass"] #overlay dl.spotinfo a.whitelist, html[data-style="glass"] #overlay dl.spotinfo a.delete,
+html[data-style="glass"] #overlay dl.spotinfo a.addspotterasfilter, html[data-style="glass"] #overlay dl.spotinfo a.addtagasfilter { height: 22px; font-size: 11.5px; }
+html[data-style="glass"] #overlay div.details .warning, html[data-style="glass"] #overlay div.details .announce { margin: 8px 0 2px; padding: 6px 10px; font-size: 12px; }
+
+/* Description and comments: slimmer headers, the description scrolls when it is long */
+html[data-style="glass"] #overlay div.details section.description,
+html[data-style="glass"] #overlay div.details section.comments { margin-bottom: 12px; }
+html[data-style="glass"] #overlay div.details section.description h2,
+html[data-style="glass"] #overlay div.details section.comments h2 { padding: 8px 16px; font-size: 13.5px; }
+html[data-style="glass"] #overlay div.details section.description pre {
+    max-height: min(240px, 32vh);
+    overflow-y: auto;
+    padding: 10px 16px;
+    font-size: 12.5px;
+    line-height: 18px;
+    scrollbar-width: thin;
+}
+
 /* Poster: a framed picture with a soft glow */
 html[data-style="glass"] div.details a.postimage {
-    padding: 8px;
+    padding: 6px;
     border: 1px solid var(--panel-border);
-    border-radius: 24px;
+    border-radius: 20px;
     background-image: var(--glass-sheen);
     background-color: var(--glass-list);
     box-shadow: inset 0 1px 0 var(--glass-edge), var(--shadow-hover);
 }
-html[data-style="glass"] div.details img.spotinfoimage { border-radius: 17px; }
+html[data-style="glass"] div.details img.spotinfoimage { border-radius: 15px; }
 
 /* Panels inside the window: lighter glass on the window's glass */
 html[data-style="glass"] #overlay div.details section.info,
 html[data-style="glass"] #overlay div.details section.description,
 html[data-style="glass"] #overlay div.details section.comments {
-    border-radius: 22px;
+    border-radius: 18px;
     background-color: var(--glass-list);
     -webkit-backdrop-filter: none;
     backdrop-filter: none;
@@ -416,7 +448,9 @@ html[data-style="glass"] #overlay div.details section.comments {
 /* Tablets and phones: one column, the window fills the screen */
 @media (max-width: 900px) {
     html[data-style="glass"] div.details { display: block; }
-    html[data-style="glass"] div.details figure.img { position: static; max-width: 360px; margin: 0 auto 20px; }
+    html[data-style="glass"] div.details figure.img { position: static; max-width: 300px; margin: 0 auto 14px; }
+    html[data-style="glass"] #overlay dl.spotinfo { grid-template-columns: 96px minmax(0, 1fr); }
+    html[data-style="glass"] #overlay dl.spotinfo dd.sender, html[data-style="glass"] #overlay dl.spotinfo dd.tag { grid-column: 2; }
 }
 @media (max-width: 640px) {
     html[data-style="glass"] { --spot-win-w: 100vw; --spot-sheet-top: 28px; }
