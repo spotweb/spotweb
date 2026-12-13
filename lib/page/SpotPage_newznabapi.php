@@ -888,7 +888,7 @@ class SpotPage_newznabapi extends SpotPage_Abs
         } // foreach
         if ($outputtype == 'json') {
             $this->sendContentTypeHeader('json');
-            echo Zend\Xml2Json\Xml2Json::fromXml($doc->saveXML(), false);
+            echo Laminas\Xml2Json\Xml2Json::fromXml($doc->saveXML(), false);
         } else {
             $this->sendContentTypeHeader('xml');
             echo $doc->saveXML();
