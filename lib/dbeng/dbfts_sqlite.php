@@ -150,9 +150,10 @@ class dbfts_sqlite extends dbfts_abs
             $matchList[] = $field.':'.$searchValue;
         } // foreach
 
-        // add one WHERE MATCH conditions with all conditions
-
-        $filterValueSql[] = '(idx_fts_spots_'.$idxnum.'.rowid = s.rowid) AND '.' (idx_fts_spots_'.$idxnum.'.'.$columnField." MATCH '".implode(' ', $matchList)."') ";
+        // SQLite combines all terms into one MATCH, so OR must be joined here
+        $boolOperator = isset($searchFields[0]['booloper']) ? strtoupper(trim($searchFields[0]['booloper'])) : 'AND';
+        $separator = ($boolOperator === 'OR') ? ' OR ' : ' ';
+        $filterValueSql[] = '(idx_fts_spots_'.$idxnum.'.rowid = s.rowid) AND '.' (idx_fts_spots_'.$idxnum.'.'.$columnField." MATCH '".implode($separator, $matchList)."') ";
 
         SpotTiming::stop(__CLASS__.'::'.__FUNCTION__, [$filterValueSql, $additionalTables]);
 
