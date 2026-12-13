@@ -20,19 +20,41 @@ class Dao_Base_UserFilter implements Dao_UserFilter
      */
     public function deleteFilter($userId, $filterId, $filterType)
     {
-        $filterList = $this->getFilterList($userId, $filterType);
-        foreach ($filterList as $filter) {
-            if ($filter['id'] == $filterId) {
-                foreach ($filter['children'] as $child) {
-                    $this->deleteFilter($userId, $child['id'], $filterType);
-                } // foreach
-            } // if
+        // Find the filter anywhere in the tree, so sub-filters of sub-filters go too
+        $find = function ($list) use (&$find, $filterId) {
+            foreach ($list as $filter) {
+                if ($filter['id'] == $filterId) {
+                    return $filter;
+                }
+                $found = $find($filter['children']);
+                if ($found !== null) {
+                    return $found;
+                }
+            } // foreach
 
+            return null;
+        };
+        $ids = [];
+        $collect = function ($filter) use (&$collect, &$ids) {
+            $ids[] = (int) $filter['id'];
+            foreach ($filter['children'] as $child) {
+                $collect($child);
+            }
+        };
+
+        $filter = $find($this->getFilterList($userId, $filterType));
+        if ($filter === null) {
+            $ids[] = (int) $filterId;
+        } else {
+            $collect($filter);
+        }
+
+        foreach ($ids as $id) {
             $this->_conn->modify(
                 'DELETE FROM filters WHERE userid = :userid AND id = :filterid',
                 [
                     ':userid'   => [$userId, PDO::PARAM_INT],
-                    ':filterid' => [$filterId, PDO::PARAM_INT],
+                    ':filterid' => [$id, PDO::PARAM_INT],
                 ]
             );
         } // foreach

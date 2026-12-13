@@ -9,6 +9,7 @@
     {
         $addTitle = htmlspecialchars(_('Add a filter under this one'), ENT_QUOTES, 'UTF-8');
         $copyTitle = htmlspecialchars(_('Duplicate'), ENT_QUOTES, 'UTF-8');
+        $deleteTitle = htmlspecialchars(_('Delete'), ENT_QUOTES, 'UTF-8');
 
         foreach ($filterList as $filter) {
             $id = (int) $filter['id'];
@@ -21,6 +22,7 @@
             echo '<span class="rowActions">';
             echo '<button type="button" class="iconButton addSubFilter" onclick="return openFilterEditor(null, '.$id.')" title="'.$addTitle.'" aria-label="'.$addTitle.' ('.$title.')"></button>';
             echo '<button type="button" class="iconButton copyFilter" onclick="return duplicateFilter('.$id.')" title="'.$copyTitle.'" aria-label="'.$copyTitle.' ('.$title.')"></button>';
+            echo '<button type="button" class="iconButton deleteFilter" onclick="return deleteFilter(this, '.$id.')" title="'.$deleteTitle.'" aria-label="'.$deleteTitle.' ('.$title.')"></button>';
             echo '</span></div>';
 
             if (!empty($filter['children'])) {

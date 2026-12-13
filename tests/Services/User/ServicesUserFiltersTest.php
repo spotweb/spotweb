@@ -111,6 +111,18 @@ class ServicesUserFiltersTest extends TestCase
         $this->assertSame(['cat0_z0', 'Title%3A%3D%3ADEF%3Afoo'], [$copy['tree'], $copy['valuelist']]);
     }
 
+    public function testDeleteTakesSubFiltersAtAnyDepth()
+    {
+        $top = $this->add('Top');
+        $mid = $this->add('Mid', $top);
+        $this->add('Deep', $mid);
+        $this->add('Other');
+
+        $this->svc->removeFilter(5, $mid);
+        $this->assertSame(['Top', 'Other'], $this->titles($this->svc->getFilterList(5, 'filter')));
+        $this->assertSame(2, (int) $this->db->singleQuery('SELECT COUNT(*) FROM filters'));
+    }
+
     private function xml($filters)
     {
         return '<?xml version="1.0" encoding="utf-8"?><spotwebfilter><version>1.0</version><filters>'.$filters.'</filters></spotwebfilter>';

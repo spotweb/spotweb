@@ -184,6 +184,44 @@ function duplicateFilter(filterId) {
     return false;
 }
 
+// Preferences > Filters: first click arms the button, a second click deletes (with sub-filters)
+function deleteFilter(button, filterId) {
+    var $button = $(button);
+    if (!$button.hasClass('armed')) {
+        var label = $button.attr('aria-label');
+        var reset = function() {
+            clearTimeout(timer);
+            $button.removeClass('armed').attr('aria-label', label).attr('title', "<t>Delete</t>");
+        };
+        var timer = setTimeout(reset, 4000);
+        $button.addClass('armed').attr('title', "<t>Click again to delete</t>").attr('aria-label', "<t>Click again to delete</t>")
+            .one('blur', reset).closest('.filterRow').one('mouseleave', reset);
+        return false;
+    }
+
+    $button.prop('disabled', true);
+    $.ajax({
+        type: 'POST',
+        url: '?page=editfilter',
+        dataType: 'json',
+        data: {
+            'editfilterform[xsrfid]': editfilterformcsrfcookie,
+            'filterid': filterId,
+            'editfilterform[submitremovefilter]': 1
+        },
+        success: function(data) {
+            if (data && data.result === 'success') {
+                novaToast("<t>Deleted</t>");
+            }
+            refreshTab('edituserpreferencetabs');
+        },
+        error: function() {
+            $button.prop('disabled', false);
+        }
+    });
+    return false;
+}
+
 // Preferences > Filters: upload an exported filter file, added to or replacing the filters
 function importFilters(button) {
     var form = button.form;

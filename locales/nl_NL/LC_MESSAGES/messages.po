@@ -2657,3 +2657,6 @@ msgstr "Dit bestand bevat geen Spotweb-filters"
 
 msgid "Error uploading filters"
 msgstr "Fout bij het uploaden van filters"
+
+msgid "Click again to delete"
+msgstr "Klik nogmaals om te verwijderen"
