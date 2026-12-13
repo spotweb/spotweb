@@ -436,7 +436,7 @@ try {
                 $daoFactory,
                 $settings,
                 $currentSession,
-                ['limit' => $req->getDef('limit', '')]
+                ['limit' => $req->getDef('limit', ''), 'category' => $req->getDef('cat', '')]
             );
             $page->render();
             break;

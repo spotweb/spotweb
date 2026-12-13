@@ -42,6 +42,16 @@ interface Dao_Spot
 
     public function getSpotCountPerCategory($limit);
 
+    public function getSpotCountOverTime($limit, $slotSeconds, $offset, $category = null);
+
+    public function getSpotCountPerSubcat($limit, $category, $subcatType);
+
+    public function statsSince($limit);
+
+    public function statsPeriod($limit);
+
+    public function getNewestSpotTimestamp();
+
     public function removeExtraSpots($messageId);
 
     public function addPostedSpot($userId, $spot, $fullXml);
