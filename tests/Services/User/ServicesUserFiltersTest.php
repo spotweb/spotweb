@@ -23,9 +23,17 @@ class ServicesUserFiltersTest extends TestCase
     private function add($title, $parent = 0, $extra = [])
     {
         $result = $this->svc->addFilter(5, array_merge([
-            'title' => $title, 'icon' => 'film', 'torder' => 999, 'tparent' => $parent, 'tree' => 'cat0_z0',
-            'valuelist' => ['Title%3A%3D%3ADEF%3Afoo'], 'sorton' => '', 'sortorder' => '', 'enablenotify' => false,
-            'filtertype' => 'filter', 'children' => [],
+            'title'        => $title,
+            'icon'         => 'film',
+            'torder'       => 999,
+            'tparent'      => $parent,
+            'tree'         => 'cat0_z0',
+            'valuelist'    => ['Title%3A%3D%3ADEF%3Afoo'],
+            'sorton'       => '',
+            'sortorder'    => '',
+            'enablenotify' => false,
+            'filtertype'   => 'filter',
+            'children'     => [],
         ], $extra));
         $this->assertTrue($result->isSuccess(), implode(', ', $result->getErrors()));
 
@@ -61,8 +69,15 @@ class ServicesUserFiltersTest extends TestCase
         $this->assertSame('cat0_z0', $filter['tree']);
         $this->assertSame('Title%3A%3D%3ADEF%3Afoo', $filter['valuelist']);
 
-        $result = $this->svc->changeFilter(5, ['id' => $id, 'title' => 'Films', 'editcontents' => 1, 'tree' => 'cat1,~cat1_a3',
-            'valuelist' => ['Tag%3A%3D%3ADEF%3Anl', ''], 'sorton' => 'stamp', 'sortorder' => 'asc', ]);
+        $result = $this->svc->changeFilter(5, [
+            'id'           => $id,
+            'title'        => 'Films',
+            'editcontents' => 1,
+            'tree'         => 'cat1,~cat1_a3',
+            'valuelist'    => ['Tag%3A%3D%3ADEF%3Anl', ''],
+            'sorton'       => 'stamp',
+            'sortorder'    => 'asc',
+        ]);
         $this->assertTrue($result->isSuccess());
         $filter = $this->svc->getFilter(5, $id);
         $this->assertSame('cat1,~cat1_a3', $filter['tree']);
@@ -93,8 +108,18 @@ class ServicesUserFiltersTest extends TestCase
         $this->add('HD', $parent);
 
         $this->assertSame(['Movies [HD]'], $this->titles($this->svc->getFilterList(5, 'filter')));
-        $this->assertFalse($this->svc->addFilter(5, ['title' => 'Orphan', 'icon' => 'film', 'tparent' => 12345, 'tree' => '',
-            'valuelist' => [], 'sorton' => '', 'sortorder' => '', 'enablenotify' => false, 'filtertype' => 'filter', ])->isSuccess());
+        $orphan = $this->svc->addFilter(5, [
+            'title'        => 'Orphan',
+            'icon'         => 'film',
+            'tparent'      => 12345,
+            'tree'         => '',
+            'valuelist'    => [],
+            'sorton'       => '',
+            'sortorder'    => '',
+            'enablenotify' => false,
+            'filtertype'   => 'filter',
+        ]);
+        $this->assertFalse($orphan->isSuccess());
     }
 
     public function testDuplicateGoesRightAfterTheOriginalWithItsChildren()

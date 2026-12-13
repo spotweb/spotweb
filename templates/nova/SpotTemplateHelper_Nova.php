@@ -214,9 +214,20 @@ class SpotTemplateHelper_Nova extends SpotTemplateHelper
     {
         $field = strtolower($condition['fieldname']);
         $value = $condition['value'];
-        $labels = ['filesize' => _('Size'), 'reportcount' => _('Number of reports'), 'date' => _('Date'), 'stamp' => _('Date'),
-            'commentcount' => _('Comments'), 'new' => _('New'), 'downloaded' => _('Downloaded'), 'watch' => _('Watchlist'),
-            'seen' => _('Seen'), 'mypostedspots' => _('My spots'), 'whitelistedspotters' => _('Whitelisted spotters'), 'moderated' => _('Moderated'), ];
+        $labels = [
+            'filesize'            => _('Size'),
+            'reportcount'         => _('Number of reports'),
+            'date'                => _('Date'),
+            'stamp'               => _('Date'),
+            'commentcount'        => _('Comments'),
+            'new'                 => _('New'),
+            'downloaded'          => _('Downloaded'),
+            'watch'               => _('Watchlist'),
+            'seen'                => _('Seen'),
+            'mypostedspots'       => _('My spots'),
+            'whitelistedspotters' => _('Whitelisted spotters'),
+            'moderated'           => _('Moderated'),
+        ];
 
         if (($field == 'filesize') && is_numeric($value)) {
             $value = $this->format_size($value);

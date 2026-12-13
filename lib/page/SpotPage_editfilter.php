@@ -86,7 +86,7 @@ class SpotPage_editfilter extends SpotPage_Abs
                             $result = $svcUserFilter->importFilters(
                                 $this->_currentSession['user']['userid'],
                                 file_get_contents($uploadHandler->getTempName()),
-                                (isset($this->_editFilterForm['importmode']) && ($this->_editFilterForm['importmode'] == 'append'))
+                                isset($this->_editFilterForm['importmode']) && ($this->_editFilterForm['importmode'] == 'append')
                             );
                         } // else
 
