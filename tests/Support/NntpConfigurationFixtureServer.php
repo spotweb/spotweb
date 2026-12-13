@@ -24,8 +24,11 @@ class NntpConfigurationFixtureServer
             if (in_array($mode, ['ssl', 'tls'], true) && @stream_socket_enable_crypto($connection, true, $cryptoMethod) !== true) {
                 exit(0);
             }
-            fwrite($connection, "200 local fixture ready\r\n");
-            while (($line = fgets($connection)) !== false) {
+            if (@fwrite($connection, "200 local fixture ready\r\n") === false) {
+                fclose($connection);
+                exit(0);
+            }
+            while (($line = @fgets($connection)) !== false) {
                 $line = rtrim($line, "\r\n");
                 if ($commandLog !== null) {
                     file_put_contents($commandLog, $line."\n", FILE_APPEND);
