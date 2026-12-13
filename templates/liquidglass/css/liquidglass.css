@@ -597,6 +597,131 @@ html[data-style="glass"] div.details th.category span {
 html[data-style="glass"] h1, html[data-style="glass"] h2 { letter-spacing: -0.015em; }
 html[data-style="glass"] ::-webkit-scrollbar-thumb { border-radius: 999px; background: rgba(120, 135, 170, 0.35); }
 
+/* ------------------------------------------- menus and navigation (dark) */
+
+/* Dark mode: neutral smoked glass (white at a few percent over near-black),
+   thin bright edges, and one blue accent that glows on what is selected */
+html[data-style="glass"][data-theme="dark"] {
+    --bg: #0A0C11;
+    --page-bg:
+        radial-gradient(1000px 700px at -5% 105%, rgba(124, 58, 237, 0.24), transparent 62%),
+        radial-gradient(900px 600px at 105% 35%, rgba(20, 184, 166, 0.13), transparent 60%),
+        radial-gradient(900px 500px at 50% -10%, rgba(59, 130, 246, 0.12), transparent 60%);
+    --blob-1: rgba(59, 130, 246, 0.10);
+    --blob-2: rgba(124, 58, 237, 0.13);
+    --blob-3: rgba(20, 184, 166, 0.08);
+
+    --surface: rgba(255, 255, 255, 0.06);
+    --surface-2: rgba(255, 255, 255, 0.05);
+    --surface-solid: rgba(26, 28, 35, 0.88);
+    --glass-list: rgba(255, 255, 255, 0.045);
+    --glass-list-hover: rgba(255, 255, 255, 0.09);
+    --glass-pane: rgba(255, 255, 255, 0.05);
+    --glass-blur: blur(28px) saturate(120%);
+    --glass-blur-soft: blur(20px) saturate(120%);
+    --glass-sheen: linear-gradient(160deg, rgba(255, 255, 255, 0.07) 0%, rgba(255, 255, 255, 0.02) 35%, rgba(255, 255, 255, 0) 60%);
+    --glass-glow: none;
+    --glass-edge: rgba(255, 255, 255, 0.18);
+    --glass-edge-low: rgba(255, 255, 255, 0.04);
+    --glass-rim: rgba(255, 255, 255, 0.06);
+    --glass-inner: inset 0 0 0 0 transparent;
+
+    --border: rgba(255, 255, 255, 0.10);
+    --divider: rgba(255, 255, 255, 0.08);
+    --input-border: rgba(255, 255, 255, 0.18);
+    --control-border: rgba(255, 255, 255, 0.16);
+    --panel-border: rgba(255, 255, 255, 0.14);
+
+    --text: #F1F3F7;
+    --text-2: #C3C8D2;
+    --muted: #8D94A3;
+    --accent: #3B82F6;
+    --accent-hover: #60A5FA;
+    --accent-weak: rgba(59, 130, 246, 0.16);
+    --on-accent: #FFFFFF;
+    --selected-fg: #FFFFFF;
+    --selected: rgba(59, 130, 246, 0.14);
+    --selection: rgba(59, 130, 246, 0.35);
+    --select-glow: 0 0 0 1px rgba(96, 165, 250, 0.65), 0 0 14px rgba(59, 130, 246, 0.35), inset 0 0 12px rgba(59, 130, 246, 0.12);
+
+    --topbar: rgba(16, 18, 24, 0.62);
+    --topbar-border: rgba(255, 255, 255, 0.10);
+    --topbar-control: rgba(255, 255, 255, 0.07);
+    --topbar-muted: #8D94A3;
+
+    --table-bg: rgba(12, 14, 19, 0.70);
+    --table-stripe: rgba(255, 255, 255, 0.03);
+    --table-hover: rgba(255, 255, 255, 0.07);
+
+    --shadow-card: 0 10px 30px rgba(0, 0, 0, 0.35);
+    --shadow-pop: 0 24px 60px rgba(0, 0, 0, 0.55), 0 2px 8px rgba(0, 0, 0, 0.30);
+    --shadow-hover: 0 16px 40px rgba(0, 0, 0, 0.50);
+}
+html[data-style="glass"] { --select-glow: 0 0 0 1px rgba(46, 76, 120, 0.35), 0 0 12px rgba(46, 76, 120, 0.18); }
+
+/* Sidebar: section labels, quiet items, the selected one glows */
+html[data-style="glass"] #filter a.viewState h4 { padding: 0 10px; font-size: 11px; letter-spacing: 0.08em; }
+html[data-style="glass"] #filter ul.filterlist a.filter { min-height: 34px; border: 1px solid transparent; border-radius: 10px; }
+html[data-style="glass"] #filter ul.filterlist a.filter:hover { background: var(--glass-list-hover); }
+html[data-style="glass"] #filter ul.filterlist a.filter.selected,
+html[data-style="glass"] #filter ul.filterlist a.filter.active {
+    border-color: transparent;
+    background-image: none;
+    background-color: var(--selected);
+    color: var(--selected-fg);
+    box-shadow: var(--select-glow);
+}
+html[data-style="glass"] #filter ul.filterlist a.filter span.newspots,
+html[data-style="glass"] #filter ul.filterlist a.filter.selected span.newspots {
+    background: var(--accent);
+    color: #FFFFFF;
+    box-shadow: 0 0 8px rgba(59, 130, 246, 0.45);
+}
+/* Filter tree: a thin guide line instead of dots */
+html[data-style="glass"] #filter ul.filterlist.subfilterlist { margin-left: 20px; padding-left: 10px; border-left: 1px solid var(--divider); }
+
+/* Toolbar menus (Configuration, user): grey glass buttons, menus with icons */
+html[data-style="glass"] #toolbar .toolbarButton.dropdown > ul > li > p > a { border-radius: 10px; }
+html[data-style="glass"] #toolbar .toolbarButton.dropdown ul ul {
+    min-width: 220px;
+    padding: 6px;
+    border-radius: 14px;
+    background-image: var(--glass-sheen);
+    -webkit-backdrop-filter: var(--glass-blur);
+    backdrop-filter: var(--glass-blur);
+}
+html[data-style="glass"] #toolbar .toolbarButton.dropdown ul ul li + li { margin-top: 2px; }
+html[data-style="glass"] #toolbar .toolbarButton.dropdown ul ul li a {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-height: 34px;
+    padding: 0 12px;
+    border-radius: 9px;
+    color: var(--text);
+    font-size: 14px;
+}
+html[data-style="glass"] #toolbar .toolbarButton.dropdown ul ul li a:hover { background: var(--glass-list-hover); color: var(--text); }
+html[data-style="glass"] #toolbar .toolbarButton.dropdown ul ul li a::before {
+    content: "";
+    flex: none;
+    width: 17px;
+    height: 17px;
+    background: currentColor;
+    opacity: 0.8;
+    -webkit-mask: var(--menu-icon, url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='12' cy='8' r='4'/%3E%3Cpath d='M4 21v-1a6 6 0 0 1 6-6h4a6 6 0 0 1 6 6v1'/%3E%3C/svg%3E")) center / contain no-repeat;
+    mask: var(--menu-icon, url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='12' cy='8' r='4'/%3E%3Cpath d='M4 21v-1a6 6 0 0 1 6-6h4a6 6 0 0 1 6 6v1'/%3E%3C/svg%3E")) center / contain no-repeat;
+}
+html[data-style="glass"] #toolbar .toolbarButton.dropdown ul ul li a[href*="edituserprefs"] { --menu-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M20 18h0'/%3E%3Ccircle cx='16' cy='6' r='2'/%3E%3Ccircle cx='10' cy='12' r='2'/%3E%3Ccircle cx='18' cy='18' r='2'/%3E%3C/svg%3E"); }
+html[data-style="glass"] #toolbar .toolbarButton.dropdown ul ul li a[href*="editsettings"] { --menu-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='12' cy='12' r='3'/%3E%3Cpath d='M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z'/%3E%3C/svg%3E"); }
+html[data-style="glass"] #toolbar .toolbarButton.dropdown ul ul li a[href*="usermanagement"] { --menu-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2'/%3E%3Ccircle cx='9' cy='7' r='4'/%3E%3Cpath d='M22 21v-2a4 4 0 0 0-3-3.9M16 3.1a4 4 0 0 1 0 7.8'/%3E%3C/svg%3E"); }
+html[data-style="glass"] #toolbar .toolbarButton.logininfo ul ul li:last-child { margin-top: 4px; padding-top: 4px; border-top: 1px solid var(--divider); }
+html[data-style="glass"] #toolbar .toolbarButton.logininfo ul ul li:last-child a { --menu-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9'/%3E%3C/svg%3E"); }
+html[data-style="glass"] #toolbar .toolbarButton.logininfo ul ul li a[href*="login"] { --menu-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4M10 17l5-5-5-5M15 12H3'/%3E%3C/svg%3E"); }
+
+/* Appearance menu in the same style */
+html[data-style="glass"] #toolbar .appearanceMenu { border-radius: 16px; }
+
 /* --------------------------------------------------- comfort and fallbacks */
 
 /* Small screens: the sidebar is a drawer from the left edge */
