@@ -51,27 +51,28 @@ html[data-style="glass"] {
     --text: #0B1324;
     --text-2: #33405A;
     --muted: #485470;
-    --accent: #0A64E8;
-    --accent-hover: #0750C2;
-    --accent-weak: rgba(10, 100, 232, 0.12);
+    --accent: #2E4C78;
+    --accent-hover: #1E3658;
+    --accent-weak: rgba(46, 76, 120, 0.12);
     --on-accent: #FFFFFF;
-    --grad: linear-gradient(135deg, #22C1EE 0%, #2F7CF6 48%, #7C5CFA 100%);
-    --grad-soft: linear-gradient(135deg, rgba(34, 193, 238, 0.18) 0%, rgba(124, 92, 250, 0.18) 100%);
-    --grad-bar: linear-gradient(180deg, #22C1EE, #7C5CFA);
+    /* Primary buttons: graphite glass instead of a bright colour */
+    --grad: linear-gradient(180deg, #4A5466 0%, #2B323F 100%);
+    --grad-soft: linear-gradient(135deg, rgba(100, 116, 139, 0.18) 0%, rgba(71, 85, 105, 0.20) 100%);
+    --grad-bar: linear-gradient(180deg, #64748B, #334155);
     --on-grad: #FFFFFF;
-    --selected-fg: #0750C2;
+    --selected-fg: #233B5E;
     --danger: #D7263D;
     --danger-border: rgba(215, 38, 61, 0.30);
     --success: #0E9F5A;
     --star: #F59E0B;
-    --selected: rgba(10, 100, 232, 0.10);
+    --selected: rgba(46, 76, 120, 0.10);
     --row-hover: rgba(255, 255, 255, 0.55);
-    --selection: rgba(47, 124, 246, 0.24);
+    --selection: rgba(71, 85, 105, 0.24);
 
     --shadow-card: 0 1px 1px rgba(15, 23, 42, 0.04), 0 10px 30px rgba(30, 58, 120, 0.10);
     --shadow-pop: 0 24px 60px rgba(30, 58, 120, 0.22), 0 2px 8px rgba(15, 23, 42, 0.06);
     --shadow-hover: 0 18px 44px rgba(30, 58, 120, 0.20);
-    --shadow-primary: 0 6px 18px rgba(47, 124, 246, 0.35);
+    --shadow-primary: 0 4px 14px rgba(15, 23, 42, 0.28);
 
     --cat0-bg: rgba(59, 130, 246, 0.16); --cat0-fg: #1D4FB8;
     --cat1-bg: rgba(249, 115, 22, 0.16); --cat1-fg: #A8420C;
@@ -140,25 +141,26 @@ html[data-style="glass"][data-theme="dark"] {
     --text: #EEF3FF;
     --text-2: #BFCDEB;
     --muted: #93A4C8;
-    --accent: #5BAEFF;
-    --accent-hover: #8CC6FF;
-    --accent-weak: rgba(91, 174, 255, 0.16);
-    --on-accent: #06101F;
-    --grad: linear-gradient(135deg, #22C1EE 0%, #3B82F6 48%, #8B5CF6 100%);
-    --grad-soft: linear-gradient(135deg, rgba(34, 193, 238, 0.20) 0%, rgba(139, 92, 246, 0.22) 100%);
-    --selected-fg: #A9D3FF;
+    --accent: #A3B6D4;
+    --accent-hover: #C8D5EA;
+    --accent-weak: rgba(163, 182, 212, 0.14);
+    --on-accent: #0B1020;
+    --grad: linear-gradient(180deg, #424B5C 0%, #262C38 100%);
+    --grad-soft: linear-gradient(135deg, rgba(148, 163, 184, 0.16) 0%, rgba(100, 116, 139, 0.18) 100%);
+    --grad-bar: linear-gradient(180deg, #94A3B8, #475569);
+    --selected-fg: #D3DDEE;
     --danger: #FF6B7A;
     --danger-border: rgba(255, 107, 122, 0.35);
     --success: #4ADE9B;
     --star: #FFC857;
-    --selected: rgba(91, 174, 255, 0.14);
+    --selected: rgba(163, 182, 212, 0.12);
     --row-hover: rgba(80, 112, 192, 0.28);
-    --selection: rgba(91, 174, 255, 0.30);
+    --selection: rgba(148, 163, 184, 0.30);
 
     --shadow-card: 0 1px 1px rgba(0, 0, 0, 0.30), 0 12px 32px rgba(0, 8, 32, 0.45);
     --shadow-pop: 0 28px 64px rgba(0, 6, 24, 0.65), 0 2px 8px rgba(0, 0, 0, 0.35);
     --shadow-hover: 0 20px 48px rgba(0, 10, 40, 0.60), 0 0 0 1px rgba(160, 195, 255, 0.18);
-    --shadow-primary: 0 6px 22px rgba(59, 130, 246, 0.45);
+    --shadow-primary: 0 4px 16px rgba(0, 0, 0, 0.45);
 
     /* Category chips: muted tints, so a long list stays calm */
     --cat0-bg: rgba(96, 140, 220, 0.14); --cat0-fg: #A9C3EC;
@@ -400,9 +402,9 @@ html[data-style="glass"] #overlay div.details a.closeDetails {
 }
 html[data-style="glass"] div.details .spotactions > a.nzb {
     border-color: transparent;
-    background-image: linear-gradient(180deg, rgba(255, 255, 255, 0.28), rgba(255, 255, 255, 0) 55%), var(--grad);
+    background-image: linear-gradient(180deg, rgba(255, 255, 255, 0.16), rgba(255, 255, 255, 0) 55%), var(--grad);
     color: var(--on-grad);
-    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.45), var(--shadow-primary);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.22), inset 0 0 0 1px rgba(255, 255, 255, 0.08), var(--shadow-primary);
 }
 
 html[data-style="glass"] #overlay div.details .spotactions { gap: 6px; }
@@ -544,10 +546,10 @@ html[data-style="glass"] table.spots td.nzb a.nzb,
 html[data-style="glass"] #toolbar .toolbarButton.addspot > p > a,
 html[data-style="glass"] #toolbar .toolbarButton.addspot > p > a:hover {
     border-color: transparent;
-    background-image: linear-gradient(180deg, rgba(255, 255, 255, 0.28), rgba(255, 255, 255, 0) 55%), var(--grad);
+    background-image: linear-gradient(180deg, rgba(255, 255, 255, 0.16), rgba(255, 255, 255, 0) 55%), var(--grad);
     background-color: transparent;
     color: var(--on-grad);
-    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.45), var(--shadow-primary);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.22), inset 0 0 0 1px rgba(255, 255, 255, 0.08), var(--shadow-primary);
 }
 
 /* Toolbar controls */
