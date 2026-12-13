@@ -16,7 +16,14 @@ class SpotPage_statics extends SpotPage_Abs
 
     public function cbFixCssUrl($needle)
     {
-        return 'URL('.$this->_currentCssFile.'/'.trim($needle[1], '"\'').')';
+        $url = trim($needle[1], '"\' ');
+
+        // Inline (data:) images are not files, keep them as they are
+        if (stripos($url, 'data:') === 0) {
+            return $needle[0];
+        } // if
+
+        return 'URL('.$this->_currentCssFile.'/'.$url.')';
     }
 
     // cbFixCssUrl

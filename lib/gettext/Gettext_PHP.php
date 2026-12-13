@@ -74,8 +74,9 @@ class Gettext_PHP extends SpotGettext
         $data = fread($fp, 8);
         $header = unpack('lmagic/lrevision', $data);
 
-        if ((int) self::MAGIC1 != $header['magic']
-           && (int) self::MAGIC2 != $header['magic']) {
+        // Compare the raw bytes: as integers the magic is signed or a float depending on 32/64-bit PHP
+        $magic = bin2hex(substr((string) $data, 0, 4));
+        if ($magic !== 'de120495' && $magic !== '950412de') {
             return null;
         }
 

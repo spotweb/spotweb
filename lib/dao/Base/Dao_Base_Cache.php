@@ -51,7 +51,7 @@ class Dao_Base_Cache implements Dao_Cache
         $expiredList = array_column(array_merge($expiredList, $orphanedList), null, 'id');
         foreach ($expiredList as $cacheItem) {
             if (!empty($cacheItem)) {
-                $cacheItem['metadata'] = unserialize($cacheItem['metadata']);
+                $cacheItem['metadata'] = ((string) $cacheItem['metadata'] === '') ? false : unserialize($cacheItem['metadata']);
             } // if
 
             /*
@@ -410,18 +410,22 @@ class Dao_Base_Cache implements Dao_Cache
         );
 
         if (!empty($tmp)) {
+            // Statistics are cached without metadata; unserialize('') warns, and that
+            // warning would end up in the image output
+            $metadata = ((string) $tmp[0]['metadata'] === '') ? false : unserialize($tmp[0]['metadata']);
+
             /*
              * Make sure the entry is not expired
              */
             if ($tmp[0]['ttl'] > 0) {
                 if (($tmp[0]['stamp'] + $tmp[0]['ttl']) < time()) {
-                    $this->removeCacheItem($tmp[0]['id'], $cachetype, unserialize($tmp[0]['metadata']));
+                    $this->removeCacheItem($tmp[0]['id'], $cachetype, $metadata);
 
                     return false;
                 } // if
             } // if
 
-            $tmp[0]['metadata'] = unserialize($tmp[0]['metadata']);
+            $tmp[0]['metadata'] = $metadata;
             $tmp[0]['content'] = $this->getCacheContent($tmp[0]['id'], $cachetype, $tmp[0]['metadata']);
 
             return $tmp[0];
