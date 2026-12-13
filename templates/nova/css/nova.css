@@ -3234,6 +3234,6 @@ html[data-style="cinema"] #overlay::before {
 .importFilters h4 { width: 100%; margin: 0; font-size: 15px; }
 .importFilters .fieldHint { width: 100%; margin: 0; }
 .importMode { display: flex; flex-wrap: wrap; gap: 4px 16px; }
-.importMode label { display: inline-flex; align-items: center; gap: 6px; }
+.importMode label { display: inline-flex; align-items: center; gap: 6px; color: var(--text); cursor: pointer; }
 .importFilters .formerrors { width: 100%; margin: 0; }
 .importFilters .formerrors:empty { display: none; }
