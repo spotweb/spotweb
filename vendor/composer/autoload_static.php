@@ -7,17 +7,10 @@ namespace Composer\Autoload;
 class ComposerStaticInit504c4440a019baf1c7be3e9f33abe7d1
 {
     public static $files = array (
-        '6e3fae29631ef280660b3cdad06f25a8' => __DIR__ . '/..' . '/symfony/deprecation-contracts/function.php',
-        '320cde22f66dd4f5d3fd621d3e88b98f' => __DIR__ . '/..' . '/symfony/polyfill-ctype/bootstrap.php',
-        '0e6d7bf4a5811bfa5cf40c5ccd6fae6a' => __DIR__ . '/..' . '/symfony/polyfill-mbstring/bootstrap.php',
-        '7b11c4dc42b3b3023073cb14e519683c' => __DIR__ . '/..' . '/ralouphie/getallheaders/src/getallheaders.php',
-        '8825ede83f2f289127722d4e842cf7e8' => __DIR__ . '/..' . '/symfony/polyfill-intl-grapheme/bootstrap.php',
-        'e69f7f6ee287b969198c3c9d6777bd38' => __DIR__ . '/..' . '/symfony/polyfill-intl-normalizer/bootstrap.php',
-        'b6b991a57620e2fb6b2f66f03fe9ddc2' => __DIR__ . '/..' . '/symfony/string/Resources/functions.php',
-        '37a3dc5111fe8f707ab4c132ef1dbc62' => __DIR__ . '/..' . '/guzzlehttp/guzzle/src/functions_include.php',
         '6124b4c8570aa390c21fafd04a26c69f' => __DIR__ . '/..' . '/myclabs/deep-copy/src/DeepCopy/deep_copy.php',
         '9e71c1459ef1226520e4b26dac3a180d' => __DIR__ . '/..' . '/php81_bc/strftime/src/php-8.1-strftime.php',
         'decc78cc4436b1292c6c0d151b19445c' => __DIR__ . '/..' . '/phpseclib/phpseclib/phpseclib/bootstrap.php',
+        '0e6d7bf4a5811bfa5cf40c5ccd6fae6a' => __DIR__ . '/..' . '/symfony/polyfill-mbstring/bootstrap.php',
         '7bb4f001eb5212bde073bf47a4bbedad' => __DIR__ . '/..' . '/szymach/c-pchart/constants.php',
     );
 
@@ -29,24 +22,10 @@ class ComposerStaticInit504c4440a019baf1c7be3e9f33abe7d1
         'S' =>
         array (
             'Symfony\\Polyfill\\Mbstring\\' => 26,
-            'Symfony\\Polyfill\\Intl\\Normalizer\\' => 33,
-            'Symfony\\Polyfill\\Intl\\Grapheme\\' => 31,
-            'Symfony\\Polyfill\\Ctype\\' => 23,
-            'Symfony\\Contracts\\Service\\' => 26,
-            'Symfony\\Component\\Yaml\\' => 23,
-            'Symfony\\Component\\String\\' => 25,
-            'Symfony\\Component\\Stopwatch\\' => 28,
-            'Symfony\\Component\\Filesystem\\' => 29,
-            'Symfony\\Component\\Console\\' => 26,
-            'Symfony\\Component\\Config\\' => 25,
         ),
         'P' =>
         array (
             'Psr\\Log\\' => 8,
-            'Psr\\Http\\Message\\' => 17,
-            'Psr\\Http\\Client\\' => 16,
-            'Psr\\Container\\' => 14,
-            'PhpCoveralls\\' => 13,
             'PHPMailer\\PHPMailer\\' => 20,
         ),
         'M' =>
@@ -58,12 +37,6 @@ class ComposerStaticInit504c4440a019baf1c7be3e9f33abe7d1
             'Laminas\\Xml\\' => 12,
             'Laminas\\Xml2Json\\' => 17,
             'Laminas\\Json\\' => 13,
-        ),
-        'G' =>
-        array (
-            'GuzzleHttp\\Psr7\\' => 16,
-            'GuzzleHttp\\Promise\\' => 19,
-            'GuzzleHttp\\' => 11,
         ),
         'D' =>
         array (
@@ -90,66 +63,9 @@ class ComposerStaticInit504c4440a019baf1c7be3e9f33abe7d1
         array (
             0 => __DIR__ . '/..' . '/symfony/polyfill-mbstring',
         ),
-        'Symfony\\Polyfill\\Intl\\Normalizer\\' =>
-        array (
-            0 => __DIR__ . '/..' . '/symfony/polyfill-intl-normalizer',
-        ),
-        'Symfony\\Polyfill\\Intl\\Grapheme\\' =>
-        array (
-            0 => __DIR__ . '/..' . '/symfony/polyfill-intl-grapheme',
-        ),
-        'Symfony\\Polyfill\\Ctype\\' =>
-        array (
-            0 => __DIR__ . '/..' . '/symfony/polyfill-ctype',
-        ),
-        'Symfony\\Contracts\\Service\\' =>
-        array (
-            0 => __DIR__ . '/..' . '/symfony/service-contracts',
-        ),
-        'Symfony\\Component\\Yaml\\' =>
-        array (
-            0 => __DIR__ . '/..' . '/symfony/yaml',
-        ),
-        'Symfony\\Component\\String\\' =>
-        array (
-            0 => __DIR__ . '/..' . '/symfony/string',
-        ),
-        'Symfony\\Component\\Stopwatch\\' =>
-        array (
-            0 => __DIR__ . '/..' . '/symfony/stopwatch',
-        ),
-        'Symfony\\Component\\Filesystem\\' =>
-        array (
-            0 => __DIR__ . '/..' . '/symfony/filesystem',
-        ),
-        'Symfony\\Component\\Console\\' =>
-        array (
-            0 => __DIR__ . '/..' . '/symfony/console',
-        ),
-        'Symfony\\Component\\Config\\' =>
-        array (
-            0 => __DIR__ . '/..' . '/symfony/config',
-        ),
         'Psr\\Log\\' =>
         array (
             0 => __DIR__ . '/..' . '/psr/log/Psr/Log',
-        ),
-        'Psr\\Http\\Message\\' =>
-        array (
-            0 => __DIR__ . '/..' . '/psr/http-factory/src',
-            1 => __DIR__ . '/..' . '/psr/http-message/src',
-        ),
-        'Psr\\Http\\Client\\' =>
-        array (
-            0 => __DIR__ . '/..' . '/psr/http-client/src',
-        ),
-        'Psr\\Container\\' =>
-        array (
-            0 => __DIR__ . '/..' . '/psr/container/src',
-        ),
-        'PhpCoveralls\\' =>
-        array (
-            0 => __DIR__ . '/..' . '/php-coveralls/php-coveralls/src',
         ),
         'PHPMailer\\PHPMailer\\' =>
         array (
@@ -170,18 +86,6 @@ class ComposerStaticInit504c4440a019baf1c7be3e9f33abe7d1
         'Laminas\\Json\\' =>
         array (
             0 => __DIR__ . '/..' . '/laminas/laminas-json/src',
-        ),
-        'GuzzleHttp\\Psr7\\' =>
-        array (
-            0 => __DIR__ . '/..' . '/guzzlehttp/psr7/src',
-        ),
-        'GuzzleHttp\\Promise\\' =>
-        array (
-            0 => __DIR__ . '/..' . '/guzzlehttp/promises/src',
-        ),
-        'GuzzleHttp\\' =>
-        array (
-            0 => __DIR__ . '/..' . '/guzzlehttp/guzzle/src',
         ),
         'Doctrine\\Instantiator\\' =>
         array (
@@ -319,7 +223,6 @@ class ComposerStaticInit504c4440a019baf1c7be3e9f33abe7d1
         'InvalidSettingsUpdateException' => __DIR__ . '/../..' . '/lib/exceptions/InvalidSettingsUpdateException.php',
         'MissingNntpConfigurationException' => __DIR__ . '/../..' . '/lib/exceptions/MissingNntpConfigurationException.php',
         'NntpException' => __DIR__ . '/../..' . '/lib/exceptions/NntpException.php',
-        'Normalizer' => __DIR__ . '/..' . '/symfony/polyfill-intl-normalizer/Resources/stubs/Normalizer.php',
         'NotImplementedException' => __DIR__ . '/../..' . '/lib/exceptions/NotImplementedException.php',
         'NoticeException' => __DIR__ . '/../..' . '/lib/exceptions/CustomException.php',
         'Notifications_Email' => __DIR__ . '/../..' . '/lib/notifications/Notifications_Email.php',
@@ -515,7 +418,7 @@ class ComposerStaticInit504c4440a019baf1c7be3e9f33abe7d1
         'PHPUnit\\Util\\ConfigurationGenerator' => __DIR__ . '/..' . '/phpunit/phpunit/src/Util/ConfigurationGenerator.php',
         'PHPUnit\\Util\\ErrorHandler' => __DIR__ . '/..' . '/phpunit/phpunit/src/Util/ErrorHandler.php',
         'PHPUnit\\Util\\Exception' => __DIR__ . '/..' . '/phpunit/phpunit/src/Util/Exception.php',
-        'PHPUnit\\Util\\FileLoader' => __DIR__ . '/..' . '/phpunit/phpunit/src/Util/FileLoader.php',
+        'PHPUnit\\Util\\FileLoader' => __DIR__ . '/..' . '/phpunit/phpunit/src/Util/Fileloader.php',
         'PHPUnit\\Util\\Filesystem' => __DIR__ . '/..' . '/phpunit/phpunit/src/Util/Filesystem.php',
         'PHPUnit\\Util\\Filter' => __DIR__ . '/..' . '/phpunit/phpunit/src/Util/Filter.php',
         'PHPUnit\\Util\\Getopt' => __DIR__ . '/..' . '/phpunit/phpunit/src/Util/Getopt.php',
@@ -542,7 +445,7 @@ class ComposerStaticInit504c4440a019baf1c7be3e9f33abe7d1
         'PHPUnit\\Util\\Type' => __DIR__ . '/..' . '/phpunit/phpunit/src/Util/Type.php',
         'PHPUnit\\Util\\VersionComparisonOperator' => __DIR__ . '/..' . '/phpunit/phpunit/src/Util/VersionComparisonOperator.php',
         'PHPUnit\\Util\\XdebugFilterScriptGenerator' => __DIR__ . '/..' . '/phpunit/phpunit/src/Util/XdebugFilterScriptGenerator.php',
-        'PHPUnit\\Util\\Xml' => __DIR__ . '/..' . '/phpunit/phpunit/src/Util/Xml.php',
+        'PHPUnit\\Util\\Xml' => __DIR__ . '/..' . '/phpunit/phpunit/src/Util/XML.php',
         'PHPUnit\\Util\\XmlTestListRenderer' => __DIR__ . '/..' . '/phpunit/phpunit/src/Util/XmlTestListRenderer.php',
         'PHP_Token' => __DIR__ . '/..' . '/phpunit/php-token-stream/src/Token.php',
         'PHP_TokenWithScope' => __DIR__ . '/..' . '/phpunit/php-token-stream/src/TokenWithScope.php',
@@ -797,6 +700,8 @@ class ComposerStaticInit504c4440a019baf1c7be3e9f33abe7d1
         'PharIo\\Version\\VersionConstraintParser' => __DIR__ . '/..' . '/phar-io/version/src/VersionConstraintParser.php',
         'PharIo\\Version\\VersionConstraintValue' => __DIR__ . '/..' . '/phar-io/version/src/VersionConstraintValue.php',
         'PharIo\\Version\\VersionNumber' => __DIR__ . '/..' . '/phar-io/version/src/VersionNumber.php',
+        'PipelinedCommentsDeferredException' => __DIR__ . '/../..' . '/lib/exceptions/PipelinedCommentsDeferredException.php',
+        'PipelinedRetrieverDeferredException' => __DIR__ . '/../..' . '/lib/exceptions/PipelinedRetrieverDeferredException.php',
         'RecoverableErrorException' => __DIR__ . '/../..' . '/lib/exceptions/CustomException.php',
         'RetrieverRunningException' => __DIR__ . '/../..' . '/lib/exceptions/RetrieverRunningException.php',
         'SchemaNotUpgradedException' => __DIR__ . '/../..' . '/lib/exceptions/SchemaNotUpgradedException.php',
@@ -937,6 +842,7 @@ class ComposerStaticInit504c4440a019baf1c7be3e9f33abe7d1
         'Services_MediaInformation_Tvmaze' => __DIR__ . '/../..' . '/lib/services/MediaInformation/Services_MediaInformation_Tvmaze.php',
         'Services_MediaInformation_Tvrage' => __DIR__ . '/../..' . '/lib/services/MediaInformation/Services_MediaInformation_Tvrage.php',
         'Services_Nntp_ClientPool' => __DIR__ . '/../..' . '/lib/services/Nntp/Services_Nntp_ClientPool.php',
+        'Services_Nntp_Encryption' => __DIR__ . '/../..' . '/lib/services/Nntp/Services_Nntp_Encryption.php',
         'Services_Nntp_PipelineDepth' => __DIR__ . '/../..' . '/lib/services/Nntp/Services_Nntp_PipelineDepth.php',
         'Services_Nntp_PipelinedArticleResult' => __DIR__ . '/../..' . '/lib/services/Nntp/Services_Nntp_PipelinedArticleResult.php',
         'Services_Nntp_PipelinedFetchException' => __DIR__ . '/../..' . '/lib/services/Nntp/Services_Nntp_PipelinedFetchException.php',
@@ -973,8 +879,15 @@ class ComposerStaticInit504c4440a019baf1c7be3e9f33abe7d1
         'Services_Retriever_Base' => __DIR__ . '/../..' . '/lib/services/Retriever/Services_Retriever_Base.php',
         'Services_Retriever_CommandLock' => __DIR__ . '/../..' . '/lib/services/Retriever/Services_Retriever_CommandLock.php',
         'Services_Retriever_Comments' => __DIR__ . '/../..' . '/lib/services/Retriever/Services_Retriever_Comments.php',
+        'Services_Retriever_CommentsArticleParser' => __DIR__ . '/../..' . '/lib/services/Retriever/Services_Retriever_CommentsArticleParser.php',
+        'Services_Retriever_CommentsCaptureSink' => __DIR__ . '/../..' . '/lib/services/Retriever/Services_Retriever_CommentsCaptureSink.php',
+        'Services_Retriever_CommentsDaoSink' => __DIR__ . '/../..' . '/lib/services/Retriever/Services_Retriever_CommentsDaoSink.php',
+        'Services_Retriever_CommentsPipelined' => __DIR__ . '/../..' . '/lib/services/Retriever/Services_Retriever_CommentsPipelined.php',
+        'Services_Retriever_CommentsSink' => __DIR__ . '/../..' . '/lib/services/Retriever/Services_Retriever_CommentsSink.php',
+        'Services_Retriever_PipelinedArticleBatch' => __DIR__ . '/../..' . '/lib/services/Retriever/Services_Retriever_PipelinedArticleBatch.php',
         'Services_Retriever_Reports' => __DIR__ . '/../..' . '/lib/services/Retriever/Services_Retriever_Reports.php',
         'Services_Retriever_Spots' => __DIR__ . '/../..' . '/lib/services/Retriever/Services_Retriever_Spots.php',
+        'Services_Retriever_SpotsArticleParser' => __DIR__ . '/../..' . '/lib/services/Retriever/Services_Retriever_SpotsArticleParser.php',
         'Services_Retriever_StartArticleLocator' => __DIR__ . '/../..' . '/lib/services/Retriever/Services_Retriever_StartArticleLocator.php',
         'Services_Search_QueryParser' => __DIR__ . '/../..' . '/lib/services/Search/Services_Search_QueryParser.php',
         'Services_Settings_Base' => __DIR__ . '/../..' . '/lib/services/Settings/Services_Settings_Base.php',
@@ -1024,9 +937,9 @@ class ComposerStaticInit504c4440a019baf1c7be3e9f33abe7d1
         'SpotPage_nzbhandlerapi' => __DIR__ . '/../..' . '/lib/page/SpotPage_nzbhandlerapi.php',
         'SpotPage_postcomment' => __DIR__ . '/../..' . '/lib/page/SpotPage_postcomment.php',
         'SpotPage_postspot' => __DIR__ . '/../..' . '/lib/page/SpotPage_postspot.php',
-        'SpotPage_retrievestatus' => __DIR__ . '/../..' . '/lib/page/SpotPage_retrievestatus.php',
         'SpotPage_render' => __DIR__ . '/../..' . '/lib/page/SpotPage_render.php',
         'SpotPage_reportpost' => __DIR__ . '/../..' . '/lib/page/SpotPage_reportpost.php',
+        'SpotPage_retrievestatus' => __DIR__ . '/../..' . '/lib/page/SpotPage_retrievestatus.php',
         'SpotPage_rss' => __DIR__ . '/../..' . '/lib/page/SpotPage_rss.php',
         'SpotPage_statics' => __DIR__ . '/../..' . '/lib/page/SpotPage_statics.php',
         'SpotPage_statistics' => __DIR__ . '/../..' . '/lib/page/SpotPage_statistics.php',
