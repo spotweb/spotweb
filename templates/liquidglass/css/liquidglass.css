@@ -78,6 +78,9 @@ html[data-style="glass"] {
     --cat2-bg: rgba(16, 185, 129, 0.16); --cat2-fg: #086B47;
     --cat3-bg: rgba(236, 72, 153, 0.16); --cat3-fg: #A3165E;
     --chip-border: rgba(255, 255, 255, 0.55);
+    --table-bg: var(--glass-list);
+    --table-stripe: rgba(255, 255, 255, 0.16);
+    --table-hover: rgba(255, 255, 255, 0.34);
 
     --topbar: rgba(255, 255, 255, 0.50);
     --topbar-2: rgba(255, 255, 255, 0.40);
@@ -157,11 +160,17 @@ html[data-style="glass"][data-theme="dark"] {
     --shadow-hover: 0 20px 48px rgba(0, 10, 40, 0.60), 0 0 0 1px rgba(160, 195, 255, 0.18);
     --shadow-primary: 0 6px 22px rgba(59, 130, 246, 0.45);
 
-    --cat0-bg: rgba(59, 130, 246, 0.22); --cat0-fg: #A8CCFF;
-    --cat1-bg: rgba(249, 115, 22, 0.20); --cat1-fg: #FFC199;
-    --cat2-bg: rgba(16, 185, 129, 0.20); --cat2-fg: #8EEBC4;
-    --cat3-bg: rgba(236, 72, 153, 0.20); --cat3-fg: #FFAED6;
-    --chip-border: rgba(160, 195, 255, 0.14);
+    /* Category chips: muted tints, so a long list stays calm */
+    --cat0-bg: rgba(96, 140, 220, 0.14); --cat0-fg: #A9C3EC;
+    --cat1-bg: rgba(210, 140, 90, 0.14); --cat1-fg: #DDB79B;
+    --cat2-bg: rgba(80, 180, 140, 0.13); --cat2-fg: #A3D6C0;
+    --cat3-bg: rgba(210, 110, 160, 0.14); --cat3-fg: #E0B0C9;
+    --chip-border: rgba(160, 195, 255, 0.10);
+
+    /* Table: dark and neutral, every other row a little lighter */
+    --table-bg: rgba(6, 9, 20, 0.78);
+    --table-stripe: rgba(255, 255, 255, 0.035);
+    --table-hover: rgba(255, 255, 255, 0.075);
 
     --topbar: rgba(14, 22, 48, 0.55);
     --topbar-2: rgba(30, 44, 84, 0.45);
@@ -475,14 +484,17 @@ html[data-style="glass"] .cardsEmptyState {
     background-color: var(--glass-list);
     box-shadow: inset 0 1px 0 var(--glass-edge), inset 0 -1px 0 var(--glass-edge-low), inset 0 0 0 1px var(--glass-rim), var(--glass-inner), var(--shadow-card);
 }
+html[data-style="glass"] table.spots { background-color: var(--table-bg); }
 html[data-style="glass"] table.spots tbody tr td { background-color: transparent; }
-html[data-style="glass"] table.spots tbody tr:where(:nth-child(even of :not(.head))) td { background-color: var(--stripe); }
+html[data-style="glass"] table.spots tbody tr:where(:nth-child(even of :not(.head))) td { background-color: var(--table-stripe); }
 html[data-style="glass"] table.spots tr.head th {
     background-color: var(--surface-solid);
     -webkit-backdrop-filter: var(--glass-blur);
     backdrop-filter: var(--glass-blur);
 }
-html[data-style="glass"] table.spots tbody tr:hover td { background: var(--glass-list-hover); }
+html[data-style="glass"] table.spots tbody tr:hover td { background: var(--table-hover); }
+html[data-style="glass"] table.spots tbody tr td { border-color: rgba(255, 255, 255, 0.04); }
+html[data-style="glass"] table.spots tr.head th { background-color: color-mix(in srgb, var(--table-bg) 60%, var(--surface-solid)); }
 
 /* -------------------------------------------------------------- controls */
 
