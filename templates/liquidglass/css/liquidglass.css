@@ -729,6 +729,22 @@ html[data-style="glass"] #toolbar .toolbarButton.logininfo ul ul li a[href*="log
 /* Appearance menu in the same style */
 html[data-style="glass"] #toolbar .appearanceMenu { border-radius: 16px; }
 
+/* ------------------------------------------- compact text: list and sidebar */
+
+/* Two pixels smaller than Nova in the spot table and the sidebar */
+html[data-style="glass"] table.spots { font-size: 12px; }
+html[data-style="glass"] table.spots tr.head th { font-size: 10.5px; }
+html[data-style="glass"] table.spots tbody tr td { height: 34px; font-size: 11px; }
+html[data-style="glass"] table.spots td.title a { font-size: 12px; }
+html[data-style="glass"] table.spots td.category a { font-size: 10px; line-height: 14px; }
+html[data-style="glass"] table.spots td.nzb a.nzb { font-size: 11px; }
+html[data-style="glass"] #filter ul.filterlist a.filter { min-height: 30px; padding-top: 4px; padding-bottom: 4px; font-size: 12px; }
+html[data-style="glass"] #filter ul.filterlist.subfilterlist a.filter { min-height: 28px; }
+html[data-style="glass"] #filter a.viewState h4 { font-size: 10px; }
+html[data-style="glass"] #filter ul.filterlist a.filter span.newspots { height: 16px; font-size: 10px; }
+html[data-style="glass"] #filter ul.maintenancebox li.info { font-size: 10px; }
+html[data-style="glass"] #filter ul.maintenancebox a.greyButton { height: 30px; font-size: 11px; }
+
 /* --------------------------------------------------- comfort and fallbacks */
 
 /* Small screens: the sidebar is a drawer from the left edge */
