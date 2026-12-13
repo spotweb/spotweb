@@ -14,7 +14,6 @@
     "laminas/laminas-xml2json": "^3.0",
     "squizlabs/php_codesniffer": ">=2.6.0",
     "phpcompatibility/php-compatibility": "*",
-    "php-coveralls/php-coveralls": ">=2.0",
     "phpmailer/phpmailer": "^6.1",
     "symfony/polyfill-mbstring": "^1.15",
     "spotweb/fts_parser": "^1.0",
