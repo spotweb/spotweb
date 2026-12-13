@@ -42,7 +42,7 @@ interface Dao_Spot
 
     public function getSpotCountPerCategory($limit);
 
-    public function getSpotCountOverTime($limit, $slotSeconds, $offset, $category = null);
+    public function getSpotCountOverTime($limit, $slotSeconds, $offset, $category = null, $from = null, $to = null);
 
     public function getSpotCountPerSubcat($limit, $category, $subcatType);
 

@@ -264,13 +264,28 @@ class Services_Providers_Statistics
         list($start, $end) = $this->timelineBounds($dateLimit);
         $unit = $this->timelineUnit($dateLimit, $end - $start);
         $slotSeconds = ($unit === 'hour') ? 3600 : 86400;
-        $offset = (int) date('Z');
+        $timezone = new DateTimeZone(date_default_timezone_get());
+        $segments = $this->timelineOffsetSegments($timezone, $start, $end);
 
         // Counts per hour or day, keyed by their local date; rolled up to months or years here
         $rows = $this->cachedStats(
-            'timeline.'.$slotSeconds.'.'.$offset.'.'.$category.'.'.$dateLimit,
-            function () use ($dateLimit, $slotSeconds, $offset, $category) {
-                return $this->_spotDao->getSpotCountOverTime($dateLimit, $slotSeconds, $offset, $category);
+            'timeline.v2.'.$slotSeconds.'.'.sha1($timezone->getName()).'.'.$category.'.'.$dateLimit,
+            function () use ($dateLimit, $slotSeconds, $category, $segments) {
+                $counts = [];
+                foreach ($segments as $segment) {
+                    list($from, $to, $offset) = $segment;
+                    foreach ($this->_spotDao->getSpotCountOverTime($dateLimit, $slotSeconds, $offset, $category, $from, $to) as $row) {
+                        $slot = (int) $row['data'];
+                        $counts[$slot] = (isset($counts[$slot]) ? $counts[$slot] : 0) + $row['amount'];
+                    } // foreach
+                } // foreach
+
+                $data = [];
+                foreach ($counts as $slot => $amount) {
+                    $data[] = ['data' => $slot, 'amount' => $amount];
+                } // foreach
+
+                return $data;
             },
             !$this->isRange($dateLimit)
         );
@@ -282,10 +297,11 @@ class Services_Providers_Statistics
             $counts[$key] = (isset($counts[$key]) ? $counts[$key] : 0) + $amount;
         } // foreach
 
-        // Walk every slot of the period, in local time
-        $utc = new DateTimeZone('UTC');
-        $cursor = new DateTime('@'.($start + $offset));
-        $end = new DateTime('@'.($end + $offset));
+        // Walk every slot of the period in the configured timezone
+        $cursor = new DateTime('@'.$start);
+        $cursor->setTimezone($timezone);
+        $timelineEnd = new DateTime('@'.$end);
+        $timelineEnd->setTimezone($timezone);
         switch ($unit) {
             case 'hour': $cursor->setTime((int) $cursor->format('H'), 0);
                 $step = 'PT1H';
@@ -299,29 +315,32 @@ class Services_Providers_Statistics
             default: $cursor->setDate((int) $cursor->format('Y'), 1, 1)->setTime(0, 0);
                 $step = 'P1Y';
         } // switch
-        $cursor->setTimezone($utc);
 
         $months = [_('January'), _('February'), _('March'), _('April'), _('May'), _('June'), _('July'), _('August'), _('September'), _('October'), _('November'), _('December')];
         $labels = [];
         $short = [];
         $values = [];
-        while ($cursor <= $end) {
+        $seen = [];
+        while ($cursor <= $timelineEnd) {
             $key = $cursor->format($formats[$unit]);
-            $month = mb_substr($months[(int) $cursor->format('n') - 1], 0, 3);
-            switch ($unit) {
-                case 'hour': $labels[] = $cursor->format('j').' '.$month.' '.$cursor->format('H').':00';
-                    $short[] = $cursor->format('H');
-                    break;
-                case 'day': $labels[] = $cursor->format('j').' '.$month.' '.$cursor->format('Y');
-                    $short[] = ($cursor->format('j') == 1) ? $month : $cursor->format('j');
-                    break;
-                case 'month': $labels[] = $month.' '.$cursor->format('Y');
-                    $short[] = ($cursor->format('n') == 1) ? $cursor->format('Y') : $month;
-                    break;
-                default: $labels[] = $cursor->format('Y');
-                    $short[] = $cursor->format('Y');
-            } // switch
-            $values[] = isset($counts[$key]) ? (float) $counts[$key] : 0;
+            if (($unit !== 'hour') || (!isset($seen[$key]))) {
+                $month = mb_substr($months[(int) $cursor->format('n') - 1], 0, 3);
+                switch ($unit) {
+                    case 'hour': $labels[] = $cursor->format('j').' '.$month.' '.$cursor->format('H').':00';
+                        $short[] = $cursor->format('H');
+                        break;
+                    case 'day': $labels[] = $cursor->format('j').' '.$month.' '.$cursor->format('Y');
+                        $short[] = ($cursor->format('j') == 1) ? $month : $cursor->format('j');
+                        break;
+                    case 'month': $labels[] = $month.' '.$cursor->format('Y');
+                        $short[] = ($cursor->format('n') == 1) ? $cursor->format('Y') : $month;
+                        break;
+                    default: $labels[] = $cursor->format('Y');
+                        $short[] = $cursor->format('Y');
+                } // switch
+                $values[] = isset($counts[$key]) ? (float) $counts[$key] : 0;
+                $seen[$key] = true;
+            } // if
             $cursor->add(new DateInterval($step));
         } // while
 
@@ -331,6 +350,35 @@ class Services_Providers_Statistics
     }
 
     // getTimelineData
+
+    private function timelineOffsetSegments(DateTimeZone $timezone, $start, $end)
+    {
+        $end++;
+        $transitions = $timezone->getTransitions($start, $end);
+        if (($transitions === false) || empty($transitions)) {
+            $date = new DateTime('@'.$start);
+
+            return [[$start, $end, $timezone->getOffset($date)]];
+        } // if
+
+        $segments = [];
+        $segmentStart = $start;
+        $offset = $transitions[0]['offset'];
+        foreach (array_slice($transitions, 1) as $transition) {
+            if ($transition['ts'] > $segmentStart) {
+                $segments[] = [$segmentStart, $transition['ts'], $offset];
+            } // if
+            $segmentStart = $transition['ts'];
+            $offset = $transition['offset'];
+        } // foreach
+        if ($segmentStart < $end) {
+            $segments[] = [$segmentStart, $end, $offset];
+        } // if
+
+        return $segments;
+    }
+
+    // timelineOffsetSegments
 
     private function timelineUnit($dateLimit, $span)
     {
