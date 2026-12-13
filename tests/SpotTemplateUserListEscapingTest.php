@@ -67,6 +67,7 @@ class SpotTemplateUserListEscapingTest extends TestCase
         return [
             ['modern'],
             ['we1rdo'],
+            ['nova'],
         ];
     }
 

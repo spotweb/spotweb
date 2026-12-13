@@ -100,7 +100,7 @@
 			<span class="scroll"><input type="checkbox" name="filterscroll" id="filterscroll" value="Scroll" title="<?php echo _('Switch between static or scrolling sidebar'); ?>"><label>&nbsp;</label></span>
 
 <?php if ($tplHelper->allowed(SpotSecurity::spotsec_perform_search, '')) { ?>
-				<form id="filterform" action="<?php echo $tplHelper->makeSelfUrl('')?>" onsubmit="submitFilterBtn(this)">
+				<form id="filterform" action="<?php echo $tplHelper->makeSelfUrl('')?>" onsubmit="return submitFilterBtn(this)">
 				<input type="hidden" id="searchfilter-includeprevfilter-toggle" name="search[includeinfilter]" value="false" />
 <?php
     // The form shows one text search; with several they are listed under "Active filters"
@@ -279,6 +279,7 @@ if ($showSabBar) {
 <?php
 } ?>
 			</div>
+			<script>window.SpotwebTheme && SpotwebTheme.early();</script>
 
 			<div id="filter" class="filter">
 				<a class="viewState" onclick="toggleSidebarItem(this)"><h4><?php echo _('Quick Links'); ?><span></span></h4></a>
@@ -403,7 +404,6 @@ if ($showSabBar) {
 <?php } ?>
 					</ul>
 				</div>
-				<script>window.SpotwebTheme && SpotwebTheme.early();</script>
 
 <?php
     SpotTiming::stop('tpl:filters');

@@ -1,8 +1,10 @@
     function initializeCategoryTree() {
+        // Loaded in the background (a synchronous request froze typing in the search box);
+        // without autoFocus the loaded tree doesn't take the focus from the search box
         $("div#tree").hide();
         $("div#tree").dynatree({
-            // we set async to false, because else the dynatree steals the focus
-            initAjax: { url: "?page=catsjson" + spotweb_currentfilter_params, async: false },
+            initAjax: { url: "?page=catsjson" + spotweb_currentfilter_params },
+            autoFocus: false,
             checkbox: true,
             persist: false,
             selectMode: 3, //  1:single, 2:multi, 3:multi-hier
@@ -10,8 +12,15 @@
             ajaxDefaults: {
                 cache: false
             },
-            onPostInit: function() {
-                $("div#tree").show();
+            onPostInit: function(isReloading, isError) {
+                // A failed load stays "not loaded", so a search keeps the page's categories
+                if (isError) {
+                    return;
+                }
+                $("div#tree").data('loaded', true);
+                if (!$("input[name='search[unfiltered]']").prop('checked')) {
+                    $("div#tree").show();
+                }
             },
             onQuerySelect: function(flag, node) {
                 if (!flag) {
@@ -38,6 +47,11 @@
         $("#filterform").submit(function() {
             var formField = $("#search-tree");
 
+            // Not loaded yet: keep the current categories the page came with
+            if (!$("div#tree").data('loaded') || !formField.length) {
+                return true;
+            }
+
             var selectedNodes = $("#tree").dynatree("getTree").getSelectedNodes();
             var tmp = $.map(selectedNodes, function(node){
                 if (node.data.strongnot) {
@@ -63,8 +77,9 @@
 
             formField[0].value = tmp.join(',');
 
+            // Left out, not removed: Back from the next page must still find it
             if (formField[0].value.length == 0) {
-                $(formField[0]).remove();
+                omitField(formField);
             } // if
 
             return true;
