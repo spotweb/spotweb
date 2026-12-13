@@ -18,6 +18,7 @@ reallymyownsettings.php
 cache/
 /composer.phar
 /clover.xml
+/.phpunit.result.cache
 *.bak
 web.config
 logs/
