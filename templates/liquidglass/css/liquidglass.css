@@ -336,7 +336,9 @@ html[data-style="glass"] button.primary,
 html[data-style="glass"] a.greyButton.primary,
 html[data-style="glass"] .spotCard .actions a.nzb,
 html[data-style="glass"] table.spots td.nzb a.nzb,
+html[data-style="glass"] #toolbar .toolbarButton.addspot > p > a,
 html[data-style="glass"] #toolbar .toolbarButton.addspot > p > a:hover {
+    border-color: transparent;
     background-image: linear-gradient(180deg, rgba(255, 255, 255, 0.28), rgba(255, 255, 255, 0) 55%), var(--grad);
     background-color: transparent;
     color: var(--on-grad);
@@ -360,6 +362,10 @@ html[data-style="glass"] .segmented a[aria-pressed="true"] {
     color: var(--selected-fg);
     box-shadow: 0 1px 3px rgba(15, 30, 80, 0.15), inset 0 1px 0 var(--glass-edge);
 }
+
+html[data-style="glass"] #toolbar .toolbarButton.addspot > p > a:hover,
+html[data-style="glass"] .spotCard .actions a.nzb:hover,
+html[data-style="glass"] input[type="submit"].default:hover { filter: brightness(1.08) saturate(1.1); }
 
 /* Sidebar items */
 html[data-style="glass"] #filter a.viewState h4 { color: var(--muted); opacity: 1; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; font-size: 11px; }
