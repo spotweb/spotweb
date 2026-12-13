@@ -296,6 +296,139 @@ html[data-style="glass"].spot-panel-open #spotBackdrop {
 }
 html[data-style="glass"][data-theme="dark"].spot-panel-open #spotBackdrop { background: rgba(2, 6, 20, 0.40); }
 
+/* Opened spot: a sheet of glass that slides up from the bottom, like on iOS.
+   The top of the list stays in view above it, blurred. Poster on the left
+   (stays in view), details on the right */
+html[data-style="glass"] {
+    --spot-win-w: min(1280px, calc(100vw - 32px));
+    --spot-sheet-top: calc(var(--header-h, var(--toolbar-h)) + max(48px, 9vh));
+}
+html[data-style="glass"] #overlay {
+    top: var(--spot-sheet-top);
+    right: auto;
+    bottom: 0;
+    left: 50%;
+    width: var(--spot-win-w);
+    margin-left: calc(var(--spot-win-w) / -2);
+    border: 1px solid var(--panel-border);
+    border-bottom: 0;
+    border-radius: 32px 32px 0 0;
+    background-image: var(--glass-sheen), var(--glass-glow);
+    background-color: var(--surface-solid);
+    box-shadow: inset 0 1px 0 var(--glass-edge), inset 0 0 0 1px var(--glass-rim), var(--glass-inner), 0 -24px 80px rgba(10, 20, 60, 0.30), 0 -2px 12px rgba(10, 20, 60, 0.10);
+    animation: glass-sheet-in 0.38s cubic-bezier(0.22, 1, 0.36, 1);
+    scrollbar-width: thin;
+}
+html[data-style="glass"].spot-panel-closing #overlay { animation: glass-sheet-out 0.19s ease-in forwards; }
+html[data-style="glass"] #overlay.loading:empty::after { right: auto; left: 50%; margin-left: -16px; }
+@keyframes glass-sheet-in { from { transform: translateY(100%); } to { transform: none; } }
+@keyframes glass-sheet-out { from { transform: none; } to { transform: translateY(100%); } }
+
+/* The grabber at the top of the sheet */
+html[data-style="glass"] #overlay div.details .spotheader::before {
+    content: "";
+    position: absolute;
+    top: 8px;
+    left: 50%;
+    width: 44px;
+    height: 5px;
+    margin-left: -22px;
+    border-radius: 999px;
+    background: var(--muted);
+    opacity: 0.45;
+}
+html[data-style="glass"].spot-panel-open #spotBackdrop {
+    background: rgba(10, 20, 50, 0.22);
+    -webkit-backdrop-filter: blur(14px) saturate(150%);
+    backdrop-filter: blur(14px) saturate(150%);
+}
+html[data-style="glass"][data-theme="dark"].spot-panel-open #spotBackdrop { background: rgba(2, 6, 20, 0.50); }
+
+/* Inside: header across the top, then two columns */
+html[data-style="glass"] div.details {
+    display: grid;
+    grid-template-columns: minmax(220px, 340px) minmax(0, 1fr);
+    column-gap: 28px;
+    align-items: start;
+}
+html[data-style="glass"] #overlay div.details { padding: 0 32px 32px; }
+html[data-style="glass"] div.details > * { grid-column: 2; min-width: 0; }
+html[data-style="glass"] div.details > .spotheader { grid-column: 1 / -1; }
+html[data-style="glass"] div.details .spotbody { display: contents; }
+html[data-style="glass"] div.details figure.img {
+    grid-column: 1;
+    grid-row: 2 / span 4;
+    position: sticky;
+    top: 112px;
+    margin: 0 0 24px;
+}
+html[data-style="glass"] div.details section.info { margin-bottom: 20px; }
+
+/* Header: big title, the actions as a row of glass pills under it */
+html[data-style="glass"] #overlay div.details .spotheader {
+    position: sticky;
+    margin: 0 -32px 24px;
+    padding: 26px 32px 16px;
+    border-bottom: 1px solid var(--divider);
+    border-radius: 32px 32px 0 0;
+    background-color: color-mix(in srgb, var(--surface-solid) 72%, transparent);
+}
+html[data-style="glass"] div.details .spotheader .title {
+    font-family: var(--font-display);
+    font-size: 24px;
+    line-height: 30px;
+    font-weight: 600;
+    letter-spacing: -0.015em;
+}
+html[data-style="glass"] #overlay div.details a.closeDetails {
+    width: 36px;
+    height: 36px;
+    border-radius: 999px;
+}
+html[data-style="glass"] div.details .spotactions > a.nzb {
+    border-color: transparent;
+    background-image: linear-gradient(180deg, rgba(255, 255, 255, 0.28), rgba(255, 255, 255, 0) 55%), var(--grad);
+    color: var(--on-grad);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.45), var(--shadow-primary);
+}
+
+/* Poster: a framed picture with a soft glow */
+html[data-style="glass"] div.details a.postimage {
+    padding: 8px;
+    border: 1px solid var(--panel-border);
+    border-radius: 24px;
+    background-image: var(--glass-sheen);
+    background-color: var(--glass-list);
+    box-shadow: inset 0 1px 0 var(--glass-edge), var(--shadow-hover);
+}
+html[data-style="glass"] div.details img.spotinfoimage { border-radius: 17px; }
+
+/* Panels inside the window: lighter glass on the window's glass */
+html[data-style="glass"] #overlay div.details section.info,
+html[data-style="glass"] #overlay div.details section.description,
+html[data-style="glass"] #overlay div.details section.comments {
+    border-radius: 22px;
+    background-color: var(--glass-list);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+}
+
+/* Tablets and phones: one column, the window fills the screen */
+@media (max-width: 900px) {
+    html[data-style="glass"] div.details { display: block; }
+    html[data-style="glass"] div.details figure.img { position: static; max-width: 360px; margin: 0 auto 20px; }
+}
+@media (max-width: 640px) {
+    html[data-style="glass"] { --spot-win-w: 100vw; --spot-sheet-top: 28px; }
+    html[data-style="glass"] #overlay { border-right: 0; border-left: 0; border-radius: 22px 22px 0 0; }
+    html[data-style="glass"] #overlay div.details { padding: 0 14px 28px; }
+    html[data-style="glass"] #overlay div.details .spotheader { margin: 0 -14px 14px; padding: 22px 14px 12px; border-radius: 22px 22px 0 0; }
+    html[data-style="glass"] div.details .spotheader .title { font-size: 17px; line-height: 23px; }
+}
+@media (prefers-reduced-motion: reduce) {
+    html[data-style="glass"] #overlay, html[data-style="glass"].spot-panel-closing #overlay { animation-duration: 0.01s; }
+}
+
 /* Table: the list in smoky glass, a frosted sticky header */
 html[data-style="glass"] table.spots,
 html[data-style="glass"] .cardsNotice,
