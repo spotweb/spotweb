@@ -208,6 +208,18 @@ abstract class SpotStatisticsQueriesTestCase extends TestCase
         );
     }
 
+    public function testCountOverTimeWithinTimestampBounds()
+    {
+        $dao = $this->spotDao($this->db());
+        $from = strtotime('2001-01-15 12:00:00 UTC');
+        $to = strtotime('2001-01-16 00:00:00 UTC');
+
+        $this->assertSame(
+            [$this->day('2001-01-15') => 1],
+            $this->counts($dao->getSpotCountOverTime(self::FIXED, 86400, 0, null, $from, $to))
+        );
+    }
+
     public function testCountOverTimeForOneCategory()
     {
         $dao = $this->spotDao($this->db());

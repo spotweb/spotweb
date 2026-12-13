@@ -19,7 +19,7 @@ class ServicesProvidersStatisticsTest extends TestCase
         $this->oldest = time() - 6349 * 86400;
     }
 
-    private function provider(array $timelineRows = [], array $subcatRows = [])
+    private function provider(array $timelineRows = [], array $subcatRows = [], $timelineCallback = null)
     {
         $spotDao = $this->createMock(Dao_Spot::class);
         $spotDao->method('getOldestSpotTimestamp')->willReturn($this->oldest);
@@ -28,10 +28,20 @@ class ServicesProvidersStatisticsTest extends TestCase
             if ($limit === '') {
                 return null;
             }
+            if (preg_match('/^(\d{4})(\d{2})(\d{2})-(\d{4})(\d{2})(\d{2})$/', $limit, $matches)) {
+                $from = mktime(0, 0, 0, (int) $matches[2], (int) $matches[3], (int) $matches[1]);
+                $to = mktime(0, 0, 0, (int) $matches[5], (int) $matches[6] + 1, (int) $matches[4]);
+
+                return [$from - 1, $to];
+            }
 
             return [($limit === '5years') ? strtotime('-5 years') : strtotime('-1 '.$limit), null];
         });
-        $spotDao->method('getSpotCountOverTime')->willReturn($timelineRows);
+        if ($timelineCallback === null) {
+            $spotDao->method('getSpotCountOverTime')->willReturn($timelineRows);
+        } else {
+            $spotDao->method('getSpotCountOverTime')->willReturnCallback($timelineCallback);
+        }
         $spotDao->method('getSpotCountPerSubcat')->willReturn($subcatRows);
 
         $cacheDao = $this->createMock(Dao_Cache::class);
@@ -79,6 +89,73 @@ class ServicesProvidersStatisticsTest extends TestCase
         $this->assertGreaterThanOrEqual(60, count($chart['values']));
         $this->assertLessThanOrEqual(61, count($chart['values']));
         $this->assertEquals(7, end($chart['values']));
+    }
+
+    public function testTimelineUsesTimezoneOffsetsAcrossDst()
+    {
+        $previousTimezone = date_default_timezone_get();
+        date_default_timezone_set('Europe/Amsterdam');
+        $offsets = [];
+        $events = [
+            [(new DateTimeImmutable('2026-03-28 22:30:00', new DateTimeZone('UTC')))->getTimestamp(), 1],
+            [(new DateTimeImmutable('2026-03-29 22:30:00', new DateTimeZone('UTC')))->getTimestamp(), 2],
+        ];
+        $timelineCallback = function ($limit, $slotSeconds, $offset, $category, $from, $to) use (&$offsets, $events) {
+            $offsets[] = $offset;
+            $rows = [];
+            foreach ($events as $event) {
+                if (($event[0] >= $from) && ($event[0] < $to)) {
+                    $rows[] = ['data' => floor(($event[0] + $offset) / $slotSeconds), 'amount' => $event[1]];
+                }
+            }
+
+            return $rows;
+        };
+
+        try {
+            $chart = $this->provider([], [], $timelineCallback)->getTimelineData('20260328-20260330');
+        } finally {
+            date_default_timezone_set($previousTimezone);
+        }
+
+        $this->assertSame([3600, 7200], array_values(array_unique($offsets)));
+        $this->assertSame('day', $chart['unit']);
+        $this->assertSame([1.0, 0, 2.0], $chart['values']);
+    }
+
+    public function testTimelineCombinesRepeatedLocalHourWhenDstEnds()
+    {
+        $previousTimezone = date_default_timezone_get();
+        date_default_timezone_set('Europe/Amsterdam');
+        $offsets = [];
+        $events = [
+            [(new DateTimeImmutable('2026-10-25 00:30:00', new DateTimeZone('UTC')))->getTimestamp(), 1],
+            [(new DateTimeImmutable('2026-10-25 01:30:00', new DateTimeZone('UTC')))->getTimestamp(), 2],
+            [(new DateTimeImmutable('2026-10-25 02:30:00', new DateTimeZone('UTC')))->getTimestamp(), 3],
+        ];
+        $timelineCallback = function ($limit, $slotSeconds, $offset, $category, $from, $to) use (&$offsets, $events) {
+            $offsets[] = $offset;
+            $rows = [];
+            foreach ($events as $event) {
+                if (($event[0] >= $from) && ($event[0] < $to)) {
+                    $rows[] = ['data' => floor(($event[0] + $offset) / $slotSeconds), 'amount' => $event[1]];
+                }
+            }
+
+            return $rows;
+        };
+
+        try {
+            $chart = $this->provider([], [], $timelineCallback)->getTimelineData('20261025-20261025');
+        } finally {
+            date_default_timezone_set($previousTimezone);
+        }
+
+        $this->assertSame([7200, 3600], array_values(array_unique($offsets)));
+        $this->assertSame('hour', $chart['unit']);
+        $this->assertCount(24, $chart['values']);
+        $this->assertSame(3.0, $chart['values'][2]);
+        $this->assertSame(3.0, $chart['values'][3]);
     }
 
     public function testMultiValueSubcategoriesCountForEachValueLargestFirst()

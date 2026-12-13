@@ -866,9 +866,9 @@ class Dao_Base_Spot implements Dao_Spot
      * Spot counts per time slot: data is (stamp + offset) divided by the slot size,
      * so slots of a day start at local midnight when offset is the UTC offset
      */
-    public function getSpotCountOverTime($limit, $slotSeconds, $offset, $category = null)
+    public function getSpotCountOverTime($limit, $slotSeconds, $offset, $category = null, $from = null, $to = null)
     {
-        list($where, $params) = $this->statsFilter($limit, $category);
+        list($where, $params) = $this->statsFilter($limit, $category, $from, $to);
         $slot = $this->intDivSql($this->stampSql().' + '.(int) $offset, $slotSeconds);
 
         return $this->_conn->arrayQuery('SELECT '.$slot.' AS data, COUNT(*) AS amount FROM spots'.$where.' GROUP BY data', $params);
@@ -893,7 +893,7 @@ class Dao_Base_Spot implements Dao_Spot
 
     // getSpotCountPerSubcat
 
-    protected function statsFilter($limit, $category)
+    protected function statsFilter($limit, $category, $from = null, $to = null)
     {
         $where = [];
         $params = [];
@@ -912,6 +912,14 @@ class Dao_Base_Spot implements Dao_Spot
         if ($category !== null) {
             $where[] = 'category = :category';
             $params[':category'] = [(int) $category, PDO::PARAM_INT];
+        } // if
+        if ($from !== null) {
+            $where[] = 'stamp >= :from';
+            $params[':from'] = [(int) $from, PDO::PARAM_INT];
+        } // if
+        if ($to !== null) {
+            $where[] = 'stamp < :to';
+            $params[':to'] = [(int) $to, PDO::PARAM_INT];
         } // if
 
         return [empty($where) ? '' : ' WHERE '.implode(' AND ', $where), $params];
