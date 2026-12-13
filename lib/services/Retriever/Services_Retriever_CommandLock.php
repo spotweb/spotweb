@@ -128,4 +128,58 @@ class Services_Retriever_CommandLock
     {
         return $this->_acquired;
     }
+
+    // The lock retrieve.php takes (it passes its own directory, the Spotweb root)
+    public static function forRetrieve(dbeng_abs $conn)
+    {
+        return new self($conn, self::LockName, dirname(__DIR__, 3));
+    }
+
+    // Is a retrieve holding the lock right now? Released automatically when that process dies.
+    public function isHeld()
+    {
+        if ($this->_acquired) {
+            return true;
+        } // if
+
+        if ($this->_conn instanceof dbeng_pdo_mysql) {
+            return $this->_conn->singleQuery(
+                'SELECT IS_USED_LOCK(:lockname)',
+                [
+                    ':lockname' => [$this->_lockName, PDO::PARAM_STR],
+                ]
+            ) !== null;
+        } // if
+
+        if ($this->_conn instanceof dbeng_pdo_pgsql) {
+            return (int) $this->_conn->singleQuery(
+                "SELECT COUNT(*) FROM pg_locks WHERE locktype = 'advisory' AND granted AND objsubid = 2
+                    AND classid = CAST(:classid AS oid) AND objid = CAST(:objectid AS oid)
+                    AND database = (SELECT oid FROM pg_database WHERE datname = current_database())",
+                [
+                    ':classid'  => [self::PgLockClassId, PDO::PARAM_INT],
+                    ':objectid' => [self::PgLockObjectId, PDO::PARAM_INT],
+                ]
+            ) > 0;
+        } // if
+
+        if ($this->_conn instanceof dbeng_pdo_sqlite) {
+            // Read only and never create it: a file made by the web server's user
+            // would stop retrieve.php (run as another user by cron) from opening it
+            $file = $this->sqliteLockFile();
+            $handle = is_file($file) ? @fopen($file, 'r') : false;
+            if ($handle === false) {
+                return false;
+            } // if
+            $free = flock($handle, LOCK_SH | LOCK_NB);
+            if ($free) {
+                flock($handle, LOCK_UN);
+            } // if
+            fclose($handle);
+
+            return !$free;
+        } // if
+
+        return false;
+    }
 }

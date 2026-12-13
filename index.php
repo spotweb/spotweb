@@ -170,6 +170,12 @@ try {
             break;
             // markallasread
 
+        case 'retrievestatus':
+            $page = new SpotPage_retrievestatus($daoFactory, $settings, $currentSession, $req->getDef("since", 0));
+            $page->render();
+            break;
+            // retrievestatus
+
         case 'getimage':
             $page = new SpotPage_getimage(
                 $daoFactory,
@@ -470,7 +476,7 @@ try {
     SpotTiming::stop('total');
 
     // enable or disable timer
-    if ($settings->get('enable_timing') && (!in_array($req->getDef('page', ''), ['catsjson', 'statics', 'getnzb', 'getnzbmobile', 'markallasread']))) {
+    if ($settings->get('enable_timing') && (!in_array($req->getDef('page', ''), ['catsjson', 'statics', 'getnzb', 'getnzbmobile', 'markallasread', 'retrievestatus']))) {
         SpotTiming::display();
     } // if
 } catch (PermissionDeniedException $x) {
