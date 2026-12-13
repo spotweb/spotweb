@@ -173,7 +173,7 @@ try {
             // markallasread
 
         case 'retrievestatus':
-            $page = new SpotPage_retrievestatus($daoFactory, $settings, $currentSession, $req->getDef("since", 0));
+            $page = new SpotPage_retrievestatus($daoFactory, $settings, $currentSession, $req->getDef('since', 0));
             $page->render();
             break;
             // retrievestatus
