@@ -24,6 +24,7 @@
             'Monospace, phosphor green' => _('Monospace, phosphor green'),
             'Poster cards, sunset gradient' => _('Poster cards, sunset gradient'),
             'Black outlines, hard shadows' => _('Black outlines, hard shadows'),
+            'thousandsSeparator' => $tplHelper->getNumberSeparators()[1],
         ], JSON_HEX_TAG | JSON_UNESCAPED_UNICODE); ?>;
 		// Guards for legacy globals some plugins expect
 		try { if (typeof window.templates === 'undefined') { window.templates = {}; } } catch (e) { }

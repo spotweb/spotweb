@@ -47,18 +47,26 @@ class Services_User_Filters
     // getFilter
 
     /*
-     * Changes the filter values.
-     *
-     * For now only the following values might be changed:
-     *
-     *   * Title
-     *   * Order
-     *   * Parent
+     * Changes a filter. Its categories, conditions and sort only change
+     * when the form sends them (editcontents)
      */
     public function changeFilter($userId, $filterForm)
     {
-        $filter = array_merge($this->getFilter($userId, $filterForm['id']), $filterForm);
-        list($filter, $result) = $this->validateFilter($filter);
+        $current = $this->getFilter($userId, $filterForm['id']);
+        if ($current === false) {
+            $result = new Dto_FormResult();
+            $result->addError(_('This filter does not exist'));
+
+            return $result;
+        } // if
+
+        $editContents = !empty($filterForm['editcontents']);
+        if (!$editContents) {
+            unset($filterForm['tree'], $filterForm['valuelist'], $filterForm['sorton'], $filterForm['sortorder']);
+        } // if
+
+        $filter = array_merge($current, $filterForm);
+        list($filter, $result) = $this->validateFilter($filter, $editContents);
 
         // No errors found? add it to the datbase
         if ($result->isSuccess()) {
@@ -71,18 +79,51 @@ class Services_User_Filters
     // changeFilter
 
     /*
-     * Validates a filter
+     * Validates a filter; $checkContents also checks its categories, conditions and sort
      */
-    public function validateFilter($filter)
+    public function validateFilter($filter, $checkContents = true)
     {
         $result = new Dto_FormResult();
 
-        // Remove any spaces
-        $filter['title'] = trim(mb_convert_encoding($filter['title'], 'UTF-8', 'ISO-8859-1'), " \t\n\r\0\x0B");
+        // Forms are UTF-8; only convert what isn't (converting UTF-8 again garbled accents)
+        $title = (string) $filter['title'];
+        if (!mb_check_encoding($title, 'UTF-8')) {
+            $title = mb_convert_encoding($title, 'UTF-8', 'ISO-8859-1');
+        } // if
+        $filter['title'] = trim($title, " \t\n\r\0\x0B");
 
         // Make sure a filter name is valid
-        if (strlen($filter['title']) < 2) {
+        if (mb_strlen($filter['title'], 'UTF-8') < 2) {
             $result->addError(_('Invalid filter name'));
+        } elseif (mb_strlen($filter['title'], 'UTF-8') > 128) {
+            $result->addError(_('The filter name is too long'));
+        } // if
+
+        if (!preg_match('/^[a-z0-9_]{1,64}(\.png)?$/i', (string) $filter['icon'])) {
+            $filter['icon'] = 'custom';
+        } // if
+
+        // Stored values come as one string, form and import values as a list
+        $valueList = isset($filter['valuelist']) ? $filter['valuelist'] : [];
+        if (!is_array($valueList)) {
+            $valueList = ($valueList === '') ? [] : explode('&', $valueList);
+        } // if
+        $filter['valuelist'] = array_values(array_filter($valueList, function ($value) {
+            return ($value !== '') && ($value !== 'NULL');
+        }));
+
+        if ($checkContents) {
+            $filter['tree'] = (string) $filter['tree'];
+            if (!preg_match('/^[a-z0-9_,~!]*$/', $filter['tree'])) {
+                $result->addError(_('Invalid categories'));
+            } // if
+
+            $validSortFields = ['', 'title', 'poster', 'stamp', 'commentcount', 'spotrating', 'filesize', 'category', 'subcata'];
+            $filter['sorton'] = strtolower((string) $filter['sorton']);
+            if (!in_array($filter['sorton'], $validSortFields, true)) {
+                $filter['sorton'] = '';
+            } // if
+            $filter['sortorder'] = ($filter['sorton'] === '') ? '' : ((strtoupper((string) $filter['sortorder']) === 'ASC') ? 'ASC' : 'DESC');
         } // if
 
         return [$filter, $result];
@@ -91,21 +132,189 @@ class Services_User_Filters
     // validateFilter
 
     /*
-     * Adds a filter to a user
+     * Adds a filter to a user, at the end of the list or of its parent
      */
     public function addFilter($userId, $filter)
     {
         list($filter, $result) = $this->validateFilter($filter);
 
+        $filter['children'] = isset($filter['children']) ? $filter['children'] : [];
+        $filter['tparent'] = isset($filter['tparent']) ? (int) $filter['tparent'] : 0;
+        if (($filter['tparent'] != 0) && ($this->getFilter($userId, $filter['tparent']) === false)) {
+            $result->addError(_('This filter does not exist'));
+        } // if
+
         // No errors found? add it to the datbase
         if ($result->isSuccess()) {
-            $this->_daoFactory->getUserFilterDao()->addFilter($userId, $filter);
+            $result->addData('filterid', $this->_daoFactory->getUserFilterDao()->addFilter($userId, $filter));
         } // if
 
         return $result;
     }
 
     // addFilter
+
+    /*
+     * Copies a filter, with its sub-filters, to right after itself
+     */
+    public function duplicateFilter($userId, $filterId)
+    {
+        $result = new Dto_FormResult();
+
+        $source = $this->findInTree($this->getFilterList($userId, 'filter'), $filterId);
+        if ($source === null) {
+            $result->addError(_('This filter does not exist'));
+
+            return $result;
+        } // if
+
+        $copy = $source;
+        $copy['title'] = mb_substr(sprintf(_('%s (copy)'), $source['title']), 0, 128, 'UTF-8');
+        $newId = $this->_daoFactory->getUserFilterDao()->addFilter($userId, $copy);
+
+        // Renumber the siblings so the copy sits right after the original
+        $siblings = [];
+        foreach ($this->getPlainFilterList($userId, 'filter') as $filter) {
+            if (($filter['tparent'] == $source['tparent']) && ($filter['id'] != $newId)) {
+                $siblings[] = $filter;
+                if ($filter['id'] == $source['id']) {
+                    $siblings[] = $this->getFilter($userId, $newId);
+                } // if
+            } // if
+        } // foreach
+
+        foreach ($siblings as $order => $filter) {
+            if ($filter['torder'] != $order) {
+                $filter['torder'] = $order;
+                $this->_daoFactory->getUserFilterDao()->updateFilter($userId, $filter);
+            } // if
+        } // foreach
+
+        $result->addData('filterid', $newId);
+
+        return $result;
+    }
+
+    // duplicateFilter
+
+    private function findInTree($filterList, $filterId)
+    {
+        foreach ($filterList as $filter) {
+            if ($filter['id'] == $filterId) {
+                return $filter;
+            } // if
+
+            $found = $this->findInTree($filter['children'], $filterId);
+            if ($found !== null) {
+                return $found;
+            } // if
+        } // foreach
+
+        return null;
+    }
+
+    // findInTree
+
+    /*
+     * Counts the spots a filter (its categories and URL-encoded conditions) selects
+     */
+    public function countFilterSpots(array $currentSession, $tree, array $valueList)
+    {
+        $result = new Dto_FormResult();
+
+        if (!preg_match('/^[a-z0-9_,~!]*$/', (string) $tree)) {
+            $result->addError(_('Invalid categories'));
+
+            return $result;
+        } // if
+
+        $svcSearchQp = new Services_Search_QueryParser($this->_daoFactory->getConnection());
+        $parsedSearch = $svcSearchQp->filterToQuery(
+            ['tree' => (string) $tree, 'value' => array_map('urldecode', $valueList)],
+            [],
+            $currentSession,
+            $this->getIndexFilter($currentSession['user']['userid'])
+        );
+
+        $additionalTableList = '';
+        foreach ($parsedSearch['additionalTables'] as $additionalTable) {
+            $additionalTableList = ', '.$additionalTable.$additionalTableList;
+        } // foreach
+
+        $result->addData('count', (int) $this->_daoFactory->getSpotDao()->getSpotCount($parsedSearch['filter'], $additionalTableList));
+
+        return $result;
+    }
+
+    // countFilterSpots
+
+    /*
+     * Imports filters from an exported XML file: replaces the user's filters, or adds them after them
+     */
+    public function importFilters($userId, $xmlStr, $append)
+    {
+        $result = new Dto_FormResult();
+
+        try {
+            // getData('filters') gives all data when the list is empty
+            $data = $this->xmlToFilters($xmlStr)->getData();
+            $filterList = isset($data['filters']) ? $data['filters'] : [];
+        } catch (Exception $x) {
+            $filterList = [];
+        } // catch
+
+        // Never wipe the current filters for a file that has none
+        if (empty($filterList)) {
+            $result->addError(_('This file contains no Spotweb filters'));
+
+            return $result;
+        } // if
+
+        // Imported filters get the same checks as filters made here
+        $filterList = $this->validateFilterTree($filterList, $result);
+        if (!$result->isSuccess()) {
+            return $result;
+        } // if
+
+        if (!$append) {
+            $this->setFilterList($userId, $filterList);
+        } else {
+            // After the last filter (new filters get order 999)
+            $order = 0;
+            foreach ($this->getFilterList($userId, 'filter') as $existing) {
+                $order = max($order, (int) $existing['torder'] + 1);
+            } // foreach
+            foreach ($filterList as $filter) {
+                $filter['tparent'] = 0;
+                $filter['torder'] = $order++;
+                $this->_daoFactory->getUserFilterDao()->addFilter($userId, $filter);
+            } // foreach
+        } // else
+
+        $result->addInfo(_('The filters have been imported'));
+
+        return $result;
+    }
+
+    // importFilters
+
+    private function validateFilterTree(array $filterList, Dto_FormResult $result)
+    {
+        foreach ($filterList as $key => $filter) {
+            list($filter, $filterResult) = $this->validateFilter($filter);
+            foreach ($filterResult->getErrors() as $error) {
+                $result->addError(sprintf('%s: %s', $filter['title'], $error));
+            } // foreach
+
+            $filter['filtertype'] = 'filter';
+            $filter['children'] = $this->validateFilterTree(isset($filter['children']) ? $filter['children'] : [], $result);
+            $filterList[$key] = $filter;
+        } // foreach
+
+        return $filterList;
+    }
+
+    // validateFilterTree
 
     /*
      * Reorder filters
@@ -411,7 +620,10 @@ class Services_User_Filters
 
         // We can only parse version 1.0 of the filters
         if ((string) $xml->version != '1.0') {
-            return $filterList;
+            $result = new Dto_FormResult('success');
+            $result->addData('filters', []);
+
+            return $result;
         } // if
 
         // and try to process all of the filters
@@ -487,33 +699,37 @@ class Services_User_Filters
             $filterList[$filter['id']] = $filter;
         } // foreach
 
-        /*
-         * Now create a tree out of it. We cannot do this the same way
-         * as in SpotDb because we cannot create references to the XPATH
-         * function
-         */
-        foreach ($filterList as $idx => &$filter) {
-            if (($filter['tparent'] != 0) && (isset($filterList[$filter['tparent']]))) {
-                $filterList[$filter['tparent']]['children'][] = &$filter;
-            } // if
+        // Build the tree from the top: sub-sub-filters also stayed at the top level before.
+        // A filter whose parent isn't in the file goes to the top; parent loops are left out
+        $childIds = [];
+        foreach ($filterList as $id => $filter) {
+            $parent = (($filter['tparent'] != $id) && isset($filterList[$filter['tparent']])) ? $filter['tparent'] : 0;
+            $childIds[$parent][] = $id;
         } // foreach
 
-        /*
-         * we have to run it in two passes because unsetting it
-         * will result in an incorrect result on an nested-nested
-         * list
-         */
-        foreach ($filterList as $idx => &$filter) {
-            if (($filter['tparent'] != 0) && (isset($filterList[$filter['tparent']]))) {
-                unset($filterList[$filter['id']]);
+        $build = function ($parentId, $depth) use (&$build, $childIds, $filterList) {
+            $children = [];
+            if (($depth > 16) || !isset($childIds[$parentId])) {
+                return $children;
             } // if
-        } // foreach
+
+            foreach ($childIds[$parentId] as $id) {
+                $filter = $filterList[$id];
+                $filter['children'] = $build($id, $depth + 1);
+                $children[$id] = $filter;
+            } // foreach
+            uasort($children, function ($a, $b) {
+                return (int) $a['torder'] - (int) $b['torder'];
+            });
+
+            return $children;
+        };
 
         /*
          * Create a new result object
          */
         $result = new Dto_FormResult('success');
-        $result->addData('filters', $filterList);
+        $result->addData('filters', $build(0, 0));
 
         return $result;
     }
