@@ -63,7 +63,7 @@ if (!$result->isSubmitted()) {
 
     $textFields = ['Title' => _('Title'), 'Poster' => _('Poster'), 'Tag' => _('Tag'), 'SpotterID' => _('SpotterID')];
     $ageLabels = array_combine($tplHelper->getFilterAgeLimits(), [_('1 day'), _('3 days'), _('1 week'), _('2 weeks'), _('1 month'), _('3 months'), _('6 months'), _('1 year')]);
-    $sortFields = ['' => _('Default'), 'stamp' => _('Date'), 'title' => _('Title'), 'poster' => _('Poster'), 'commentcount' => _('Comments'), 'spotrating' => _('Rating'), 'filesize' => _('Size')];
+    $sortFields = ['' => _('Default'), 'stamp' => _('Date'), 'title' => _('Title'), 'poster' => _('Poster'), 'commentcount' => _('Comments'), 'spotrating' => _('Rating'), 'filesize' => _('Size'), 'category' => _('Category'), 'subcata' => _('Format')];
 
     $esc = function ($s) {
         return htmlspecialchars((string) $s, ENT_QUOTES, 'UTF-8');
