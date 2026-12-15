@@ -1,47 +1,57 @@
 <?php
+
 /**
- * Pure-PHP ASN.1 Parser
+ * ASN.1 Raw Element
  *
- * PHP version 5
+ * PHP version 8.1+
  *
- * @category  File
- * @package   ASN1
  * @author    Jim Wigginton <terrafrost@php.net>
- * @copyright 2012 Jim Wigginton
+ * @copyright 2014-2026 Jim Wigginton
  * @license   http://www.opensource.org/licenses/mit-license.html  MIT License
- * @link      http://phpseclib.sourceforge.net
+ * @link      https://phpseclib.com/
  */
 
-namespace phpseclib\File\ASN1;
+declare(strict_types=1);
+
+namespace phpseclib4\File\ASN1;
 
 /**
- * ASN.1 Element
+ * ASN.1 Raw Element
  *
- * Bypass normal encoding rules in phpseclib\File\ASN1::encodeDER()
+ * An ASN.1 ANY mapping will return an ASN1\Element object. Use of this object
+ * will also bypass the normal encoding rules in ASN1::encodeDER()
  *
- * @package ASN1
  * @author  Jim Wigginton <terrafrost@php.net>
- * @access  public
  */
 class Element
 {
-    /**
-     * Raw element value
-     *
-     * @var string
-     * @access private
-     */
-    var $element;
+    /** @psalm-suppress PossiblyUnusedProperty */
+    public array $metadata = [];
 
     /**
      * Constructor
-     *
-     * @param string $encoded
-     * @return \phpseclib\File\ASN1\Element
-     * @access public
      */
-    function __construct($encoded)
+    public function __construct(public string $value)
     {
-        $this->element = $encoded;
+    }
+
+    public function __debugInfo(): array
+    {
+        return ['value' => bin2hex($this->value)];
+    }
+
+    public function __toString(): string
+    {
+        return $this->value;
+    }
+
+    public function getEncoded(): string
+    {
+        return $this->value;
+    }
+
+    public function addMetadata(array $metadata): void
+    {
+        $this->metadata = $metadata;
     }
 }

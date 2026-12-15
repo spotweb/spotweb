@@ -3,7 +3,7 @@
 /**
  * Pure-PHP implementation of SCP.
  *
- * PHP version 5
+ * PHP version 8.1+
  *
  * The API for this library is modeled after the API from PHP's {@link http://php.net/book.ftp FTP extension}.
  *
@@ -12,110 +12,60 @@
  * <?php
  *    include 'vendor/autoload.php';
  *
- *    $ssh = new \phpseclib\Net\SSH2('www.domain.tld');
- *    if (!$ssh->login('username', 'password')) {
- *        exit('bad login');
+ *    $scp = new \phpseclib4\Net\SCP('www.domain.tld');
+ *    if (!$scp->login('username', 'password')) {
+ *        exit('Login Failed');
  *    }
- *    $scp = new \phpseclib\Net\SCP($ssh);
  *
- *    $scp->put('abcd', str_repeat('x', 1024*1024));
+ *    echo $scp->exec('pwd') . "\r\n";
+ *    $scp->put('filename.ext', 'hello, world!');
+ *    echo $scp->exec('ls -latr');
  * ?>
  * </code>
  *
- * @category  Net
- * @package   SCP
  * @author    Jim Wigginton <terrafrost@php.net>
- * @copyright 2010 Jim Wigginton
+ * @copyright 2013-2026 Jim Wigginton
  * @license   http://www.opensource.org/licenses/mit-license.html  MIT License
- * @link      http://phpseclib.sourceforge.net
+ * @link      https://phpseclib.com/
  */
 
-namespace phpseclib\Net;
+namespace phpseclib4\Net;
+
+use phpseclib4\Common\Functions\Files;
+use phpseclib4\Exception\{
+    FileSystemException,
+    InvalidArgumentException,
+    InvalidStateException,
+    SSHChannelExitSignalException,
+    TimeoutException,
+    UnexpectedSSHMessageException,
+    UnexpectedValueException
+};
 
 /**
  * Pure-PHP implementations of SCP.
  *
- * @package SCP
  * @author  Jim Wigginton <terrafrost@php.net>
- * @access  public
  */
-class SCP
+class SCP extends SSH2
 {
-    /**#@+
-     * @access public
-     * @see \phpseclib\Net\SCP::put()
-     */
     /**
      * Reads data from a local file.
+     *
+     * @see \phpseclib4\Net\SCP::put()
      */
-    const SOURCE_LOCAL_FILE = 1;
+    public const SOURCE_LOCAL_FILE = 1;
     /**
      * Reads data from a string.
-     */
-    const SOURCE_STRING = 2;
-    /**#@-*/
-
-    /**#@+
-     * @access private
-     * @see \phpseclib\Net\SCP::_send()
-     * @see \phpseclib\Net\SCP::_receive()
-    */
-    /**
-     * SSH1 is being used.
-     */
-    const MODE_SSH1 = 1;
-    /**
-     * SSH2 is being used.
-     */
-    const MODE_SSH2 =  2;
-    /**#@-*/
-
-    /**
-     * SSH Object
      *
-     * @var object
-     * @access private
+     * @see \phpseclib4\Net\SCP::put()
      */
-    var $ssh;
-
+    // this value isn't really used anymore but i'm keeping it reserved for historical reasons
+    public const SOURCE_STRING = 2;
     /**
-     * Packet Size
-     *
-     * @var int
-     * @access private
+     * SCP.php doesn't support SOURCE_CALLBACK because, with that one, we don't know the size, in advance
      */
-    var $packet_size;
-
-    /**
-     * Mode
-     *
-     * @var int
-     * @access private
-     */
-    var $mode;
-
-    /**
-     * Default Constructor.
-     *
-     * Connects to an SSH server
-     *
-     * @param \phpseclib\Net\SSH1|\phpseclib\Net\SSH2 $ssh
-     * @return \phpseclib\Net\SCP
-     * @access public
-     */
-    function __construct($ssh)
-    {
-        if ($ssh instanceof SSH2) {
-            $this->mode = self::MODE_SSH2;
-        } elseif ($ssh instanceof SSH1) {
-            $this->packet_size = 50000;
-            $this->mode = self::MODE_SSH1;
-        } else {
-            return;
-        }
-
-        $this->ssh = $ssh;
-    }
+    //const SOURCE_CALLBACK = 16;
 
     /**
      * Uploads a file to the SCP server.
@@ -131,219 +81,192 @@ class SCP
      * Currently, only binary mode is supported.  As such, if the line endings need to be adjusted, you will need to take
      * care of that, yourself.
      *
-     * @param string $remote_file
-     * @param string $data
-     * @param int $mode
-     * @param callable $callback
-     * @return bool
-     * @access public
+     * @param string|resource $data
+     * @psalm-api
      */
-    function put($remote_file, $data, $mode = self::SOURCE_STRING, $callback = null)
-    {
-        if (!isset($this->ssh)) {
-            return false;
+    public function put(
+        string $remote_file,
+        #[\SensitiveParameter] mixed $data,
+        int $mode = self::SOURCE_STRING,
+        ?\Closure $callback = null
+    ): void {
+        if (!$this->isAuthenticated()) {
+            throw new InvalidStateException('Unable to upload file. Not connected.');
         }
 
         if (empty($remote_file)) {
-            user_error('remote_file cannot be blank', E_USER_NOTICE);
-            return false;
+            throw new InvalidArgumentException('Remote Filename cannot be blank');
         }
 
-        if (!$this->ssh->exec('scp -t ' . escapeshellarg($remote_file), false)) { // -t = to
-            return false;
-        }
+        $this->initExec('scp -t ' . escapeshellarg($remote_file)); // -t = to
+        $this->get_scp_response();
 
-        $temp = $this->_receive();
-        if ($temp !== chr(0)) {
-            return false;
-        }
-
-        if ($this->mode == self::MODE_SSH2) {
-            $this->packet_size = $this->ssh->packet_size_client_to_server[SSH2::CHANNEL_EXEC] - 4;
-        }
+        $packet_size = $this->packet_size_client_to_server[self::CHANNEL_EXEC] - 4;
 
         $remote_file = basename($remote_file);
 
-        if ($mode == self::SOURCE_STRING) {
-            $size = strlen($data);
+        switch (true) {
+            case is_resource($data):
+                $mode = $mode & ~self::SOURCE_LOCAL_FILE;
+                $info = stream_get_meta_data($data);
+                if (isset($info['wrapper_type']) && $info['wrapper_type'] == 'PHP' && $info['stream_type'] == 'Input') {
+                    $fp = fopen('php://memory', 'w+');
+                    stream_copy_to_stream($data, $fp);
+                    rewind($fp);
+                } else {
+                    $fp = $data;
+                }
+                break;
+            case $mode & self::SOURCE_LOCAL_FILE:
+                if (!is_file($data)) {
+                    throw new FileSystemException("$data is not a valid file");
+                }
+                try {
+                    $fp = Files::open($data, 'rb');
+                } catch (FileSystemException $e) {
+                    $this->close_channel(self::CHANNEL_EXEC, true);
+                    throw $e;
+                }
+        }
+
+        if (isset($fp)) {
+            $stat = fstat($fp);
+            $size = !empty($stat) ? $stat['size'] : 0;
         } else {
-            if (!is_file($data)) {
-                user_error("$data is not a valid file", E_USER_NOTICE);
-                return false;
-            }
-
-            $fp = @fopen($data, 'rb');
-            if (!$fp) {
-                return false;
-            }
-            $size = filesize($data);
+            $size = strlen($data);
         }
 
-        $this->_send('C0644 ' . $size . ' ' . $remote_file . "\n");
+        $size = $size < 0 ? ($size & 0x7FFFFFFF) + 0x80000000 : $size;
 
-        $temp = $this->_receive();
-        if ($temp !== chr(0)) {
-            return false;
-        }
+        $temp = 'C0644 ' . $size . ' ' . $remote_file . "\n";
+        $this->send_channel_packet(self::CHANNEL_EXEC, $temp);
+        $this->get_scp_response();
 
         $sent = 0;
         while ($sent < $size) {
-            $temp = $mode & self::SOURCE_STRING ? substr($data, $sent, $this->packet_size) : fread($fp, $this->packet_size);
-            $this->_send($temp);
-            $sent+= strlen($temp);
+            $temp = $mode & self::SOURCE_STRING ? substr($data, $sent, $packet_size) : fread($fp, $packet_size);
+            $this->send_channel_packet(self::CHANNEL_EXEC, $temp);
+            $sent += strlen($temp);
 
-            if (is_callable($callback)) {
-                call_user_func($callback, $sent);
+            if (isset($callback)) {
+                $callback($sent);
             }
         }
-        $this->_close();
+        $this->close_channel(self::CHANNEL_EXEC, true);
 
         if ($mode != self::SOURCE_STRING) {
             fclose($fp);
         }
-
-        return true;
     }
 
     /**
      * Downloads a file from the SCP server.
      *
-     * Returns a string containing the contents of $remote_file if $local_file is left undefined or a boolean false if
-     * the operation was unsuccessful.  If $local_file is defined, returns true or false depending on the success of the
-     * operation
+     * Returns a string containing the contents of $remote_file if $local_file is left undefined.
+     * If $local_file is defined, writes the file locally and returns null.
      *
-     * @param string $remote_file
-     * @param string $local_file
-     * @return mixed
-     * @access public
+     * @param string|resource|null $local_file
+     * @psalm-api
      */
-    function get($remote_file, $local_file = false)
+    public function get(string $remote_file, mixed $local_file = null, ?\Closure $progressCallback = null): ?string
     {
-        if (!isset($this->ssh)) {
-            return false;
+        if (!$this->isAuthenticated()) {
+            throw new InvalidStateException('Unable to download file. Not connected.');
         }
 
-        if (!$this->ssh->exec('scp -f ' . escapeshellarg($remote_file), false)) { // -f = from
-            return false;
+        $this->initExec('scp -f ' . escapeshellarg($remote_file)); // -f = from
+
+        $this->send_channel_packet(self::CHANNEL_EXEC, chr(0));
+        $info = $this->get_scp_response();
+
+        $this->send_channel_packet(self::CHANNEL_EXEC, chr(0));
+
+        if (!preg_match('#(?<perms>[^ ]+) (?<size>\d+) (?<name>.+)#', rtrim($info), $info)) {
+            $this->close_channel(self::CHANNEL_EXEC, true);
+            throw new UnexpectedSSHMessageException('Response did not meet expected format');
         }
 
-        $this->_send("\0");
-
-        if (!preg_match('#(?<perms>[^ ]+) (?<size>\d+) (?<name>.+)#', rtrim($this->_receive()), $info)) {
-            return false;
+        $fclose_check = false;
+        if (is_resource($local_file)) {
+            $fp = $local_file;
+        } elseif (isset($local_file)) {
+            try {
+                $fp = Files::open($local_file, 'wb');
+            } catch (FileSystemException $e) {
+                $this->close_channel(self::CHANNEL_EXEC, true);
+                throw $e;
+            }
+            $fclose_check = true;
+            $content = null;
+        } else {
+            $content = '';
         }
-
-        $this->_send("\0");
 
         $size = 0;
-
-        if ($local_file !== false) {
-            $fp = @fopen($local_file, 'wb');
-            if (!$fp) {
-                return false;
+        while (true) {
+            try {
+                $data = $this->get_scp_response(false);
+            } catch (SSHChannelExitSignalException $e) {
+                if (is_null($local_file)) {
+                    $e->partialOutput = $content;
+                }
+                throw $e;
             }
-        }
-
-        $content = '';
-        while ($size < $info['size']) {
-            $data = $this->_receive();
-
-            // Terminate the loop in case the server repeatedly sends an empty response
-            if ($data === false) {
-                user_error('No data received from server', E_USER_NOTICE);
-                return false;
-            }
-
             // SCP usually seems to split stuff out into 16k chunks
-            $size+= strlen($data);
+            $length = strlen($data);
+            $size += $length;
+            $end = $size > $info['size'];
+            if ($end) {
+                $diff = $size - $info['size'];
+                $offset = (int) ($length - $diff);
+                if ($data[$offset] === chr(0)) {
+                    $data = substr($data, 0, -$diff);
+                } else {
+                    $type = $data[$offset] === chr(1) ? 'warning' : 'error';
+                    $this->close_channel(self::CHANNEL_EXEC, true);
+                    throw new FileSystemException("Received a $type from server: " . substr($data, 1));
+                }
+            }
 
-            if ($local_file === false) {
-                $content.= $data;
+            if (is_null($local_file)) {
+                $content .= $data;
             } else {
                 fputs($fp, $data);
             }
+
+            if (isset($progressCallback)) {
+                $progressCallback($size);
+            }
+
+            if ($end) {
+                break;
+            }
         }
 
-        $this->_close();
+        $this->close_channel(self::CHANNEL_EXEC, true);
 
-        if ($local_file !== false) {
+        if ($fclose_check) {
             fclose($fp);
-            return true;
         }
 
+        // if $content isn't set that means a file was written to
         return $content;
     }
 
-    /**
-     * Sends a packet to an SSH server
-     *
-     * @param string $data
-     * @access private
-     */
-    function _send($data)
+    private function get_scp_response(bool $check_for_null = true): string
     {
-        switch ($this->mode) {
-            case self::MODE_SSH2:
-                $this->ssh->_send_channel_packet(SSH2::CHANNEL_EXEC, $data);
-                break;
-            case self::MODE_SSH1:
-                $data = pack('CNa*', NET_SSH1_CMSG_STDIN_DATA, strlen($data), $data);
-                $this->ssh->_send_binary_packet($data);
+        $response = $this->get_channel_packet(self::CHANNEL_EXEC, true);
+        if (is_bool($response)) {
+            throw $this->is_timeout ?
+                new TimeoutException('SCP get() timed out') :
+                new UnexpectedValueException('Error reading additional SCP data');
         }
-    }
-
-    /**
-     * Receives a packet from an SSH server
-     *
-     * @return string
-     * @access private
-     */
-    function _receive()
-    {
-        switch ($this->mode) {
-            case self::MODE_SSH2:
-                return $this->ssh->_get_channel_packet(SSH2::CHANNEL_EXEC, true);
-            case self::MODE_SSH1:
-                if (!$this->ssh->bitmap) {
-                    return false;
-                }
-                while (true) {
-                    $response = $this->ssh->_get_binary_packet();
-                    switch ($response[SSH1::RESPONSE_TYPE]) {
-                        case NET_SSH1_SMSG_STDOUT_DATA:
-                            if (strlen($response[SSH1::RESPONSE_DATA]) < 4) {
-                                return false;
-                            }
-                            extract(unpack('Nlength', $response[SSH1::RESPONSE_DATA]));
-                            return $this->ssh->_string_shift($response[SSH1::RESPONSE_DATA], $length);
-                        case NET_SSH1_SMSG_STDERR_DATA:
-                            break;
-                        case NET_SSH1_SMSG_EXITSTATUS:
-                            $this->ssh->_send_binary_packet(chr(NET_SSH1_CMSG_EXIT_CONFIRMATION));
-                            fclose($this->ssh->fsock);
-                            $this->ssh->bitmap = 0;
-                            return false;
-                        default:
-                            user_error('Unknown packet received', E_USER_NOTICE);
-                            return false;
-                    }
-                }
+        // per https://goteleport.com/blog/scp-familiar-simple-insecure-slow/ non-zero responses mean there are errors
+        if ($check_for_null && in_array($response[0], ["\1", "\2"])) {
+            $type = $response[0] === chr(1) ? 'warning' : 'error';
+            $this->close_channel(self::CHANNEL_EXEC, true);
+            throw new FileSystemException("Received a $type from server: " . substr($response, 1));
         }
-    }
-
-    /**
-     * Closes the connection to an SSH server
-     *
-     * @access private
-     */
-    function _close()
-    {
-        switch ($this->mode) {
-            case self::MODE_SSH2:
-                $this->ssh->_close_channel(SSH2::CHANNEL_EXEC, true);
-                break;
-            case self::MODE_SSH1:
-                $this->ssh->disconnect();
-        }
+        return $response;
     }
 }

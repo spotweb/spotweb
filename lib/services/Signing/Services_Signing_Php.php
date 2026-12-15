@@ -1,7 +1,7 @@
 <?php
 
-use phpseclib\Crypt\RSA;
-use phpseclib\Math\BigInteger;
+use phpseclib4\Crypt\RSA;
+use phpseclib4\Math\BigInteger;
 
 class Services_Signing_Php extends Services_Signing_Base
 {
@@ -27,9 +27,7 @@ class Services_Signing_Php extends Services_Signing_Base
         $pubKey['e'] = new BigInteger(base64_decode($rsaKey['exponent']), 256);
 
         // and verify the signature
-        $rsa = new RSA();
-        $rsa->loadKey($pubKey, RSA::PUBLIC_FORMAT_RAW);
-        $rsa->setSignatureMode(RSA::SIGNATURE_PKCS1);
+        $rsa = RSA::loadFormat('Raw', $pubKey)->withPadding(RSA::SIGNATURE_PKCS1)->withHash('sha1');
 
         // Supress notice if the signature was invalid
         $saveErrorReporting = error_reporting(E_ERROR);
@@ -46,13 +44,10 @@ class Services_Signing_Php extends Services_Signing_Base
      */
     public function createPrivateKey($sslCnfPath)
     {
-        $rsa = new RSA();
-        $rsa->setSignatureMode(RSA::SIGNATURE_PKCS1);
+        $keyPair = RSA::createKey();
 
-        $keyPair = $rsa->createKey();
-
-        return ['public' => $keyPair['publickey'],
-            'private'    => $keyPair['privatekey'], ];
+        return ['public' => $keyPair->getPublicKey()->toString('PKCS8'),
+            'private'    => $keyPair->toString('PKCS8'), ];
     }
 
     // createPrivateKey
