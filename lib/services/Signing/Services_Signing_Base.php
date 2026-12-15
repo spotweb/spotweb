@@ -1,9 +1,13 @@
 <?php
 
-use phpseclib\Crypt\RSA;
+use phpseclib4\Crypt\RSA;
+use phpseclib4\Crypt\RSA\PublicKey;
 
 abstract class Services_Signing_Base
 {
+    const MODE_INTERNAL = 1;
+    const MODE_OPENSSL = 2;
+
     /*
      * We never want to create this directly
      */
@@ -19,25 +23,18 @@ abstract class Services_Signing_Base
     public static function factory()
     {
         /*
-         * Trigger the autoloader to load Crypt_RSA as
-         * we need it for
-         */
-        if (class_exists('RSA')) {
-        } // if
-
-        /*
          * Automatically select OpenSSL if
          * possible
          */
         if (!defined('CRYPT_RSA_MODE')) {
             if (extension_loaded('openssl')) {
-                define('CRYPT_RSA_MODE', RSA::MODE_OPENSSL);
+                define('CRYPT_RSA_MODE', self::MODE_OPENSSL);
             } else {
-                define('CRYPT_RSA_MODE', RSA::MODE_INTERNAL);
+                define('CRYPT_RSA_MODE', self::MODE_INTERNAL);
             } // else
         } // if not defined
 
-        if (CRYPT_RSA_MODE == RSA::MODE_OPENSSL) {
+        if (CRYPT_RSA_MODE == self::MODE_OPENSSL) {
             return new Services_Signing_Openssl();
         } else {
             return new Services_Signing_Php();
@@ -69,10 +66,9 @@ abstract class Services_Signing_Base
         /**
          * Test code:.
          *
-         * $rsa->setSignatureMode(RSA::SIGNATURE_PKCS1);
-         * extract($rsa->createKey());
+         * $rsa = RSA::createKey()->withPadding(RSA::SIGNATURE_PKCS1);
          * $spotSigning = new SpotSigning();
-         * $x = $spotSigning->signMessage($privatekey, 'testmessage');
+         * $x = $spotSigning->signMessage($rsa->toString('PKCS1'), 'testmessage');
          * var_dump($x);
          * var_dump($spotSigning->checkRsaSignature('testmessage', $x['signature'], $x['publickey'], false));
          */
@@ -80,16 +76,14 @@ abstract class Services_Signing_Base
             throw new InvalidPrivateKeyException();
         } // if
 
-        $rsa = new RSA();
-        $rsa->setSignatureMode(RSA::SIGNATURE_PKCS1);
-        $rsa->loadKey($privatekey);
+        $rsa = RSA::load($privatekey)->withPadding(RSA::SIGNATURE_PKCS1)->withHash('sha1');
 
         // extract de public key
         $signature = $rsa->sign($message);
-        $publickey = $rsa->getPublicKey(RSA::PUBLIC_FORMAT_RAW);
+        $publickey = $this->publicKeyToSpotnetFormat($rsa->getPublicKey());
 
         return ['signature' => base64_encode($signature),
-            'publickey'     => ['modulo' => base64_encode($publickey['n']->toBytes()), 'exponent' => base64_encode($publickey['e']->toBytes())],
+            'publickey'     => $publickey,
             'message'       => $message, ];
     }
 
@@ -100,25 +94,28 @@ abstract class Services_Signing_Base
      */
     public function getPublicKey($privateKey)
     {
-        $rsa = new RSA();
-        $rsa->setSignatureMode(RSA::SIGNATURE_PKCS1);
-        $rsa->loadKey($privateKey);
-
-        /*
-         * When we load a public key where a private key should
-         * be loaded, this makes sure we can use it after all
-         */
-        if ($rsa->publicExponent == false) {
-            $rsa->publicExponent = $rsa->exponent;
-        } // if
+        $rsa = RSA::load($privateKey);
 
         // extract the public key
-        $publicKey = $rsa->getPublicKey(RSA::PUBLIC_FORMAT_RAW);
+        $publicKey = $this->publicKeyToSpotnetFormat($rsa instanceof PublicKey ? $rsa : $rsa->getPublicKey());
 
-        return ['modulo' => base64_encode($publicKey['n']->toBytes()), 'exponent' => base64_encode($publicKey['e']->toBytes())];
+        return $publicKey;
     }
 
     // getPublicKey
+
+    private function publicKeyToSpotnetFormat(PublicKey $publicKey)
+    {
+        $publicKeyXml = $publicKey->toString('XML');
+        if (
+            preg_match('/<Modulus>([^<]+)<\/Modulus>/', $publicKeyXml, $modulo) !== 1 ||
+            preg_match('/<Exponent>([^<]+)<\/Exponent>/', $publicKeyXml, $exponent) !== 1
+        ) {
+            throw new UnexpectedValueException('Unable to extract RSA public key components.');
+        }
+
+        return ['modulo' => $modulo[1], 'exponent' => $exponent[1]];
+    }
 
     /*
      * Convets a usuable public key for us, to a public key

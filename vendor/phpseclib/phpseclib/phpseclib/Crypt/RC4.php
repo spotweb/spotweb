@@ -3,9 +3,9 @@
 /**
  * Pure-PHP implementation of RC4.
  *
- * Uses mcrypt, if available, and an internal implementation, otherwise.
+ * Uses OpenSSL, if available/possible, and an internal implementation, otherwise
  *
- * PHP version 5
+ * PHP version 8.1+
  *
  * Useful resources are as follows:
  *
@@ -20,7 +20,7 @@
  * <?php
  *    include 'vendor/autoload.php';
  *
- *    $rc4 = new \phpseclib\Crypt\RC4();
+ *    $rc4 = new \phpseclib4\Crypt\RC4();
  *
  *    $rc4->setKey('abcdefgh');
  *
@@ -34,166 +34,73 @@
  * ?>
  * </code>
  *
- * @category  Crypt
- * @package   RC4
  * @author    Jim Wigginton <terrafrost@php.net>
- * @copyright 2007 Jim Wigginton
+ * @copyright 2007-2026 Jim Wigginton
  * @license   http://www.opensource.org/licenses/mit-license.html  MIT License
- * @link      http://phpseclib.sourceforge.net
+ * @link      https://phpseclib.com/
  */
 
-namespace phpseclib\Crypt;
+declare(strict_types=1);
+
+namespace phpseclib4\Crypt;
+
+use phpseclib4\Crypt\Common\StreamCipher;
+use phpseclib4\Exception\LengthException;
 
 /**
  * Pure-PHP implementation of RC4.
  *
- * @package RC4
  * @author  Jim Wigginton <terrafrost@php.net>
- * @access  public
  */
-class RC4 extends Base
+class RC4 extends StreamCipher
 {
-    /**#@+
-     * @access private
-     * @see \phpseclib\Crypt\RC4::_crypt()
-    */
-    const ENCRYPT = 0;
-    const DECRYPT = 1;
-    /**#@-*/
+    /**
+     * @see \phpseclib4\Crypt\RC4::_crypt()
+     */
+    public const ENCRYPT = 0;
 
     /**
-     * Block Length of the cipher
-     *
-     * RC4 is a stream cipher
-     * so we the block_size to 0
-     *
-     * @see \phpseclib\Crypt\Base::block_size
-     * @var int
-     * @access private
+     * @see \phpseclib4\Crypt\RC4::_crypt()
      */
-    var $block_size = 0;
+    public const DECRYPT = 1;
 
     /**
      * Key Length (in bytes)
      *
-     * @see \phpseclib\Crypt\RC4::setKeyLength()
-     * @var int
-     * @access private
+     * @see \phpseclib4\Crypt\RC4::setKeyLength(
      */
-    var $key_length = 128; // = 1024 bits
-
-    /**
-     * The mcrypt specific name of the cipher
-     *
-     * @see \phpseclib\Crypt\Base::cipher_name_mcrypt
-     * @var string
-     * @access private
-     */
-    var $cipher_name_mcrypt = 'arcfour';
-
-    /**
-     * Holds whether performance-optimized $inline_crypt() can/should be used.
-     *
-     * @see \phpseclib\Crypt\Base::inline_crypt
-     * @var mixed
-     * @access private
-     */
-    var $use_inline_crypt = false; // currently not available
-
-    /**
-     * The Key
-     *
-     * @see self::setKey()
-     * @var string
-     * @access private
-     */
-    var $key;
+    protected int $key_length = 128; // = 1024 bits
 
     /**
      * The Key Stream for decryption and encryption
      *
      * @see self::setKey()
-     * @var array
-     * @access private
      */
-    var $stream;
-
-    /**
-     * Default Constructor.
-     *
-     * Determines whether or not the mcrypt extension should be used.
-     *
-     * @see \phpseclib\Crypt\Base::__construct()
-     * @return \phpseclib\Crypt\RC4
-     * @access public
-     */
-    function __construct()
-    {
-        parent::__construct(Base::MODE_STREAM);
-    }
+    private array $stream;
 
     /**
      * Test for engine validity
      *
-     * This is mainly just a wrapper to set things up for \phpseclib\Crypt\Base::isValidEngine()
+     * This is mainly just a wrapper to set things up for \phpseclib4\Crypt\Common\SymmetricKey::isValidEngine()
      *
-     * @see \phpseclib\Crypt\Base::__construct()
-     * @param int $engine
-     * @access public
-     * @return bool
+     * @see Common\SymmetricKey::__construct()
      */
-    function isValidEngine($engine)
+    protected function isValidEngineHelper(int $engine): bool
     {
         if ($engine == self::ENGINE_OPENSSL) {
+            if ($this->continuousBuffer) {
+                return false;
+            }
             // quoting https://www.openssl.org/news/openssl-3.0-notes.html, OpenSSL 3.0.1
             // "Moved all variations of the EVP ciphers CAST5, BF, IDEA, SEED, RC2, RC4, RC5, and DES to the legacy provider"
             // in theory openssl_get_cipher_methods() should catch this but, on GitHub Actions, at least, it does not
-            if (defined('OPENSSL_VERSION_TEXT') && version_compare(preg_replace('#OpenSSL (\d+\.\d+\.\d+) .*#', '$1', OPENSSL_VERSION_TEXT), '3.0.1', '>=')) {
+            if (defined('OPENSSL_VERSION_NUMBER') && OPENSSL_VERSION_NUMBER >= 0x30000010) {
                 return false;
             }
-            if (version_compare(PHP_VERSION, '5.3.7') >= 0) {
-                $this->cipher_name_openssl = 'rc4-40';
-            } else {
-                switch (strlen($this->key)) {
-                    case 5:
-                        $this->cipher_name_openssl = 'rc4-40';
-                        break;
-                    case 8:
-                        $this->cipher_name_openssl = 'rc4-64';
-                        break;
-                    case 16:
-                        $this->cipher_name_openssl = 'rc4';
-                        break;
-                    default:
-                        return false;
-                }
-            }
+            $this->cipher_name_openssl = 'rc4-40';
         }
 
-        return parent::isValidEngine($engine);
-    }
-
-    /**
-     * Dummy function.
-     *
-     * Some protocols, such as WEP, prepend an "initialization vector" to the key, effectively creating a new key [1].
-     * If you need to use an initialization vector in this manner, feel free to prepend it to the key, yourself, before
-     * calling setKey().
-     *
-     * [1] WEP's initialization vectors (IV's) are used in a somewhat insecure way.  Since, in that protocol,
-     * the IV's are relatively easy to predict, an attack described by
-     * {@link http://www.drizzle.com/~aboba/IEEE/rc4_ksaproc.pdf Scott Fluhrer, Itsik Mantin, and Adi Shamir}
-     * can be used to quickly guess at the rest of the key.  The following links elaborate:
-     *
-     * {@link http://www.rsa.com/rsalabs/node.asp?id=2009 http://www.rsa.com/rsalabs/node.asp?id=2009}
-     * {@link http://en.wikipedia.org/wiki/Related_key_attack http://en.wikipedia.org/wiki/Related_key_attack}
-     *
-     * @param string $iv
-     * @see self::setKey()
-     * @access public
-     */
-    function setIV($iv)
-    {
+        return parent::isValidEngineHelper($engine);
     }
 
     /**
@@ -201,37 +108,47 @@ class RC4 extends Base
      *
      * Keys can be between 1 and 256 bytes long.
      *
-     * @access public
-     * @param int $length
+     * @throws LengthException if the key length is invalid
      */
-    function setKeyLength($length)
+    public function setKeyLength(int $length): void
     {
-        if ($length < 8) {
-            $this->key_length = 1;
-        } elseif ($length > 2048) {
-            $this->key_length = 256;
-        } else {
-            $this->key_length = $length >> 3;
+        if ($length < 8 || $length > 2048) {
+            throw new LengthException('Key size of ' . $length . ' bits is not supported by this algorithm. Only keys between 1 and 256 bytes are supported');
         }
+
+        $this->key_length = $length >> 3;
 
         parent::setKeyLength($length);
     }
 
     /**
+     * Sets the key length
+     *
+     * Keys can be between 1 and 256 bytes long.
+     */
+    public function setKey(#[\SensitiveParameter] string $key): void
+    {
+        $length = strlen($key);
+        if ($length < 1 || $length > 256) {
+            throw new LengthException('Key size of ' . $length . ' bytes is not supported by RC4. Keys must be between 1 and 256 bytes long');
+        }
+
+        parent::setKey($key);
+    }
+
+    /**
      * Encrypts a message.
      *
-     * @see \phpseclib\Crypt\Base::decrypt()
-     * @see self::_crypt()
-     * @access public
-     * @param string $plaintext
      * @return string $ciphertext
+     * @see Common\SymmetricKey::decrypt()
+     * @see self::crypt()
      */
-    function encrypt($plaintext)
+    public function encrypt(#[\SensitiveParameter] string $plaintext): string
     {
         if ($this->engine != self::ENGINE_INTERNAL) {
             return parent::encrypt($plaintext);
         }
-        return $this->_crypt($plaintext, self::ENCRYPT);
+        return $this->crypt($plaintext, self::ENCRYPT);
     }
 
     /**
@@ -240,49 +157,42 @@ class RC4 extends Base
      * $this->decrypt($this->encrypt($plaintext)) == $this->encrypt($this->encrypt($plaintext)).
      * At least if the continuous buffer is disabled.
      *
-     * @see \phpseclib\Crypt\Base::encrypt()
-     * @see self::_crypt()
-     * @access public
-     * @param string $ciphertext
      * @return string $plaintext
+     * @see Common\SymmetricKey::encrypt()
+     * @see self::crypt()
      */
-    function decrypt($ciphertext)
+    public function decrypt(string $ciphertext): string
     {
         if ($this->engine != self::ENGINE_INTERNAL) {
             return parent::decrypt($ciphertext);
         }
-        return $this->_crypt($ciphertext, self::DECRYPT);
+        return $this->crypt($ciphertext, self::DECRYPT);
     }
 
     /**
      * Encrypts a block
-     *
-     * @access private
-     * @param string $in
      */
-    function _encryptBlock($in)
+    protected function encryptBlock(string $in): string
     {
         // RC4 does not utilize this method
+        return '';
     }
 
     /**
      * Decrypts a block
-     *
-     * @access private
-     * @param string $in
      */
-    function _decryptBlock($in)
+    protected function decryptBlock(string $in): string
     {
         // RC4 does not utilize this method
+        return '';
     }
 
     /**
      * Setup the key (expansion)
      *
-     * @see \phpseclib\Crypt\Base::_setupKey()
-     * @access private
+     * @see Common\SymmetricKey::_setupKey()
      */
-    function _setupKey()
+    protected function setupKey(): void
     {
         $key = $this->key;
         $keyLength = strlen($key);
@@ -295,29 +205,25 @@ class RC4 extends Base
             $keyStream[$j] = $temp;
         }
 
-        $this->stream = array();
-        $this->stream[self::DECRYPT] = $this->stream[self::ENCRYPT] = array(
+        $this->stream = [];
+        $this->stream[self::DECRYPT] = $this->stream[self::ENCRYPT] = [
             0, // index $i
             0, // index $j
-            $keyStream
-        );
+            $keyStream,
+        ];
     }
 
     /**
      * Encrypts or decrypts a message.
      *
-     * @see self::encrypt()
-     * @see self::decrypt()
-     * @access private
-     * @param string $text
-     * @param int $mode
      * @return string $text
+     * @see self::decrypt()
+     * @see self::encrypt()
      */
-    function _crypt($text, $mode)
+    private function crypt(string $text, int $mode): string
     {
         if ($this->changed) {
-            $this->_setup();
-            $this->changed = false;
+            $this->setup();
         }
 
         $stream = &$this->stream[$mode];

@@ -1,7 +1,5 @@
 <?php
 
-use phpseclib\Crypt\RSA;
-
 class Services_Signing_Openssl extends Services_Signing_Base
 {
     /*
@@ -59,9 +57,6 @@ class Services_Signing_Openssl extends Services_Signing_Base
      */
     public function createPrivateKey($sslCnfPath)
     {
-        $rsa = new RSA();
-        $rsa->setSignatureMode(RSA::SIGNATURE_PKCS1);
-
         $opensslPrivKey = openssl_pkey_new(['private_key_bits' => 1024, 'config' => realpath($sslCnfPath)]);
         openssl_pkey_export($opensslPrivKey, $privateKey, null, ['config' => realpath($sslCnfPath)]);
         $publicKey = openssl_pkey_get_details($opensslPrivKey);
@@ -147,8 +142,8 @@ class Services_Signing_Openssl extends Services_Signing_Base
         $publicExponent = $this->_encodeUnsignedInteger($pubKey['e']);
         $modulus = $this->_encodeUnsignedInteger($pubKey['n']);
         $components = [
-            'modulus'        => pack('Ca*a*', RSA::ASN1_INTEGER, $this->_encodeLength(strlen($modulus)), $modulus),
-            'publicExponent' => pack('Ca*a*', RSA::ASN1_INTEGER, $this->_encodeLength(strlen($publicExponent)), $publicExponent),
+            'modulus'        => pack('Ca*a*', 0x02, $this->_encodeLength(strlen($modulus)), $modulus),
+            'publicExponent' => pack('Ca*a*', 0x02, $this->_encodeLength(strlen($publicExponent)), $publicExponent),
         ];
 
         /*
@@ -156,7 +151,7 @@ class Services_Signing_Openssl extends Services_Signing_Base
          */
         $encodedKeys = pack(
             'Ca*a*a*',
-            RSA::ASN1_SEQUENCE, 		 // Sequence
+            0x30, 		 // Sequence
             $this->_encodeLength(strlen($components['modulus']) + strlen($components['publicExponent'])),
             $components['modulus'],
             $components['publicExponent']
@@ -205,7 +200,7 @@ class Services_Signing_Openssl extends Services_Signing_Base
         // en ook dit alles pakken we in een sequence in
         $endResult = pack(
             'Ca*a*',
-            RSA::ASN1_SEQUENCE, 		 // Sequence
+            0x30, 		 // Sequence
             $this->_encodeLength(15 + strlen($encodedKeys)), // 15 == strlen($encryptionType)
             $encryptionType.$encodedKeys
         );
