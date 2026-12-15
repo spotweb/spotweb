@@ -16,16 +16,16 @@ class SpotTemplateHelperTitleEscapingTest extends TestCase
         $session->setValue($helper, ['user' => ['prefs' => ['nzbhandling' => ['action' => 'disable']]]]);
 
         $spot = $helper->formatSpotHeader([
-            'title'        => $title,
-            'poster'       => 'poster',
-            'category'     => 0,
-            'subcata'      => '',
-            'subcatd'      => '',
-            'commentcount' => 0,
-            'rating'       => 0,
+            'title'         => $title,
+            'poster'        => 'poster',
+            'category'      => 0,
+            'subcata'       => '',
+            'subcatd'       => '',
+            'commentcount'  => 0,
+            'rating'        => 0,
             'downloadstamp' => null,
-            'seenstamp'    => null,
-            'watchstamp'   => null,
+            'seenstamp'     => null,
+            'watchstamp'    => null,
         ]);
 
         $this->assertNotRegExp('/[<>"\']/', $spot['title']);
