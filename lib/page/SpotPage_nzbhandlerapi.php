@@ -27,6 +27,11 @@ class SpotPage_nzbhandlerapi extends SpotPage_Abs
             return;
         } // if
 
+        $this->_spotSec->fatalPermCheck(
+            SpotSecurity::spotsec_download_integration,
+            $this->_currentSession['user']['prefs']['nzbhandling']['action']
+        );
+
         $nzbHandlerFactory = new Services_NzbHandler_Factory();
         $this->_nzbHandler = $nzbHandlerFactory->build(
             $this->_settings,
