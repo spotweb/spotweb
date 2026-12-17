@@ -12,7 +12,7 @@ Spotweb requires an operational web server running PHP. It uses MySQL, PostgreSQ
 [![StyleCI](https://github.styleci.io/repos/21400663/shield?branch=develop)](https://github.styleci.io/repos/21400663)
 
 [![Maintainability](https://api.codeclimate.com/v1/badges/c31daabe77475f15e11d/maintainability)](https://codeclimate.com/github/spotweb/spotweb/maintainability)
-[![Test Coverage](https://api.codeclimate.com/v1/badges/c31daabe77475f15e11d/test_coverage)](https://codeclimate.com/github/spotweb/spotweb/test_coverage)
+[![Test Coverage](https://qlty.sh/gh/spotweb/projects/spotweb/coverage.svg)](https://qlty.sh/gh/spotweb/projects/spotweb)
 
 [![PHP versions checked by Scrutinizer](https://img.shields.io/badge/PHP%20analysis-8.1%20%7C%208.2%20%7C%208.3%20%7C%208.4%20%7C%208.5-blue.svg)](https://scrutinizer-ci.com/g/spotweb/spotweb/build-status/develop)
 </td></tr></table>
