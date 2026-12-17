@@ -164,13 +164,17 @@
     menu.className = 'appearanceMenu';
     menu.hidden = true;
 
-    var html = '<p class="label">' + t('Style') + '</p><div class="styleList">';
-    STYLES.forEach(function (s) {
-      html += '<button type="button" data-style="' + s.id + '"><span class="swatch">' +
-        s.colors.map(function (c) { return '<i style="background:' + c + '"></i>'; }).join('') +
-        '</span><span>' + s.name + '<small>' + s.hint + '</small></span></button>';
-    });
-    html += '</div><p class="label">' + t('Mode') + '</p><div class="segmented modeSwitch" role="group" aria-label="' + t('Mode') + '">' +
+    var html = '';
+    if (!lockedStyle()) {
+      html += '<p class="label">' + t('Style') + '</p><div class="styleList">';
+      STYLES.forEach(function (s) {
+        html += '<button type="button" data-style="' + s.id + '"><span class="swatch">' +
+          s.colors.map(function (c) { return '<i style="background:' + c + '"></i>'; }).join('') +
+          '</span><span>' + s.name + '<small>' + s.hint + '</small></span></button>';
+      });
+      html += '</div>';
+    }
+    html += '<p class="label">' + t('Mode') + '</p><div class="segmented modeSwitch" role="group" aria-label="' + t('Mode') + '">' +
       '<a href="#" data-mode="light">' + t('Light') + '</a><a href="#" data-mode="dark">' + t('Dark') + '</a><a href="#" data-mode="auto">' + t('Auto') + '</a></div>';
     menu.innerHTML = html;
 
@@ -207,11 +211,18 @@
     return wrap;
   }
 
+  // A theme built on Nova can fix the style (data-style-locked on <html>)
+  function lockedStyle() {
+    var root = document.documentElement;
+    return root.hasAttribute('data-style-locked') ? root.getAttribute('data-style') : '';
+  }
   function currentStyle() {
+    if (lockedStyle()) { return lockedStyle(); }
     var s = read(STYLE_KEY, 'soft');
     return STYLES.some(function (x) { return x.id === s; }) ? s : 'soft';
   }
   function setStyle(style) {
+    if (lockedStyle()) { return; }
     write(STYLE_KEY, style);
     document.documentElement.setAttribute('data-style', style);
   }

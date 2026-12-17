@@ -16,6 +16,33 @@ class SpotTemplateHelper_Nova extends SpotTemplateHelper
 
     // getTemplatePreferences
 
+    /*
+     * A theme built on Nova can fix the look to one style of its own: the page
+     * then always gets that data-style and the style picker is left out.
+     * Empty means the user picks one of the Nova styles.
+     */
+    public function getLockedStyle()
+    {
+        return '';
+    }
+
+    // getLockedStyle
+
+    /*
+     * Attributes for the <html> tag of a page
+     */
+    public function getHtmlStyleAttributes()
+    {
+        $style = $this->getLockedStyle();
+        if ($style === '') {
+            return '';
+        } // if
+
+        return ' data-style="'.htmlspecialchars($style, ENT_QUOTES, 'UTF-8').'" data-style-locked="1"';
+    }
+
+    // getHtmlStyleAttributes
+
     // Not bundled: older statics pages break the inline (data:) images in it
     public function getThemeHeaderCssFiles()
     {
