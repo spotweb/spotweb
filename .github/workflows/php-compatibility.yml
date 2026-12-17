@@ -40,6 +40,41 @@ jobs:
       - name: Run PHPUnit
         run: vendor/bin/phpunit --no-coverage
 
+  coverage:
+    if: github.event_name == 'push' || github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+
+      - name: Set up PHP
+        uses: shivammathur/setup-php@c91f2a269170e088f7ac26baf75b2ed61772ce8a # v2
+        with:
+          php-version: '8.2'
+          extensions: mbstring, openssl, pcntl, pdo_sqlite
+          tools: composer
+          coverage: xdebug
+
+      - name: Install dependencies
+        run: composer install --no-interaction --prefer-dist
+
+      - name: Run PHPUnit with coverage
+        run: vendor/bin/phpunit
+
+      - name: Upload coverage to Qlty
+        uses: qltysh/qlty-action/coverage@56bee2d751c94b7bd8de22f64c9b5f398048e13f # v2
+        with:
+          oidc: true
+          files: build/logs/clover.xml
+          format: clover
+          skip-errors: false
+
   compatibility:
     runs-on: ubuntu-latest
 

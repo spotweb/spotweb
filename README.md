@@ -85,6 +85,10 @@ Installation can vary by platform. Consult the tutorials available on the [Spotw
 6. Open `install.php` in your browser and resolve any checks that are not marked `OK`.
 7. Follow the wizard and perform the instructions as given by the wizard.
 
+## Tests and coverage
+
+Run `composer install` and `vendor/bin/phpunit --no-coverage` to run the tests. With Xdebug enabled, `vendor/bin/phpunit` also generates a Clover report at `build/logs/clover.xml`. GitHub Actions uploads coverage to Qlty for pushes and pull requests from this repository; fork pull requests run the tests without uploading coverage.
+
 ## Troubleshooting
 When a blank page appears instead of your Spotweb installation, this usually indicates a syntax error in `ownsettings.php` or `dbsettings.inc.php`, or a configuration error in the web server.
 

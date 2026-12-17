@@ -1,24 +1,23 @@
 <?xml version="1.0" encoding="utf-8"?>
 <phpunit
     xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
-    xsi:noNamespaceSchemaLocation="http://schema.phpunit.de/4.5/phpunit.xsd"
+    xsi:noNamespaceSchemaLocation="https://schema.phpunit.de/9.3/phpunit.xsd"
     bootstrap="./vendor/autoload.php"
     verbose="true">
-    <filter>
-        <whitelist processUncoveredFilesFromWhitelist="false">
-            <!-- this is the path of the files included in your clover report -->
+    <coverage processUncoveredFiles="false">
+        <include>
             <directory suffix=".php">./</directory>
             <directory suffix=".php">./lib/</directory>
-            <exclude>
-                <directory suffix=".php">./tests/</directory>
-                <directory suffix=".php">./vendor</directory>
-            </exclude>
-        </whitelist>
-    </filter>
-    <logging>
-        <log type="coverage-clover" target="build/logs/clover.xml"/>
-        <log type="coverage-text" target="php://stdout" showUncoveredFiles="false"/>
-    </logging>
+        </include>
+        <exclude>
+            <directory suffix=".php">./tests/</directory>
+            <directory suffix=".php">./vendor</directory>
+        </exclude>
+        <report>
+            <clover outputFile="build/logs/clover.xml"/>
+            <text outputFile="php://stdout" showUncoveredFiles="false"/>
+        </report>
+    </coverage>
     <testsuites>
         <testsuite name="Spotweb">
             <directory>./tests/</directory>

@@ -28,7 +28,7 @@ class SpotTemplateHelperTitleEscapingTest extends TestCase
             'watchstamp'    => null,
         ]);
 
-        $this->assertNotRegExp('/[<>"\']/', $spot['title']);
+        $this->assertDoesNotMatchRegularExpression('/[<>"\']/', $spot['title']);
     }
 
     public function titles()

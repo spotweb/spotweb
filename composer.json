@@ -21,7 +21,7 @@
     "php81_bc/strftime": "^0.5.0"
   },
   "require-dev": {
-    "phpunit/phpunit": "^8.0.0"
+    "phpunit/phpunit": "^9.6"
   },
   "autoload": {
     "classmap": [
