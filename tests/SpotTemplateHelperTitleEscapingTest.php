@@ -9,7 +9,7 @@ class SpotTemplateHelperTitleEscapingTest extends TestCase
     {
         $helper = $this->getMockBuilder(SpotTemplateHelper::class)
             ->disableOriginalConstructor()
-            ->setMethods(['makeSabnzbdUrl', 'makeSearchUrl', 'makeSpotUrl', 'makeCatUrl', 'makeSubCatUrl', 'makePosterUrl'])
+            ->onlyMethods(['makeSabnzbdUrl', 'makeSearchUrl', 'makeSpotUrl', 'makeCatUrl', 'makeSubCatUrl', 'makePosterUrl'])
             ->getMock();
         $session = new ReflectionProperty(SpotTemplateHelper::class, '_currentSession');
         $session->setAccessible(true);
@@ -28,7 +28,7 @@ class SpotTemplateHelperTitleEscapingTest extends TestCase
             'watchstamp'    => null,
         ]);
 
-        $this->assertDoesNotMatchRegularExpression('/[<>"\']/', $spot['title']);
+        $this->assertSame(0, preg_match('/[<>"\']/', $spot['title']));
     }
 
     public function titles()
