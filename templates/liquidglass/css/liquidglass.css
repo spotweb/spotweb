@@ -247,6 +247,9 @@ html[data-style="glass"] #searchingNotice {
 html[data-style="glass"] .statTile { background-image: var(--glass-sheen), var(--grad-soft); }
 
 /* Toolbar: a floating bar of glass */
+/* Older Nova builds also hide overflow on body while the search panel is open;
+   that makes body a scroll container and the sticky toolbar scrolls away */
+html[data-style="glass"].panel-open body { overflow: visible; }
 html[data-style="glass"] #toolbar {
     background-image: var(--glass-sheen);
     background-color: var(--topbar);
