@@ -847,6 +847,7 @@ return array(
     'SpotStruct_sqlite' => $baseDir . '/lib/dbstruct/SpotStruct_sqlite.php',
     'SpotTemplateHelper' => $baseDir . '/lib/SpotTemplateHelper.php',
     'SpotTemplateHelper_Examplechild' => $baseDir . '/templates/examplechild/SpotTemplateHelper_Examplechild.php',
+    'SpotTemplateHelper_Liquidglass' => $baseDir . '/templates/liquidglass/SpotTemplateHelper_Liquidglass.php',
     'SpotTemplateHelper_Mobile' => $baseDir . '/templates/mobile/SpotTemplateHelper_Mobile.php',
     'SpotTemplateHelper_Modern' => $baseDir . '/templates/modern/SpotTemplateHelper_Modern.php',
     'SpotTemplateHelper_Nova' => $baseDir . '/templates/nova/SpotTemplateHelper_Nova.php',
