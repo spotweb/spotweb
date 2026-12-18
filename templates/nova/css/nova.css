@@ -2311,6 +2311,8 @@ ul.sabQueue li.empty { padding: 16px; border: 1px dashed var(--border); border-r
 .sabItem.paused .sabBar .fill { background: #D97706; }
 .sabItemTop .acts button:hover { background: var(--surface-2); color: var(--text); }
 .sabItemTop .acts button.delete:hover { color: #DC2626; }
+.sabItemMeta { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.sabItemMeta select.sabItemCat { width: auto; max-width: 140px; height: 24px; padding: 0 6px; font-size: 12px; }
 .sabItemMeta { margin-top: 6px; color: var(--muted); font-size: 12px; font-variant-numeric: tabular-nums; }
 .sabNav { display: flex; align-items: center; justify-content: center; gap: 12px; margin-top: 10px; color: var(--muted); font-size: 12px; }
 .sabNav:empty { display: none; }

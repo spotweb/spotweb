@@ -494,6 +494,7 @@ html[data-style="glass"] .sabStatusBar .sabQueuePop {
     box-shadow: inset 0 1px 0 var(--glass-edge), inset 0 0 0 1px var(--glass-rim), var(--shadow-pop);
 }
 html[data-style="glass"] .sabItem { border-radius: 16px; }
+html[data-style="glass"] .sabItemMeta select.sabItemCat { border-radius: 999px; }
 html[data-style="glass"] .sabItemTop .acts button { border-radius: 999px; background: transparent; box-shadow: none; -webkit-backdrop-filter: none; backdrop-filter: none; }
 html[data-style="glass"] .sabItemTop .acts button:hover { background: var(--accent-weak); color: var(--text); }
 html[data-style="glass"] .sabItemTop .acts button.delete:hover { background: color-mix(in srgb, var(--danger) 14%, transparent); color: var(--danger); }
