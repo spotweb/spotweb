@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "11f2e97151089f7e21ef29e901351a44",
+    "content-hash": "235578b8d1f7dbfab32ed0d1d7d31bdf",
     "packages": [
         {
             "name": "abraham/twitteroauth",
@@ -1010,54 +1010,6 @@
             },
             "time": "2025-10-22T17:58:15+00:00",
             "published-time": "2025-10-22T17:59:17+00:00"
-        },
-        {
-            "name": "xenji/prowlphp",
-            "version": "1.0.4",
-            "source": {
-                "type": "git",
-                "url": "https://github.com/xenji/ProwlPHP.git",
-                "reference": "f3220b62c68ec017d0fa2e87bf2f601ecf550f83"
-            },
-            "dist": {
-                "type": "zip",
-                "url": "https://api.github.com/repos/xenji/ProwlPHP/zipball/f3220b62c68ec017d0fa2e87bf2f601ecf550f83",
-                "reference": "f3220b62c68ec017d0fa2e87bf2f601ecf550f83",
-                "shasum": ""
-            },
-            "require": {
-                "php": ">=5.3.0"
-            },
-            "type": "library",
-            "autoload": {
-                "psr-0": {
-                    "Prowl": "src"
-                }
-            },
-            "notification-url": "https://packagist.org/downloads/",
-            "license": [
-                "Apache 2.0"
-            ],
-            "authors": [
-                {
-                    "name": "Mario Mueller",
-                    "email": "mario@xenji.com",
-                    "homepage": "http://xenji.com"
-                }
-            ],
-            "description": "PHP library to access the webserives of Prowl (http://www.prowlapp.com/)",
-            "homepage": "https://github.com/xenji/ProwlPHP",
-            "keywords": [
-                "api",
-                "webservices"
-            ],
-            "support": {
-                "issues": "https://github.com/xenji/ProwlPHP/issues",
-                "source": "https://github.com/xenji/ProwlPHP/tree/master"
-            },
-            "abandoned": true,
-            "time": "2016-10-02T12:30:45+00:00",
-            "published-time": "2016-10-03T06:55:41+00:00"
         }
     ],
     "packages-dev": [
