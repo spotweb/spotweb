@@ -1,0 +1,785 @@
+/*
+ * Liquid Glass: frosted, translucent panels floating over a soft colour field.
+ *
+ * Loaded after nova.css. Nova draws every component from its tokens, so this
+ * file first sets the tokens for html[data-style="glass"] (light and dark) and
+ * then adds the glass material: blur behind the panels, a light sheen from the
+ * top-left, a bright top edge and a soft drop shadow. The look is based on the
+ * Dashticz Liquid Glass themes.
+ */
+
+/* ------------------------------------------------------------------ tokens */
+
+html[data-style="glass"] {
+    /* Colour field behind the glass */
+    --bg: #D9E2F1;
+    --page-bg:
+        radial-gradient(1100px 620px at 8% -8%, rgba(56, 189, 248, 0.60), transparent 62%),
+        radial-gradient(900px 600px at 100% 0%, rgba(139, 92, 246, 0.50), transparent 60%),
+        radial-gradient(900px 700px at 85% 100%, rgba(45, 212, 191, 0.50), transparent 62%),
+        radial-gradient(800px 640px at 0% 100%, rgba(244, 114, 182, 0.45), transparent 60%);
+    --blob-1: rgba(14, 165, 233, 0.45);
+    --blob-2: rgba(139, 92, 246, 0.42);
+    --blob-3: rgba(20, 184, 166, 0.38);
+
+    /* Glass material */
+    --surface: rgba(255, 255, 255, 0.58);
+    --surface-2: rgba(255, 255, 255, 0.44);
+    --surface-solid: rgba(250, 252, 255, 0.86);
+    --stripe: rgba(255, 255, 255, 0.10);
+    /* The spot list and the sidebar: darker, smoky glass that lets the colours through */
+    --glass-list: rgba(28, 42, 78, 0.16);
+    --glass-list-hover: rgba(255, 255, 255, 0.22);
+    --glass-pane: rgba(28, 42, 78, 0.22);
+    --glass-blur: blur(28px) saturate(190%);
+    --glass-blur-soft: blur(20px) saturate(180%);
+    --glass-sheen: linear-gradient(155deg, rgba(255, 255, 255, 0.50) 0%, rgba(255, 255, 255, 0.12) 30%, rgba(255, 255, 255, 0) 55%);
+    --glass-glow: radial-gradient(120% 80% at 0% 0%, rgba(255, 255, 255, 0.22), transparent 60%);
+    --glass-edge: rgba(255, 255, 255, 0.90);
+    --glass-edge-low: rgba(255, 255, 255, 0.25);
+    --glass-rim: rgba(255, 255, 255, 0.38);
+    --glass-inner: inset 0 0 24px rgba(255, 255, 255, 0.10);
+    --glass-hairline: rgba(15, 23, 42, 0.08);
+
+    --border: rgba(15, 23, 42, 0.10);
+    --divider: rgba(15, 23, 42, 0.07);
+    --input-border: rgba(15, 23, 42, 0.18);
+    --control-border: rgba(255, 255, 255, 0.70);
+    --panel-border: rgba(255, 255, 255, 0.65);
+    --panel-bw: 1px;
+
+    --text: #0B1324;
+    --text-2: #33405A;
+    --muted: #485470;
+    --accent: #2E4C78;
+    --accent-hover: #1E3658;
+    --accent-weak: rgba(46, 76, 120, 0.12);
+    --on-accent: #FFFFFF;
+    /* Primary buttons: graphite glass instead of a bright colour */
+    --grad: linear-gradient(180deg, #4A5466 0%, #2B323F 100%);
+    --grad-soft: linear-gradient(135deg, rgba(100, 116, 139, 0.18) 0%, rgba(71, 85, 105, 0.20) 100%);
+    --grad-bar: linear-gradient(180deg, #64748B, #334155);
+    --on-grad: #FFFFFF;
+    --selected-fg: #233B5E;
+    --danger: #D7263D;
+    --danger-border: rgba(215, 38, 61, 0.30);
+    --success: #0E9F5A;
+    --star: #F59E0B;
+    --selected: rgba(46, 76, 120, 0.10);
+    --row-hover: rgba(255, 255, 255, 0.55);
+    --selection: rgba(71, 85, 105, 0.24);
+
+    --shadow-card: 0 1px 1px rgba(15, 23, 42, 0.04), 0 10px 30px rgba(30, 58, 120, 0.10);
+    --shadow-pop: 0 24px 60px rgba(30, 58, 120, 0.22), 0 2px 8px rgba(15, 23, 42, 0.06);
+    --shadow-hover: 0 18px 44px rgba(30, 58, 120, 0.20);
+    --shadow-primary: 0 4px 14px rgba(15, 23, 42, 0.28);
+
+    --cat0-bg: rgba(59, 130, 246, 0.16); --cat0-fg: #1D4FB8;
+    --cat1-bg: rgba(249, 115, 22, 0.16); --cat1-fg: #A8420C;
+    --cat2-bg: rgba(16, 185, 129, 0.16); --cat2-fg: #086B47;
+    --cat3-bg: rgba(236, 72, 153, 0.16); --cat3-fg: #A3165E;
+    --chip-border: rgba(255, 255, 255, 0.55);
+    --table-bg: var(--glass-list);
+    --table-stripe: rgba(255, 255, 255, 0.16);
+    --table-hover: rgba(255, 255, 255, 0.34);
+
+    --topbar: rgba(255, 255, 255, 0.50);
+    --topbar-2: rgba(255, 255, 255, 0.40);
+    --topbar-border: rgba(255, 255, 255, 0.70);
+    --topbar-text: #0B1324;
+    --topbar-muted: #485470;
+    --topbar-control: rgba(255, 255, 255, 0.55);
+    --toolbar-blur: blur(26px) saturate(180%);
+    --brand-1: #22C1EE; --brand-2: #2F7CF6; --brand-3: #7C5CFA; --brand-fg: #FFFFFF;
+
+    --font: Inter, -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", system-ui, Roboto, Arial, sans-serif;
+    --font-display: Outfit, Inter, -apple-system, "SF Pro Display", "Segoe UI", system-ui, sans-serif;
+    --display-weight: 600;
+    --radius: 12px;
+    --radius-lg: 20px;
+    --radius-card: 24px;
+    --radius-item: 12px;
+    --radius-thumb: 16px;
+    --thumb-inset: 8px;
+    --thumb-ratio: 16 / 10;
+    --card-lift: translateY(-4px);
+    color-scheme: light;
+}
+
+html[data-style="glass"][data-theme="dark"] {
+    --bg: #060A16;
+    --page-bg:
+        radial-gradient(1100px 620px at 6% -10%, rgba(37, 99, 235, 0.45), transparent 62%),
+        radial-gradient(900px 600px at 100% 0%, rgba(124, 58, 237, 0.38), transparent 60%),
+        radial-gradient(900px 700px at 90% 100%, rgba(13, 148, 136, 0.30), transparent 62%),
+        radial-gradient(800px 640px at 0% 100%, rgba(30, 64, 175, 0.35), transparent 60%);
+    --blob-1: rgba(59, 130, 246, 0.32);
+    --blob-2: rgba(139, 92, 246, 0.28);
+    --blob-3: rgba(20, 184, 166, 0.22);
+
+    --surface: rgba(30, 44, 84, 0.42);
+    --surface-2: rgba(45, 65, 122, 0.36);
+    --surface-solid: rgba(16, 24, 48, 0.90);
+    --stripe: rgba(140, 170, 255, 0.04);
+    --glass-list: rgba(4, 9, 26, 0.42);
+    --glass-list-hover: rgba(40, 60, 115, 0.40);
+    --glass-pane: rgba(4, 9, 26, 0.50);
+    --glass-sheen: linear-gradient(155deg, rgba(200, 220, 255, 0.18) 0%, rgba(200, 220, 255, 0.05) 32%, rgba(200, 220, 255, 0) 55%);
+    --glass-glow: radial-gradient(120% 80% at 0% 0%, rgba(140, 180, 255, 0.10), transparent 60%);
+    --glass-edge: rgba(200, 220, 255, 0.38);
+    --glass-edge-low: rgba(160, 195, 255, 0.10);
+    --glass-rim: rgba(160, 195, 255, 0.16);
+    --glass-inner: inset 0 0 28px rgba(120, 160, 255, 0.06);
+    --glass-hairline: rgba(0, 8, 32, 0.40);
+
+    --border: rgba(160, 195, 255, 0.16);
+    --divider: rgba(160, 195, 255, 0.10);
+    --input-border: rgba(160, 195, 255, 0.30);
+    --control-border: rgba(160, 195, 255, 0.24);
+    --panel-border: rgba(160, 195, 255, 0.20);
+
+    --text: #EEF3FF;
+    --text-2: #BFCDEB;
+    --muted: #93A4C8;
+    --accent: #A3B6D4;
+    --accent-hover: #C8D5EA;
+    --accent-weak: rgba(163, 182, 212, 0.14);
+    --on-accent: #0B1020;
+    --grad: linear-gradient(180deg, #424B5C 0%, #262C38 100%);
+    --grad-soft: linear-gradient(135deg, rgba(148, 163, 184, 0.16) 0%, rgba(100, 116, 139, 0.18) 100%);
+    --grad-bar: linear-gradient(180deg, #94A3B8, #475569);
+    --selected-fg: #D3DDEE;
+    --danger: #FF6B7A;
+    --danger-border: rgba(255, 107, 122, 0.35);
+    --success: #4ADE9B;
+    --star: #FFC857;
+    --selected: rgba(163, 182, 212, 0.12);
+    --row-hover: rgba(80, 112, 192, 0.28);
+    --selection: rgba(148, 163, 184, 0.30);
+
+    --shadow-card: 0 1px 1px rgba(0, 0, 0, 0.30), 0 12px 32px rgba(0, 8, 32, 0.45);
+    --shadow-pop: 0 28px 64px rgba(0, 6, 24, 0.65), 0 2px 8px rgba(0, 0, 0, 0.35);
+    --shadow-hover: 0 20px 48px rgba(0, 10, 40, 0.60), 0 0 0 1px rgba(160, 195, 255, 0.18);
+    --shadow-primary: 0 4px 16px rgba(0, 0, 0, 0.45);
+
+    /* Category chips: muted tints, so a long list stays calm */
+    --cat0-bg: rgba(96, 140, 220, 0.14); --cat0-fg: #A9C3EC;
+    --cat1-bg: rgba(210, 140, 90, 0.14); --cat1-fg: #DDB79B;
+    --cat2-bg: rgba(80, 180, 140, 0.13); --cat2-fg: #A3D6C0;
+    --cat3-bg: rgba(210, 110, 160, 0.14); --cat3-fg: #E0B0C9;
+    --chip-border: rgba(160, 195, 255, 0.10);
+
+    /* Table: dark and neutral, every other row a little lighter */
+    --table-bg: rgba(6, 9, 20, 0.78);
+    --table-stripe: rgba(255, 255, 255, 0.035);
+    --table-hover: rgba(255, 255, 255, 0.075);
+
+    --topbar: rgba(14, 22, 48, 0.55);
+    --topbar-2: rgba(30, 44, 84, 0.45);
+    --topbar-border: rgba(160, 195, 255, 0.18);
+    --topbar-text: #EEF3FF;
+    --topbar-muted: #93A4C8;
+    --topbar-control: rgba(45, 65, 122, 0.45);
+    color-scheme: dark;
+}
+
+/* ------------------------------------------------------------ colour field */
+
+/* The field sits on <html>; drifting light blobs float between it and the page */
+html[data-style="glass"] { background: var(--page-bg), var(--bg); background-attachment: fixed; }
+html[data-style="glass"] body { background: transparent; }
+html[data-style="glass"] body::before {
+    content: "";
+    position: fixed;
+    inset: -20vmax;
+    z-index: -1;
+    pointer-events: none;
+    background:
+        radial-gradient(32vmax 32vmax at 25% 30%, var(--blob-1), transparent 70%),
+        radial-gradient(28vmax 28vmax at 75% 40%, var(--blob-2), transparent 70%),
+        radial-gradient(30vmax 30vmax at 50% 80%, var(--blob-3), transparent 70%);
+    filter: blur(40px);
+    animation: glass-drift 40s ease-in-out infinite alternate;
+}
+@keyframes glass-drift {
+    0% { transform: translate3d(0, 0, 0) rotate(0deg); }
+    50% { transform: translate3d(4vmax, -3vmax, 0) rotate(8deg); }
+    100% { transform: translate3d(-3vmax, 3vmax, 0) rotate(-6deg); }
+}
+
+/* ---------------------------------------------------------- glass material */
+
+/* Large panels: strong blur, sheen, bright top edge, rim and drop shadow */
+html[data-style="glass"] #toolbar .sidebarPanel,
+html[data-style="glass"] #toolbar .appearanceMenu,
+html[data-style="glass"] #toolbar .toolbarButton.dropdown ul ul,
+html[data-style="glass"] table.spots,
+html[data-style="glass"] .cardsEmptyState,
+html[data-style="glass"] .cardsNotice,
+html[data-style="glass"] div.details section.info,
+html[data-style="glass"] div.details section.description,
+html[data-style="glass"] div.details section.comments,
+html[data-style="glass"] .ui-tabs .ui-tabs-panel,
+html[data-style="glass"] .ui-dialog,
+html[data-style="glass"] .ui-datepicker.ui-widget,
+html[data-style="glass"] .statTile,
+html[data-style="glass"] .statCard,
+html[data-style="glass"] .sabItem,
+html[data-style="glass"] #searchingNotice,
+html[data-style="glass"] .authCard {
+    border: 1px solid var(--panel-border);
+    background-image: var(--glass-sheen);
+    background-color: var(--surface);
+    -webkit-backdrop-filter: var(--glass-blur);
+    backdrop-filter: var(--glass-blur);
+    box-shadow: inset 0 1px 0 var(--glass-edge), inset 0 0 0 1px var(--glass-rim), var(--shadow-card);
+}
+/* Pop-ups float higher and stay readable over busy content */
+html[data-style="glass"] #toolbar .sidebarPanel,
+html[data-style="glass"] #toolbar .appearanceMenu,
+html[data-style="glass"] #toolbar .toolbarButton.dropdown ul ul,
+html[data-style="glass"] .ui-dialog,
+html[data-style="glass"] .ui-datepicker.ui-widget,
+html[data-style="glass"] #searchingNotice {
+    background-color: var(--surface-solid);
+    box-shadow: inset 0 1px 0 var(--glass-edge), inset 0 0 0 1px var(--glass-rim), var(--shadow-pop);
+}
+html[data-style="glass"] .statTile { background-image: var(--glass-sheen), var(--grad-soft); }
+
+/* Toolbar: a floating bar of glass */
+/* Older Nova builds also hide overflow on body while the search panel is open;
+   that makes body a scroll container and the sticky toolbar scrolls away */
+html[data-style="glass"].panel-open body { overflow: visible; }
+html[data-style="glass"] #toolbar {
+    background-image: var(--glass-sheen);
+    background-color: var(--topbar);
+    border-bottom: 1px solid var(--topbar-border);
+    box-shadow: inset 0 1px 0 var(--glass-edge), 0 8px 32px rgba(15, 30, 80, 0.10);
+}
+html[data-style="glass"][data-theme="dark"] #toolbar { box-shadow: inset 0 1px 0 var(--glass-edge), 0 8px 32px rgba(0, 8, 32, 0.45); }
+
+/* Sidebar: a pane of glass beside the list */
+html[data-style="glass"] #filter {
+    margin: 12px 0 12px 12px;
+    height: calc(100vh - var(--header-h, var(--toolbar-h)) - 24px);
+    top: calc(var(--header-h, var(--toolbar-h)) + 12px);
+    border: 1px solid var(--panel-border);
+    border-radius: var(--radius-card);
+    background-image: var(--glass-sheen), var(--glass-glow);
+    background-color: var(--glass-pane);
+    -webkit-backdrop-filter: var(--glass-blur);
+    backdrop-filter: var(--glass-blur);
+    box-shadow: inset 0 1px 0 var(--glass-edge), inset 0 -1px 0 var(--glass-edge-low), inset 0 0 0 1px var(--glass-rim), var(--glass-inner), var(--shadow-card);
+}
+
+/* The list starts at the same distance from the toolbar as the sidebar (12px),
+   with the same 12px gap between them */
+html[data-style="glass"] div.spots { padding: 12px 16px 32px 12px; }
+@media (max-width: 900px) {
+    html[data-style="glass"] div.spots { padding: 12px; }
+}
+
+/* Cards: lighter blur, the sheen catches the light when lifted */
+html[data-style="glass"] .spotCard {
+    border: 1px solid var(--panel-border);
+    background-image: var(--glass-sheen), var(--glass-glow);
+    background-color: var(--glass-list);
+    -webkit-backdrop-filter: var(--glass-blur-soft);
+    backdrop-filter: var(--glass-blur-soft);
+    box-shadow: inset 0 1px 0 var(--glass-edge), inset 0 -1px 0 var(--glass-edge-low), inset 0 0 0 1px var(--glass-rim), var(--glass-inner), var(--shadow-card);
+    transition: box-shadow 0.25s ease, transform 0.25s cubic-bezier(0.2, 0.8, 0.2, 1), background-color 0.25s ease;
+}
+html[data-style="glass"] .spotCard:hover {
+    background-color: var(--glass-list-hover);
+    box-shadow: inset 0 1px 0 var(--glass-edge), inset 0 -1px 0 var(--glass-edge-low), inset 0 0 0 1px var(--glass-rim), var(--glass-inner), var(--shadow-hover);
+}
+html[data-style="glass"] .spotCard.active { box-shadow: inset 0 1px 0 var(--glass-edge), 0 0 0 2px var(--accent), var(--shadow-hover); }
+html[data-style="glass"] .spotCard .thumb { box-shadow: 0 0 0 1px var(--glass-hairline); }
+
+/* Spot panel: a large sheet of glass sliding over the blurred list */
+html[data-style="glass"] #overlay {
+    border-left: 1px solid var(--panel-border);
+    background-image: var(--glass-sheen);
+    background-color: var(--surface-solid);
+    -webkit-backdrop-filter: blur(30px) saturate(180%);
+    backdrop-filter: blur(30px) saturate(180%);
+    box-shadow: inset 1px 0 0 var(--glass-edge), var(--shadow-pop);
+}
+html[data-style="glass"] div.details .spotheader {
+    background: transparent;
+    -webkit-backdrop-filter: var(--glass-blur);
+    backdrop-filter: var(--glass-blur);
+}
+html[data-style="glass"].spot-panel-open #spotBackdrop {
+    background: rgba(220, 230, 250, 0.18);
+    -webkit-backdrop-filter: blur(8px) saturate(140%);
+    backdrop-filter: blur(8px) saturate(140%);
+}
+html[data-style="glass"][data-theme="dark"].spot-panel-open #spotBackdrop { background: rgba(2, 6, 20, 0.40); }
+
+/* Opened spot: a sheet of glass that slides up from the bottom, like on iOS.
+   The top of the list stays in view above it, blurred. Poster on the left
+   (stays in view), details on the right */
+html[data-style="glass"] {
+    --spot-win-w: min(1280px, calc(100vw - 32px));
+    --spot-sheet-top: calc(var(--header-h, var(--toolbar-h)) + 16px);
+}
+/* The sheet is only as tall as its content, at most up to just under the toolbar */
+html[data-style="glass"] #overlay {
+    top: auto;
+    max-height: calc(100vh - var(--spot-sheet-top));
+    max-height: calc(100dvh - var(--spot-sheet-top));
+    right: auto;
+    bottom: 0;
+    left: 50%;
+    width: var(--spot-win-w);
+    margin-left: calc(var(--spot-win-w) / -2);
+    border: 1px solid var(--panel-border);
+    border-bottom: 0;
+    border-radius: 32px 32px 0 0;
+    background-image: var(--glass-sheen), var(--glass-glow);
+    background-color: var(--surface-solid);
+    box-shadow: inset 0 1px 0 var(--glass-edge), inset 0 0 0 1px var(--glass-rim), var(--glass-inner), 0 -24px 80px rgba(10, 20, 60, 0.30), 0 -2px 12px rgba(10, 20, 60, 0.10);
+    animation: glass-sheet-in 0.38s cubic-bezier(0.22, 1, 0.36, 1);
+    scrollbar-width: thin;
+}
+html[data-style="glass"].spot-panel-closing #overlay { animation: glass-sheet-out 0.19s ease-in forwards; }
+html[data-style="glass"] #overlay.loading:empty::after { right: auto; left: 50%; margin-left: -16px; }
+@keyframes glass-sheet-in { from { transform: translateY(100%); } to { transform: none; } }
+@keyframes glass-sheet-out { from { transform: none; } to { transform: translateY(100%); } }
+
+/* The grabber at the top of the sheet */
+html[data-style="glass"] #overlay div.details .spotheader::before {
+    content: "";
+    position: absolute;
+    top: 8px;
+    left: 50%;
+    width: 44px;
+    height: 5px;
+    margin-left: -22px;
+    border-radius: 999px;
+    background: var(--muted);
+    opacity: 0.45;
+}
+html[data-style="glass"].spot-panel-open #spotBackdrop {
+    background: rgba(10, 20, 50, 0.22);
+    -webkit-backdrop-filter: blur(14px) saturate(150%);
+    backdrop-filter: blur(14px) saturate(150%);
+}
+html[data-style="glass"][data-theme="dark"].spot-panel-open #spotBackdrop { background: rgba(2, 6, 20, 0.50); }
+
+/* Inside: header across the top, then two columns */
+html[data-style="glass"] div.details {
+    display: grid;
+    grid-template-columns: minmax(150px, 220px) minmax(0, 1fr);
+    column-gap: 20px;
+    align-items: start;
+}
+html[data-style="glass"] #overlay div.details { padding: 0 22px 14px; }
+html[data-style="glass"] div.details > * { grid-column: 2; min-width: 0; }
+html[data-style="glass"] div.details > .spotheader { grid-column: 1 / -1; }
+html[data-style="glass"] div.details .spotbody { display: contents; }
+html[data-style="glass"] div.details figure.img {
+    grid-column: 1;
+    grid-row: 2 / span 4;
+    position: sticky;
+    top: 80px;
+    margin: 0 0 10px;
+}
+html[data-style="glass"] div.details section.info { margin-bottom: 10px; padding: 0 14px; }
+
+/* Header: big title, the actions as a row of glass pills under it */
+html[data-style="glass"] #overlay div.details .spotheader {
+    position: sticky;
+    gap: 8px 10px;
+    margin: 0 -22px 10px;
+    padding: 18px 22px 8px;
+    border-bottom: 1px solid var(--divider);
+    border-radius: 32px 32px 0 0;
+    background-color: color-mix(in srgb, var(--surface-solid) 72%, transparent);
+}
+html[data-style="glass"] div.details .spotheader .title {
+    font-family: var(--font-display);
+    font-size: 18px;
+    line-height: 23px;
+    font-weight: 600;
+    letter-spacing: -0.015em;
+}
+html[data-style="glass"] #overlay div.details a.closeDetails {
+    width: 32px;
+    height: 32px;
+    border-radius: 999px;
+}
+html[data-style="glass"] div.details .spotactions > a.nzb {
+    border-color: transparent;
+    background-image: linear-gradient(180deg, rgba(255, 255, 255, 0.16), rgba(255, 255, 255, 0) 55%), var(--grad);
+    color: var(--on-grad);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.22), inset 0 0 0 1px rgba(255, 255, 255, 0.08), var(--shadow-primary);
+}
+
+html[data-style="glass"] #overlay div.details .spotactions { gap: 6px; }
+html[data-style="glass"] #overlay div.details .spotactions > a,
+html[data-style="glass"] #overlay div.details .spotactions span.watch a { height: 30px; padding: 0 12px; font-size: 13px; }
+
+/* Details: label/value pairs in two columns, tighter rows */
+html[data-style="glass"] #overlay dl.spotinfo { grid-template-columns: 96px minmax(0, 1fr) 96px minmax(0, 1fr); column-gap: 12px; font-size: 13px; }
+html[data-style="glass"] #overlay dl.spotinfo dt, html[data-style="glass"] #overlay dl.spotinfo dd { padding: 4px 0; line-height: 18px; }
+html[data-style="glass"] #overlay dl.spotinfo dt { font-size: 12px; }
+html[data-style="glass"] #overlay dl.spotinfo dt:has(+ dd.sender), html[data-style="glass"] #overlay dl.spotinfo dt:has(+ dd.tag) { grid-column: 1; }
+html[data-style="glass"] #overlay dl.spotinfo dd.sender, html[data-style="glass"] #overlay dl.spotinfo dd.tag { grid-column: 2 / -1; padding: 4px 0; }
+html[data-style="glass"] #overlay dl.spotinfo a.whitelist, html[data-style="glass"] #overlay dl.spotinfo a.delete,
+html[data-style="glass"] #overlay dl.spotinfo a.addspotterasfilter, html[data-style="glass"] #overlay dl.spotinfo a.addtagasfilter { height: 22px; font-size: 11.5px; }
+html[data-style="glass"] #overlay div.details .warning, html[data-style="glass"] #overlay div.details .announce { margin: 8px 0 2px; padding: 6px 10px; font-size: 12px; }
+
+/* Description and comments: slimmer headers, the description scrolls when it is long */
+html[data-style="glass"] #overlay div.details section.description,
+html[data-style="glass"] #overlay div.details section.comments { margin-bottom: 10px; }
+html[data-style="glass"] #overlay div.details section.description h2,
+html[data-style="glass"] #overlay div.details section.comments h2 { padding: 6px 14px; font-size: 13px; }
+html[data-style="glass"] #overlay div.details section.description pre {
+    max-height: min(150px, 20vh);
+    overflow-y: auto;
+    padding: 8px 14px;
+    font-size: 12.5px;
+    line-height: 18px;
+    scrollbar-width: thin;
+}
+
+html[data-style="glass"] #overlay #commentslist { max-height: min(200px, 24vh); overflow-y: auto; scrollbar-width: thin; font-size: 13px; }
+html[data-style="glass"] #overlay #commentslist > li { padding: 8px 14px; }
+html[data-style="glass"] #overlay #commentslist > li.addComment { padding: 8px 14px; }
+
+/* Poster: a framed picture with a soft glow */
+html[data-style="glass"] div.details a.postimage {
+    padding: 6px;
+    border: 1px solid var(--panel-border);
+    border-radius: 20px;
+    background-image: var(--glass-sheen);
+    background-color: var(--glass-list);
+    box-shadow: inset 0 1px 0 var(--glass-edge), var(--shadow-hover);
+}
+html[data-style="glass"] div.details img.spotinfoimage { border-radius: 15px; }
+
+/* Panels inside the window: lighter glass on the window's glass */
+html[data-style="glass"] #overlay div.details section.info,
+html[data-style="glass"] #overlay div.details section.description,
+html[data-style="glass"] #overlay div.details section.comments {
+    border-radius: 18px;
+    background-color: var(--glass-list);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+}
+
+/* Tablets and phones: one column, the window fills the screen */
+@media (max-width: 900px) {
+    html[data-style="glass"] div.details { display: block; }
+    html[data-style="glass"] div.details figure.img { position: static; max-width: 300px; margin: 0 auto 14px; }
+    html[data-style="glass"] #overlay dl.spotinfo { grid-template-columns: 96px minmax(0, 1fr); }
+    html[data-style="glass"] #overlay dl.spotinfo dd.sender, html[data-style="glass"] #overlay dl.spotinfo dd.tag { grid-column: 2; }
+}
+@media (max-width: 640px) {
+    html[data-style="glass"] { --spot-win-w: 100vw; --spot-sheet-top: 28px; }
+    html[data-style="glass"] #overlay { border-right: 0; border-left: 0; border-radius: 22px 22px 0 0; }
+    html[data-style="glass"] #overlay div.details { padding: 0 14px 28px; }
+    html[data-style="glass"] #overlay div.details .spotheader { margin: 0 -14px 14px; padding: 22px 14px 12px; border-radius: 22px 22px 0 0; }
+    html[data-style="glass"] div.details .spotheader .title { font-size: 17px; line-height: 23px; }
+}
+@media (prefers-reduced-motion: reduce) {
+    html[data-style="glass"] #overlay, html[data-style="glass"].spot-panel-closing #overlay { animation-duration: 0.01s; }
+}
+
+/* Table: the list in smoky glass, a frosted sticky header */
+html[data-style="glass"] table.spots,
+html[data-style="glass"] .cardsNotice,
+html[data-style="glass"] .cardsEmptyState {
+    background-image: var(--glass-sheen), var(--glass-glow);
+    background-color: var(--glass-list);
+    box-shadow: inset 0 1px 0 var(--glass-edge), inset 0 -1px 0 var(--glass-edge-low), inset 0 0 0 1px var(--glass-rim), var(--glass-inner), var(--shadow-card);
+}
+html[data-style="glass"] table.spots { background-color: var(--table-bg); }
+html[data-style="glass"] table.spots tbody tr td { background-color: transparent; }
+html[data-style="glass"] table.spots tbody tr:where(:nth-child(even of :not(.head))) td { background-color: var(--table-stripe); }
+html[data-style="glass"] table.spots tr.head th {
+    background-color: var(--surface-solid);
+    -webkit-backdrop-filter: var(--glass-blur);
+    backdrop-filter: var(--glass-blur);
+}
+html[data-style="glass"] table.spots tbody tr:hover td { background: var(--table-hover); }
+html[data-style="glass"] table.spots tbody tr td { border-color: rgba(255, 255, 255, 0.04); }
+html[data-style="glass"] table.spots tr.head th { background-color: color-mix(in srgb, var(--table-bg) 60%, var(--surface-solid)); }
+
+/* -------------------------------------------------------------- controls */
+
+/* Fields and plain buttons are small glass pills */
+html[data-style="glass"] input[type="text"], html[data-style="glass"] input[type="password"],
+html[data-style="glass"] input[type="email"], html[data-style="glass"] input[type="number"],
+html[data-style="glass"] input[type="search"], html[data-style="glass"] input[type="url"],
+html[data-style="glass"] input:not([type]), html[data-style="glass"] select, html[data-style="glass"] textarea {
+    border-color: var(--input-border);
+    background-color: var(--surface);
+    box-shadow: inset 0 1px 2px rgba(15, 23, 42, 0.06);
+}
+html[data-style="glass"] select option { background: var(--bg); color: var(--text); }
+html[data-style="glass"] input:focus, html[data-style="glass"] select:focus, html[data-style="glass"] textarea:focus {
+    border-color: var(--accent);
+    box-shadow: 0 0 0 4px var(--accent-weak);
+}
+html[data-style="glass"] button,
+html[data-style="glass"] input[type="submit"],
+html[data-style="glass"] input[type="button"],
+html[data-style="glass"] input[type="reset"],
+html[data-style="glass"] a.greyButton,
+html[data-style="glass"] .greyButton,
+html[data-style="glass"] div.details .spotactions > a,
+html[data-style="glass"] div.details .spotactions span.watch a,
+html[data-style="glass"] div.details a.closeDetails,
+html[data-style="glass"] .cardsPager a,
+html[data-style="glass"] .tablePager a {
+    border-color: var(--control-border);
+    background-image: var(--glass-sheen);
+    background-color: var(--surface);
+    -webkit-backdrop-filter: var(--glass-blur-soft);
+    backdrop-filter: var(--glass-blur-soft);
+    box-shadow: inset 0 1px 0 var(--glass-edge), 0 2px 8px rgba(15, 30, 80, 0.08);
+    transition: background-color 0.15s ease, box-shadow 0.15s ease, transform 0.15s ease;
+}
+html[data-style="glass"] button:active,
+html[data-style="glass"] input[type="submit"]:active,
+html[data-style="glass"] a.greyButton:active { transform: scale(0.97); }
+
+/* Primary actions: a lit, liquid gradient */
+html[data-style="glass"] input[type="submit"].default,
+html[data-style="glass"] button.primary,
+html[data-style="glass"] a.greyButton.primary,
+html[data-style="glass"] .spotCard .actions a.nzb,
+html[data-style="glass"] table.spots td.nzb a.nzb,
+html[data-style="glass"] #toolbar .toolbarButton.addspot > p > a,
+html[data-style="glass"] #toolbar .toolbarButton.addspot > p > a:hover {
+    border-color: transparent;
+    background-image: linear-gradient(180deg, rgba(255, 255, 255, 0.16), rgba(255, 255, 255, 0) 55%), var(--grad);
+    background-color: transparent;
+    color: var(--on-grad);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.22), inset 0 0 0 1px rgba(255, 255, 255, 0.08), var(--shadow-primary);
+}
+
+/* Toolbar controls */
+html[data-style="glass"] #filterform div.search,
+html[data-style="glass"] #toolbar .toolbarButton > p > a,
+html[data-style="glass"] #toolbar .toolbarButton > ul > li > p > a,
+html[data-style="glass"] #toolbar .iconButton,
+html[data-style="glass"] #toolbar .segmented {
+    border-color: var(--control-border);
+    background-image: var(--glass-sheen);
+    background-color: var(--topbar-control);
+    box-shadow: inset 0 1px 0 var(--glass-edge), 0 1px 4px rgba(15, 30, 80, 0.06);
+}
+html[data-style="glass"] #toolbar .segmented a[aria-pressed="true"],
+html[data-style="glass"] .segmented a[aria-pressed="true"] {
+    background: var(--surface-solid);
+    color: var(--selected-fg);
+    box-shadow: 0 1px 3px rgba(15, 30, 80, 0.15), inset 0 1px 0 var(--glass-edge);
+}
+
+html[data-style="glass"] #toolbar .toolbarButton.addspot > p > a:hover,
+html[data-style="glass"] .spotCard .actions a.nzb:hover,
+html[data-style="glass"] input[type="submit"].default:hover { filter: brightness(1.08) saturate(1.1); }
+
+/* Sidebar items */
+html[data-style="glass"] #filter a.viewState h4 { color: var(--muted); opacity: 1; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; font-size: 11px; }
+html[data-style="glass"] #filter ul.filterlist a.filter:hover { background: var(--glass-list-hover); color: var(--text); }
+html[data-style="glass"] #filter ul.filterlist a.filter.selected,
+html[data-style="glass"] #filter ul.filterlist a.filter.active {
+    background-image: var(--glass-sheen), var(--grad-soft);
+    background-color: var(--surface);
+    color: var(--selected-fg);
+    box-shadow: inset 0 1px 0 var(--glass-edge), inset 0 0 0 1px var(--glass-rim);
+}
+
+/* Category chips: tinted glass */
+html[data-style="glass"] .badge,
+html[data-style="glass"] table.spots td.category a,
+html[data-style="glass"] div.details th.category span {
+    -webkit-backdrop-filter: blur(8px);
+    backdrop-filter: blur(8px);
+    box-shadow: inset 0 0 0 1px var(--chip-border);
+}
+
+html[data-style="glass"] h1, html[data-style="glass"] h2 { letter-spacing: -0.015em; }
+html[data-style="glass"] ::-webkit-scrollbar-thumb { border-radius: 999px; background: rgba(120, 135, 170, 0.35); }
+
+/* ------------------------------------------- menus and navigation (dark) */
+
+/* Dark mode: neutral smoked glass (white at a few percent over near-black),
+   thin bright edges, and one blue accent that glows on what is selected */
+html[data-style="glass"][data-theme="dark"] {
+    --bg: #0A0C11;
+    --page-bg:
+        radial-gradient(1000px 700px at -5% 105%, rgba(124, 58, 237, 0.24), transparent 62%),
+        radial-gradient(900px 600px at 105% 35%, rgba(20, 184, 166, 0.13), transparent 60%),
+        radial-gradient(900px 500px at 50% -10%, rgba(59, 130, 246, 0.12), transparent 60%);
+    --blob-1: rgba(59, 130, 246, 0.10);
+    --blob-2: rgba(124, 58, 237, 0.13);
+    --blob-3: rgba(20, 184, 166, 0.08);
+
+    --surface: rgba(255, 255, 255, 0.06);
+    --surface-2: rgba(255, 255, 255, 0.05);
+    --surface-solid: rgba(26, 28, 35, 0.88);
+    --glass-list: rgba(255, 255, 255, 0.045);
+    --glass-list-hover: rgba(255, 255, 255, 0.09);
+    --glass-pane: rgba(255, 255, 255, 0.05);
+    --glass-blur: blur(28px) saturate(120%);
+    --glass-blur-soft: blur(20px) saturate(120%);
+    --glass-sheen: linear-gradient(160deg, rgba(255, 255, 255, 0.07) 0%, rgba(255, 255, 255, 0.02) 35%, rgba(255, 255, 255, 0) 60%);
+    --glass-glow: none;
+    --glass-edge: rgba(255, 255, 255, 0.18);
+    --glass-edge-low: rgba(255, 255, 255, 0.04);
+    --glass-rim: rgba(255, 255, 255, 0.06);
+    --glass-inner: inset 0 0 0 0 transparent;
+
+    --border: rgba(255, 255, 255, 0.10);
+    --divider: rgba(255, 255, 255, 0.08);
+    --input-border: rgba(255, 255, 255, 0.18);
+    --control-border: rgba(255, 255, 255, 0.16);
+    --panel-border: rgba(255, 255, 255, 0.14);
+
+    --text: #F1F3F7;
+    --text-2: #C3C8D2;
+    --muted: #8D94A3;
+    --accent: #3B82F6;
+    --accent-hover: #60A5FA;
+    --accent-weak: rgba(59, 130, 246, 0.16);
+    --on-accent: #FFFFFF;
+    --selected-fg: #FFFFFF;
+    --selected: rgba(59, 130, 246, 0.14);
+    --selection: rgba(59, 130, 246, 0.35);
+    --select-glow: 0 0 0 1px rgba(96, 165, 250, 0.65), 0 0 14px rgba(59, 130, 246, 0.35), inset 0 0 12px rgba(59, 130, 246, 0.12);
+
+    --topbar: rgba(16, 18, 24, 0.62);
+    --topbar-border: rgba(255, 255, 255, 0.10);
+    --topbar-control: rgba(255, 255, 255, 0.07);
+    --topbar-muted: #8D94A3;
+
+    --table-bg: rgba(12, 14, 19, 0.70);
+    --table-stripe: rgba(255, 255, 255, 0.03);
+    --table-hover: rgba(255, 255, 255, 0.07);
+
+    --shadow-card: 0 10px 30px rgba(0, 0, 0, 0.35);
+    --shadow-pop: 0 24px 60px rgba(0, 0, 0, 0.55), 0 2px 8px rgba(0, 0, 0, 0.30);
+    --shadow-hover: 0 16px 40px rgba(0, 0, 0, 0.50);
+}
+html[data-style="glass"] { --select-glow: 0 0 0 1px rgba(46, 76, 120, 0.35), 0 0 12px rgba(46, 76, 120, 0.18); }
+
+/* Sidebar: section labels, quiet items, the selected one glows */
+html[data-style="glass"] #filter a.viewState h4 { padding: 0 10px; font-size: 11px; letter-spacing: 0.08em; }
+html[data-style="glass"] #filter ul.filterlist a.filter { min-height: 34px; border: 1px solid transparent; border-radius: 10px; }
+html[data-style="glass"] #filter ul.filterlist a.filter:hover { background: var(--glass-list-hover); }
+html[data-style="glass"] #filter ul.filterlist a.filter.selected,
+html[data-style="glass"] #filter ul.filterlist a.filter.active {
+    border-color: transparent;
+    background-image: none;
+    background-color: var(--selected);
+    color: var(--selected-fg);
+    box-shadow: var(--select-glow);
+}
+html[data-style="glass"] #filter ul.filterlist a.filter span.newspots,
+html[data-style="glass"] #filter ul.filterlist a.filter.selected span.newspots {
+    background: var(--accent);
+    color: #FFFFFF;
+    box-shadow: 0 0 8px rgba(59, 130, 246, 0.45);
+}
+/* Filter tree: a thin guide line instead of dots */
+html[data-style="glass"] #filter ul.filterlist.subfilterlist { margin-left: 20px; padding-left: 10px; border-left: 1px solid var(--divider); }
+
+/* Toolbar menus (Configuration, user): grey glass buttons, menus with icons */
+html[data-style="glass"] #toolbar .toolbarButton.dropdown > ul > li > p > a { border-radius: 10px; }
+html[data-style="glass"] #toolbar .toolbarButton.dropdown ul ul {
+    min-width: 220px;
+    padding: 6px;
+    border-radius: 14px;
+    background-image: var(--glass-sheen);
+    -webkit-backdrop-filter: var(--glass-blur);
+    backdrop-filter: var(--glass-blur);
+}
+html[data-style="glass"] #toolbar .toolbarButton.dropdown ul ul li + li { margin-top: 2px; }
+html[data-style="glass"] #toolbar .toolbarButton.dropdown ul ul li a {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-height: 34px;
+    padding: 0 12px;
+    border-radius: 9px;
+    color: var(--text);
+    font-size: 14px;
+}
+html[data-style="glass"] #toolbar .toolbarButton.dropdown ul ul li a:hover { background: var(--glass-list-hover); color: var(--text); }
+html[data-style="glass"] #toolbar .toolbarButton.dropdown ul ul li a::before {
+    content: "";
+    flex: none;
+    width: 17px;
+    height: 17px;
+    background: currentColor;
+    opacity: 0.8;
+    -webkit-mask: var(--menu-icon, url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='12' cy='8' r='4'/%3E%3Cpath d='M4 21v-1a6 6 0 0 1 6-6h4a6 6 0 0 1 6 6v1'/%3E%3C/svg%3E")) center / contain no-repeat;
+    mask: var(--menu-icon, url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='12' cy='8' r='4'/%3E%3Cpath d='M4 21v-1a6 6 0 0 1 6-6h4a6 6 0 0 1 6 6v1'/%3E%3C/svg%3E")) center / contain no-repeat;
+}
+html[data-style="glass"] #toolbar .toolbarButton.dropdown ul ul li a[href*="edituserprefs"] { --menu-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M20 18h0'/%3E%3Ccircle cx='16' cy='6' r='2'/%3E%3Ccircle cx='10' cy='12' r='2'/%3E%3Ccircle cx='18' cy='18' r='2'/%3E%3C/svg%3E"); }
+html[data-style="glass"] #toolbar .toolbarButton.dropdown ul ul li a[href*="editsettings"] { --menu-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='12' cy='12' r='3'/%3E%3Cpath d='M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z'/%3E%3C/svg%3E"); }
+html[data-style="glass"] #toolbar .toolbarButton.dropdown ul ul li a[href*="usermanagement"] { --menu-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2'/%3E%3Ccircle cx='9' cy='7' r='4'/%3E%3Cpath d='M22 21v-2a4 4 0 0 0-3-3.9M16 3.1a4 4 0 0 1 0 7.8'/%3E%3C/svg%3E"); }
+html[data-style="glass"] #toolbar .toolbarButton.logininfo ul ul li:last-child { margin-top: 4px; padding-top: 4px; border-top: 1px solid var(--divider); }
+html[data-style="glass"] #toolbar .toolbarButton.logininfo ul ul li:last-child a { --menu-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9'/%3E%3C/svg%3E"); }
+html[data-style="glass"] #toolbar .toolbarButton.logininfo ul ul li a[href*="login"] { --menu-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4M10 17l5-5-5-5M15 12H3'/%3E%3C/svg%3E"); }
+
+/* Appearance menu in the same style */
+html[data-style="glass"] #toolbar .appearanceMenu { border-radius: 16px; }
+
+/* ------------------------------------------- compact text: list and sidebar */
+
+/* Two pixels smaller than Nova in the spot table and the sidebar */
+html[data-style="glass"] table.spots { font-size: 12px; }
+html[data-style="glass"] table.spots tr.head th { font-size: 10.5px; }
+html[data-style="glass"] table.spots tbody tr td { height: 34px; font-size: 11px; }
+html[data-style="glass"] table.spots td.title a { font-size: 12px; }
+html[data-style="glass"] table.spots td.category a { font-size: 10px; line-height: 14px; }
+html[data-style="glass"] table.spots td.nzb a.nzb { font-size: 11px; }
+html[data-style="glass"] #filter ul.filterlist a.filter { min-height: 30px; padding-top: 4px; padding-bottom: 4px; font-size: 12px; }
+html[data-style="glass"] #filter ul.filterlist.subfilterlist a.filter { min-height: 28px; }
+html[data-style="glass"] #filter a.viewState h4 { font-size: 10px; }
+html[data-style="glass"] #filter ul.filterlist a.filter span.newspots { height: 16px; font-size: 10px; }
+html[data-style="glass"] #filter ul.maintenancebox li.info { font-size: 10px; }
+html[data-style="glass"] #filter ul.maintenancebox a.greyButton { height: 30px; font-size: 11px; }
+
+/* --------------------------------------------------- comfort and fallbacks */
+
+/* Small screens: the sidebar is a drawer from the left edge */
+@media (max-width: 900px) {
+    html[data-style="glass"] #filter {
+        top: 0;
+        height: auto;
+        margin: 0;
+        border-width: 0 1px 0 0;
+        border-radius: 0 var(--radius-card) var(--radius-card) 0;
+        background-color: var(--surface-solid);
+        box-shadow: inset -1px 0 0 var(--glass-rim), var(--shadow-pop);
+    }
+    html[data-style="glass"] #drawerBackdrop {
+        background: rgba(10, 20, 50, 0.25);
+        -webkit-backdrop-filter: blur(6px);
+        backdrop-filter: blur(6px);
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    html[data-style="glass"] body::before { animation: none; }
+    html[data-style="glass"] .spotCard:hover { transform: none; }
+}
+
+/* Users who ask for less transparency, and browsers without backdrop blur, get frosted solid panels */
+@media (prefers-reduced-transparency: reduce) {
+    html[data-style="glass"] { --surface: rgba(255, 255, 255, 0.92); --surface-2: rgba(246, 248, 252, 0.94); --surface-solid: #FFFFFF; --topbar: rgba(255, 255, 255, 0.94); --glass-list: rgba(232, 237, 246, 0.94); --glass-pane: rgba(222, 229, 242, 0.95); --glass-list-hover: #FFFFFF; }
+    html[data-style="glass"][data-theme="dark"] { --surface: rgba(20, 30, 58, 0.94); --surface-2: rgba(26, 38, 72, 0.94); --surface-solid: #111A33; --topbar: rgba(12, 18, 40, 0.95); --glass-list: rgba(10, 16, 36, 0.95); --glass-pane: rgba(8, 12, 30, 0.96); --glass-list-hover: #1A2648; }
+    html[data-style="glass"] body::before { display: none; }
+}
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+    html[data-style="glass"] { --surface: rgba(255, 255, 255, 0.88); --surface-2: rgba(246, 248, 252, 0.90); --surface-solid: #FFFFFF; --topbar: rgba(255, 255, 255, 0.92); --glass-list: rgba(232, 237, 246, 0.92); --glass-pane: rgba(222, 229, 242, 0.94); }
+    html[data-style="glass"][data-theme="dark"] { --surface: rgba(20, 30, 58, 0.92); --surface-2: rgba(26, 38, 72, 0.92); --surface-solid: #111A33; --topbar: rgba(12, 18, 40, 0.94); --glass-list: rgba(10, 16, 36, 0.94); --glass-pane: rgba(8, 12, 30, 0.95); }
+}

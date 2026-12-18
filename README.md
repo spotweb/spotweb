@@ -52,6 +52,7 @@ Spotweb has been tested on several different systems. It is commonly used on:
   * curl
   * dom
   * gettext
+  * json
   * mbstring
   * xml
   * zip

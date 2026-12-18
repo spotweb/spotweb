@@ -23,5 +23,6 @@ cache/
 web.config
 logs/
 bin/.rnd
+.rnd
 spotweb
 data/spotweb-test.sqlite
