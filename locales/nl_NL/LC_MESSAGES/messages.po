@@ -2675,3 +2675,14 @@ msgstr "Erotiek (mannen)"
 
 msgid "Erotica (couple)"
 msgstr "Erotiek (stel)"
+
+#: SABnzbd controls
+msgid "none"
+msgstr "geen"
+
+msgid "Speed limit unit"
+msgstr "Eenheid snelheidslimiet"
+
+msgid "Password SABnzbd needs to unpack this download (optional)"
+msgstr "Wachtwoord dat SABnzbd nodig heeft om deze download uit te pakken (optioneel)"
+

@@ -1707,6 +1707,31 @@ class SpotTemplateHelper
     // getNzbHandlerName
 
     /*
+     * Looks for the unpack password of a spot in its title or post text, for
+     * example "{{secret}}" in the title or "Password: secret" / "Wachtwoord: secret"
+     * in the description. Returns an empty string when none is found.
+     */
+    public function getNzbPasswordHint($spot)
+    {
+        $title = html_entity_decode(strip_tags((string) (isset($spot['title']) ? $spot['title'] : '')), ENT_QUOTES, 'UTF-8');
+        if (preg_match('/\{\{(.{1,100}?)\}\}/u', $title, $matches)) {
+            return trim($matches[1]);
+        } // if
+
+        $text = isset($spot['description']) ? (string) $spot['description'] : '';
+        $text = preg_replace('/<br\s*\/?>/i', "\n", $text);
+        $text = html_entity_decode(strip_tags($text), ENT_QUOTES, 'UTF-8');
+        $labels = 'passwords?|passwoord|wachtwoord|paswoord|passwort|pass|pwd?|ww';
+        if (preg_match('/(?<![\p{L}\p{N}])(?:'.$labels.')\s*(?:[:=]|\bis\b)\s*["\'\[(]?([^\s"\'\])<>]{1,100})/iu', $text, $matches)) {
+            return trim($matches[1]);
+        } // if
+
+        return '';
+    }
+
+    // getNzbPasswordHint
+
+    /*
      * Geeft een string met gesupporte API functies terug of false wanneer er geen API support is
      * voor de geselecteerde NzbHandler
      */

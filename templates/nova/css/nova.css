@@ -1457,6 +1457,33 @@ div.details .spotactions > a.nzb:hover { border-color: transparent; background: 
 div.details .spotactions > a.sabnzbd-button.labeled { width: auto; padding-left: 34px; background-position: 11px center; opacity: 1; }
 div.details .spotactions > a.sabnzbd-button.unconfigured { color: var(--text-2); }
 div.details .spotactions span.watch a { width: 36px; padding: 0; justify-content: center; font-size: 0; }
+/* Unpack password sent along to SABnzbd, next to the send button */
+div.details .spotactions label.nzbPasswordField {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    height: 36px;
+    padding: 0 4px 0 12px;
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    background-color: var(--surface);
+    color: var(--muted);
+    font-size: 13px;
+}
+div.details .spotactions label.nzbPasswordField input.nzbPassword {
+    width: 140px;
+    height: 28px;
+    padding: 0 8px;
+    border: 0;
+    border-radius: calc(var(--radius) - 2px);
+    background: var(--surface-2);
+    color: var(--text);
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 13px;
+}
+div.details .spotactions label.nzbPasswordField input.nzbPassword:focus { outline: 2px solid var(--accent); outline-offset: 0; }
+div.details .spotactions label.nzbPasswordField.found { color: var(--text-2); }
+div.details .spotactions label.nzbPasswordField.found .lbl::after { content: " \2713"; color: var(--success, #16A34A); }
 div.details .spotactions > a.spamreport-button { border-color: transparent; background: transparent; color: var(--danger); }
 div.details .spotactions > a.spamreport-button:hover { border-color: var(--danger-border); background: transparent; color: var(--danger); }
 div.details .spotactions > a.spamreport-button.success { color: var(--muted); cursor: default; }
@@ -2131,6 +2158,7 @@ table.spots tbody tr.seenspot:hover td.title a { color: var(--text-2); }
 .sabStatusBar .sabCurrent.none { visibility: hidden; }
 .sabStatusBar .sabLimit { display: inline-flex; flex: 0 0 auto; align-items: center; gap: 6px; color: var(--topbar-muted); font-size: 12px; }
 #toolbar .sabStatusBar .sabLimit input { width: 72px; height: 28px; padding: 0 6px; text-align: right; }
+#toolbar .sabStatusBar .sabLimit select { width: auto; height: 28px; padding: 0 4px; font-size: 12px; }
 .sabStatusBar .sabPause, .sabStatusBar .sabQueueToggle { flex: 0 0 auto; height: 30px; padding: 0 12px; font-size: 13px; }
 /* Room reserved for values that arrive later, so the bar does not shift when they come in */
 .sabStatusBar .sabPause[data-ready="false"] { visibility: hidden; }
@@ -2224,6 +2252,10 @@ ul.sabQueue li.empty { padding: 16px; border: 1px dashed var(--border); border-r
 .sabItemTop .acts button.up::before { -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 15l6-6 6 6'/%3E%3C/svg%3E") center / contain no-repeat; mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 15l6-6 6 6'/%3E%3C/svg%3E") center / contain no-repeat; }
 .sabItemTop .acts button.down::before { -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E") center / contain no-repeat; mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E") center / contain no-repeat; }
 .sabItemTop .acts button.delete::before { -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3'/%3E%3C/svg%3E") center / contain no-repeat; mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3'/%3E%3C/svg%3E") center / contain no-repeat; }
+.sabItemTop .acts button.pause::before { -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.4' stroke-linecap='round'%3E%3Cpath d='M9 6v12M15 6v12'/%3E%3C/svg%3E") center / contain no-repeat; mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.4' stroke-linecap='round'%3E%3Cpath d='M9 6v12M15 6v12'/%3E%3C/svg%3E") center / contain no-repeat; }
+.sabItemTop .acts button.resume::before { -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='black'%3E%3Cpath d='M8 5.5v13a1 1 0 0 0 1.5.86l10.5-6.5a1 1 0 0 0 0-1.72L9.5 4.64A1 1 0 0 0 8 5.5z'/%3E%3C/svg%3E") center / contain no-repeat; mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='black'%3E%3Cpath d='M8 5.5v13a1 1 0 0 0 1.5.86l10.5-6.5a1 1 0 0 0 0-1.72L9.5 4.64A1 1 0 0 0 8 5.5z'/%3E%3C/svg%3E") center / contain no-repeat; }
+.sabItem.paused .sabItemTop .name, .sabItem.paused .sabItemMeta { opacity: 0.6; }
+.sabItem.paused .sabBar .fill { background: #D97706; }
 .sabItemTop .acts button:hover { background: var(--surface-2); color: var(--text); }
 .sabItemTop .acts button.delete:hover { color: #DC2626; }
 .sabItemMeta { margin-top: 6px; color: var(--muted); font-size: 12px; font-variant-numeric: tabular-nums; }

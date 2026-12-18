@@ -8,6 +8,7 @@ class SpotPage_getnzb extends SpotPage_Abs
     private $_messageid;
     private $_messageids;
     private $_action;
+    private $_password;
 
     public function __construct(Dao_Factory $daoFactory, Services_Settings_Container $settings, array $currentSession, array $params)
     {
@@ -15,6 +16,7 @@ class SpotPage_getnzb extends SpotPage_Abs
         $this->_messageid = $params['messageid'];
         $this->_messageids = isset($params['messageids']) ? $params['messageids'] : null;
         $this->_action = $params['action'];
+        $this->_password = isset($params['password']) && is_string($params['password']) ? $params['password'] : '';
     }
 
     // ctor
@@ -54,7 +56,8 @@ class SpotPage_getnzb extends SpotPage_Abs
                 $this->_currentSession,
                 $this->_action,
                 $svcProvSpot,
-                $svcProvNzb
+                $svcProvNzb,
+                $this->_password
             );
 
             if ($this->_action != 'display') {

@@ -262,11 +262,11 @@ if ($showSabBar) {
 					<span class="sabStat sabTime"><span class="label"><?php echo _('ETA'); ?></span><span class="value eta">-</span></span>
 					<span class="sabCurrent"><span class="sabCurrentTop"><span class="name"></span><span class="pct"></span></span><span class="sabBar"><span class="fill"></span></span></span>
 					<span class="sabStat sabDisk"><span class="label"><?php echo _('Free storage'); ?></span><span class="value diskspace">-</span></span>
-<?php // SABnzbd takes a percentage, NZBGet KB/s, NZBVortex can't set a limit
+<?php // SABnzbd takes a percentage or MB/s, NZBGet KB/s, NZBVortex can't set a limit
     if ($nzbAction == 'nzbget') { ?>
 					<label class="sabLimit"><?php echo _('Speed limit'); ?> <input type="number" min="0" name="speedLimit" placeholder="-"> KB/s</label>
 <?php } elseif ($nzbAction != 'nzbvortex') { ?>
-					<label class="sabLimit"><?php echo _('Speed limit'); ?> <input type="number" min="0" max="100" name="speedLimit" placeholder="-"> %</label>
+					<label class="sabLimit"><?php echo _('Speed limit'); ?> <input type="number" min="0" max="100" step="any" name="speedLimit" placeholder="-"> <select name="speedLimitUnit" aria-label="<?php echo htmlspecialchars(_('Speed limit unit'), ENT_QUOTES); ?>"><option value="%">%</option><option value="M">MB/s</option></select></label>
 <?php } ?>
 					<button type="button" class="sabPause" data-ready="false"><?php echo _('Pause'); ?></button>
 					<button type="button" class="sabQueueToggle" aria-expanded="false"><?php echo _('Queue'); ?> <span class="mb"></span></button>

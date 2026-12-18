@@ -138,6 +138,7 @@ try {
                 ['messageid'      => $req->getDef('messageid', ''),
                     'messageids'  => $req->getDef('messageids', null),
                     'action'      => $req->getDef('action', 'display'),
+                    'password'    => $req->getDef('password', ''),
                     'username'    => $req->getDef('username', ''),
                     'apikey'      => $req->getDef('apikey', ''), ]
             );

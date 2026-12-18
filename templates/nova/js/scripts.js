@@ -718,8 +718,21 @@ $(document).on('click', '.sidebarPanel ul.search li > label', function () {
 	if ($input.length) { $input.trigger('click'); }
 });
 
+$(document).on('keydown', 'input.nzbPassword', function (e) {
+	if (e.key === 'Enter') {
+		e.preventDefault();
+		$(this).closest('.spotactions').find('a.sabnzbd-button').first().click();
+	}
+});
+
 function downloadSabnzbd(id,url, dltype) {
 	$(".sab_"+id).removeClass("succes").addClass("loading");
+
+	// Unpack password from the spot's detail view, when one was filled in
+	var password = $.trim($('input.nzbPassword[data-spotid="' + id + '"]').first().val() || '');
+	if (password !== '') {
+		url += '&password=' + encodeURIComponent(password);
+	}
 	
     $.ajax({
         type: "GET",

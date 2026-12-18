@@ -82,7 +82,7 @@ class Services_Actions_DownloadNzb
     /*
      * Check whether the appropriate permissions are there, and if so actually run the code
      */
-    public function handleNzbAction($messageIds, array $currentSession, $action, Services_Providers_FullSpot $svcProvSpot, Services_Providers_Nzb $svcProvNzb)
+    public function handleNzbAction($messageIds, array $currentSession, $action, Services_Providers_FullSpot $svcProvSpot, Services_Providers_Nzb $svcProvNzb, $jobPassword = '')
     {
         if (!is_array($messageIds)) {
             $messageIds = [$messageIds];
@@ -113,6 +113,7 @@ class Services_Actions_DownloadNzb
          */
         $nzbHandlerFactory = new Services_NzbHandler_Factory();
         $nzbHandler = $nzbHandlerFactory->build($this->_settings, $action, $currentSession['user']['prefs']['nzbhandling']);
+        $nzbHandler->setJobPassword($jobPassword);
 
         $nzbHandler->processNzb($fullSpot, $nzbList);
 
