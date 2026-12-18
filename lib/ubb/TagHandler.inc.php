@@ -180,6 +180,15 @@
                 } else {
                     $origAppend = $contents;
                     $contents = self::$tagconfig['i']['img']['allowedimgs'][$params['params'][0]];
+
+                    // A theme can show a smiley as a text emoji instead of an image
+                    if (is_array($contents) && isset($contents['emoji'])) {
+                        $name = htmlspecialchars($params['params'][0], ENT_QUOTES, 'UTF-8');
+
+                        return ['prepend' => '<span class="smiley" role="img" aria-label="'.$name.'" title="'.$name.'">'.htmlspecialchars($contents['emoji'], ENT_QUOTES, 'UTF-8').'</span>',
+                            'content'     => $origAppend,
+                            'append'      => '', ];
+                    } // if
                 } // if
             } // if
 
