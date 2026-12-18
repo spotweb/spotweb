@@ -19,6 +19,12 @@ class ServicesMediaInformationImdbTest extends TestCase
         $this->assertSame(5, $options[CURLOPT_CONNECTTIMEOUT]);
         $this->assertSame(15, $options[CURLOPT_TIMEOUT]);
         $this->assertContains('Authorization: Bearer test-token', $options[CURLOPT_HTTPHEADER]);
+
+        if (PHP_OS_FAMILY === 'Windows' && defined('CURLSSLOPT_NATIVE_CA')) {
+            $this->assertSame(CURLSSLOPT_NATIVE_CA, $options[CURLOPT_SSL_OPTIONS]);
+        } else {
+            $this->assertArrayNotHasKey(CURLOPT_SSL_OPTIONS, $options);
+        }
     }
 
     public function testRetrieveInfoRejectsEmptyTmdbApiKey()
