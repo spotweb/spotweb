@@ -755,7 +755,7 @@ $(document).on('keydown', 'input.nzbPassword', function (e) {
 });
 
 function downloadSabnzbd(id,url, dltype) {
-	$(".sab_"+id).removeClass("succes").addClass("loading");
+	$(".sab_"+id).removeClass("succes failure").addClass("loading");
 
 	// Unpack password from the spot's detail view, when one was filled in
 	var password = $.trim($('input.nzbPassword[data-spotid="' + id + '"]').first().val() || '');
@@ -789,6 +789,10 @@ function downloadSabnzbd(id,url, dltype) {
             }
         },
         error: function (data) {
+            // client-sabnzbd: the browser cannot read the answer of another site, so this is no failure
+            if (dltype == 'client-sabnzbd') {
+                return;
+            }
             alert(data.responseText);
             $(".sab_" + id).removeClass("loading").addClass("failure");
         }

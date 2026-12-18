@@ -1257,7 +1257,38 @@ a.sabnzbd-button {
 }
 a.sabnzbd-button:hover { background-color: var(--surface-2); }
 a.sabnzbd-button.succes { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%2315803D' stroke-width='2.2'%3E%3Cpath d='M5 12l5 5 9-10'/%3E%3C/svg%3E"); }
-a.sabnzbd-button.loading { opacity: 0.5; }
+/* While sending: a small spinner in place of the icon, until the tick appears */
+a.sabnzbd-button.loading { position: relative; background-image: none; pointer-events: none; cursor: progress; }
+a.sabnzbd-button.loading::before {
+    content: "";
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    width: 14px;
+    height: 14px;
+    margin: -7px 0 0 -7px;
+    box-sizing: border-box;
+    border: 2px solid var(--border);
+    border-top-color: var(--accent);
+    border-radius: 999px;
+    animation: nova-spin 0.8s linear infinite;
+}
+/* Sending failed: a cross in the style's danger colour; clicking again retries */
+a.sabnzbd-button.failure { position: relative; background-image: none; }
+a.sabnzbd-button.failure::before {
+    content: "";
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    width: 16px;
+    height: 16px;
+    margin: -8px 0 0 -8px;
+    background: var(--danger);
+    -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2.4' stroke-linecap='round'%3E%3Cpath d='M6 6l12 12M18 6L6 18'/%3E%3C/svg%3E") center / 16px no-repeat;
+    mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2.4' stroke-linecap='round'%3E%3Cpath d='M6 6l12 12M18 6L6 18'/%3E%3C/svg%3E") center / 16px no-repeat;
+}
+div.details .spotactions > a.sabnzbd-button.labeled.loading::before { left: 19px; }
+div.details .spotactions > a.sabnzbd-button.labeled.failure::before { left: 19px; }
 a.sabnzbd-button.unconfigured { opacity: 0.45; }
 
 /* Watchlist star: the theme switches between .add and .remove links */
