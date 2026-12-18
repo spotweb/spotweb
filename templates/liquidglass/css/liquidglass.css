@@ -679,9 +679,13 @@ html[data-style="glass"] #filter ul.filterlist a.filter.active {
 html[data-style="glass"] .badge,
 html[data-style="glass"] table.spots td.category a,
 html[data-style="glass"] div.details th.category span {
+    box-shadow: inset 0 0 0 1px var(--chip-border);
+}
+/* Only chips that sit on a picture get a blur: one blur per table row has to be
+   drawn again on every frame while the background drifts, which makes the list slow */
+html[data-style="glass"] .badge {
     -webkit-backdrop-filter: blur(8px);
     backdrop-filter: blur(8px);
-    box-shadow: inset 0 0 0 1px var(--chip-border);
 }
 
 html[data-style="glass"] h1, html[data-style="glass"] h2 { letter-spacing: -0.015em; }

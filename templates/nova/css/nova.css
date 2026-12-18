@@ -2572,10 +2572,12 @@ html.searching #toolbar::after {
 }
 @keyframes nova-searching { from { background-position: -100% 0; } to { background-position: 200% 0; } }
 /* The old results fade out; a notice says what is going on */
+/* Only when the next page takes a while: a fast page would otherwise flash twice
+   (fade out, then the new page) */
 html.searching div.spots, html.searching table.spots, html.searching .cardsGrid {
     opacity: 0.35;
     pointer-events: none;
-    transition: opacity 0.2s ease;
+    transition: opacity 0.2s ease 0.4s;
 }
 #searchingNotice { display: none; }
 html.searching #searchingNotice {
@@ -2593,7 +2595,9 @@ html.searching #searchingNotice {
     color: var(--text);
     box-shadow: var(--shadow-pop);
     font-weight: 600;
+    animation: nova-notice-in 0.2s ease 0.4s both;
 }
+@keyframes nova-notice-in { from { opacity: 0; } to { opacity: 1; } }
 html.searching #searchingNotice::before {
     content: "";
     width: 14px;
