@@ -132,6 +132,7 @@ function openSpot(id,url) {
 			loadComments(messageid,spotweb_retrieve_commentsperpage,'0',seq);
 		}
 		loadSpotImage();
+		loadTmdbCard(seq);
 	});
 
     return false;
@@ -218,18 +219,21 @@ function loadComments(messageid,perpage,pagenr,seq) {
 	}
 	
 	$.get('?page=render&tplname=comment&messageid='+messageid+'&pagenr='+pagenr+'&perpage='+perpage, function(html) {
-		if (seq !== spotLoadSeq) { return; }
+		// The spot page itself passes no seq; only the side panel can go stale
+		if (seq !== undefined && seq !== spotLoadSeq) { return; }
 		count = $(html+' > li').length / 2;
         if (count == 0 && pagenr == 0) {
 			$("#commentslist").append("<li class='nocomments'><t>No (verified) comments found.</t></li>");
-		} else {
-			$("span.commentcount").html('# '+$("#commentslist").children().not(".addComment").size());
 		}
 
 		html = $(html);
 		$("a[href^='http']", html).attr('target','_blank');
 
 		$("#commentslist").append(html);
+		// Counted after appending, so the number is right as soon as the comments show
+		if (count > 0) {
+			$("span.commentcount").html('# '+$("#commentslist").children().not(".addComment").size());
+		}
 		$("#commentslist > li:nth-child(even)").addClass('even');
 		$("#commentslist > li.addComment").next().addClass('firstComment');
 
@@ -338,6 +342,22 @@ function postCommentsForm() {
 		new SpotPosting().postComment(this,postCommentUiStart,postCommentUiDone);
 		return false;
 	});	
+}
+
+// Movie/series card from TMDB; stays hidden when there is nothing to show.
+// seq (from openSpot) drops an answer for a spot that is no longer open.
+function loadTmdbCard(seq) {
+	var $card = $("#details section.tmdbCard[data-ref]");
+	if (!$card.length) { return; }
+	$card.addClass('loading');
+	$.get('?page=render&tplname=tmdbcard', { 'data[ref]': $card.attr('data-ref') }, null, 'html').done(function (html) {
+		if (seq !== undefined && seq !== spotLoadSeq) { return; }
+		if ($.trim(html) !== '') {
+			$card.html(html).prop('hidden', false);
+		}
+	}).always(function () {
+		$card.removeClass('loading');
+	});
 }
 
 function loadSpotImage() {
@@ -710,6 +730,15 @@ function toggleSidebarPanel(id) {
 
 $(document).on('keydown', function (e) {
 	if (e.key === 'Escape' && $(".sidebarPanel:visible").length) { closeSidebarPanels(); }
+});
+
+// The toolbar (and the download bar in it) sits above the backdrop, so catch clicks there too
+$(document).on('click', function (e) {
+	// A target no longer in the page was redrawn by its own click (e.g. the category tree)
+	if ($(".sidebarPanel:visible").length && document.contains(e.target)
+			&& !$(e.target).closest('.sidebarPanel, #filterform div.search, #panelBackdrop').length) {
+		closeSidebarPanels();
+	}
 });
 
 // Labels in the search panel have no "for"; let them toggle their input
@@ -1164,12 +1193,6 @@ function addText(text,element_id) {
     document.getElementById(element_id).focus();
 }
 
-function removeFilter(href, fieldname, operator, booloper, value) {
-	href = unescape(href).replace(/\+/g, ' ');
-
-	return href.replace('search[value][]=' + fieldname + ':' + operator + ':' + booloper + ':' + value, '');
-}
-
 function submitFilterBtn(searchform) {
 	// A second Enter right after the first is ignored; later on (e.g. the load was stopped) search again
 	if (document.documentElement.classList.contains('searching') && Date.now() - searchStartedAt < 3000) {
@@ -1236,7 +1259,8 @@ function omitField($fields) {
 
 // A search on a large database can take seconds: show it is busy until the next page
 var searchStartedAt = 0;
-function setSearching(busy) {
+// label: 'Searching…' (default) or 'Loading…', a key of spotwebText
+function setSearching(busy, label) {
 	if (busy) {
 		searchStartedAt = Date.now();
 	}
@@ -1246,15 +1270,34 @@ function setSearching(busy) {
 		notice = document.createElement('div');
 		notice.id = 'searchingNotice';
 		notice.setAttribute('role', 'status');
-		notice.textContent = (window.spotwebText && spotwebText['Searching…']) || 'Searching…';
 		document.body.appendChild(notice);
+	}
+	if (busy) {
+		label = label || 'Searching…';
+		notice.textContent = (window.spotwebText && spotwebText[label]) || label;
 	}
 }
 
-$(document).on('click', '#filter a.filter[href^="?"]', function(e) {
-	if (!(e.ctrlKey || e.metaKey || e.shiftKey || e.button)) {
-		setSearching(true);
+function isPlainClick(e) {
+	return !(e.ctrlKey || e.metaKey || e.shiftKey || e.button);
+}
+
+$(document).on('click', '#filter a.filter[href^="?"], #filter a.removeFilter', function(e) {
+	if (isPlainClick(e)) {
+		// Only links that load the spot list are searches; others (e.g. statistics) are loading
+		var page = /[?&]page=([^&]*)/.exec(this.getAttribute('href'));
+		setSearching(true, page && page[1] !== 'index' ? 'Loading…' : 'Searching…');
 	}
+});
+
+// Statistics: every period, category or date range is a new (possibly slow) page
+$(document).on('click', '#statistics a[href*="page=statistics"]', function(e) {
+	if (isPlainClick(e)) {
+		setSearching(true, 'Loading…');
+	}
+});
+$(document).on('submit', '#statistics form.statsRange', function() {
+	setSearching(true, 'Loading…');
 });
 
 // Undo what a search changed: back from the browser cache, or the load was stopped
@@ -1398,6 +1441,47 @@ function categorySelectChanged() {
 	loadCategoryIntoSelectbox('subcatbselectbox', 'txtsubcatb', {category: itm.value, subcatz: subcatzValue, rendertype: 'subcatb'}, true, true);
 	loadCategoryIntoSelectbox('subcatcselectbox', 'txtsubcatc', {category: itm.value, subcatz: subcatzValue, rendertype: 'subcatc'}, true, true);
 	loadCategoryIntoSelectbox('subcatdselectbox', 'txtsubcatd', {category: itm.value, subcatz: subcatzValue, rendertype: 'subcatd'}, true, true);
+}
+
+// Add spot form: checkbox lists for the multi-selects (they stay as the hidden form fields), title counter, file names
+function enhancePostForm(form) {
+	if (!form) { return; }
+
+	$(form).find('select[multiple]').each(function() {
+		var select = this;
+		var $field = $(select).closest('.postField');
+		var $list = $('<div class="checkList" role="group"></div>').attr('aria-labelledby', $(select).attr('aria-labelledby')).insertAfter(select);
+		$(select).wrap('<div hidden></div>');
+
+		function render() {
+			// The loader hides lists with fewer than two options
+			$field.toggle(select.style.display !== 'none');
+			$list.empty();
+			$.each(select.options, function(i, option) {
+				var $box = $('<input type="checkbox">').prop('checked', option.selected).on('change', function() {
+					option.selected = this.checked;
+				});
+				$('<label></label>').append($box, document.createTextNode(option.text)).appendTo($list);
+			});
+		}
+		render();
+		// The options are reloaded whenever the category or type changes
+		new MutationObserver(render).observe(select, {childList: true, attributes: true, attributeFilter: ['style']});
+	});
+
+	$(form).find('.charCount').each(function() {
+		var $count = $(this);
+		var input = document.getElementById($count.data('for'));
+		var update = function() { $count.text(input.value.length + ' / ' + input.maxLength); };
+		$(input).on('input', update);
+		update();
+	});
+
+	$(form).find('.filePick input[type="file"]').on('change', function() {
+		var $name = $(this).siblings('.filePickName');
+		var file = this.files && this.files[0];
+		$name.text(file ? file.name : $name.data('empty')).toggleClass('chosen', !!file);
+	});
 }
 
 function spotEditLoadCategoryIntoSelectbox(selectId, titleElm, data, async, doClear, subcategory) {
@@ -1650,24 +1734,64 @@ function initSliders(BetweenText, AndText) {
                 }
 }
 
+// Date picker texts and date order in the Spotweb language (from <html lang>), not the browser's
+function novaDatepickerLocale() {
+    var lang = document.documentElement.lang || 'en';
+    var formats = { nl: 'dd-mm-yy', de: 'dd.mm.yy', tr: 'dd.mm.yy', fr: 'dd/mm/yy' };
+    return {
+        dateFormat: formats[lang.substr(0, 2)] || (lang === 'en-US' ? 'mm/dd/yy' : 'dd/mm/yy'),
+        firstDay: (lang === 'en-US') ? 0 : 1,
+        dayNamesMin: ['<t>Su</t>', '<t>Mo</t>', '<t>Tu</t>', '<t>We</t>', '<t>Th</t>', '<t>Fr</t>', '<t>Sa</t>' ],
+        monthNamesShort: ['<t>Jan</t>', '<t>Feb</t>', '<t>Mar</t>', '<t>Apr</t>', '<t>May</t>', '<t>Jun</t>', '<t>Jul</t>', '<t>Aug</t>', '<t>Sep</t>', '<t>Oct</t>', '<t>Nov</t>', '<t>Dec</t>'],
+        prevText: '<t>Previous</t>',
+        nextText: '<t>Next</t>',
+        // One month with month/year menus, so a year back is two clicks away
+        numberOfMonths: 1,
+        stepMonths: 1,
+        changeMonth: true,
+        changeYear: true,
+        showOtherMonths: true
+    };
+}
+
+// Statistics: the browser's own date field speaks the browser's language; swap it for ours.
+// A hidden field keeps sending yyyy-mm-dd, so the server side stays the same.
+function initStatsDatePickers() {
+    var $inputs = $('form.statsRange input[type="date"]');
+    if (!$inputs.length || !$.datepicker) { return; }
+
+    var parse = function(s) { return s ? $.datepicker.parseDate('yy-mm-dd', s) : null; };
+    $inputs.each(function() {
+        var $hidden = $('<input type="hidden">').attr('name', this.name).val(this.value).insertAfter(this);
+        var min = parse(this.min), max = parse(this.max), value = parse(this.value);
+        this.removeAttribute('name');
+        this.type = 'text';
+        $(this).addClass('statsDate').attr('autocomplete', 'off').datepicker($.extend(novaDatepickerLocale(), {
+            altField: $hidden,
+            altFormat: 'yy-mm-dd',
+            minDate: min,
+            maxDate: max,
+            yearRange: (min ? min.getFullYear() : 'c-10') + ':' + (max ? max.getFullYear() : 'c'),
+            // From can't be after To, and the other way round
+            onSelect: function(text, inst) {
+                var date = $(this).datepicker('getDate');
+                $inputs.not(this).datepicker('option', this === $inputs[0] ? 'minDate' : 'maxDate', date);
+            }
+        })).datepicker('setDate', value);
+    });
+    $inputs.eq(1).datepicker('option', 'minDate', $inputs.eq(0).datepicker('getDate'));
+    $inputs.eq(0).datepicker('option', 'maxDate', $inputs.eq(1).datepicker('getDate'));
+}
+$(initStatsDatePickers);
+
 function initDatePicker() {
     if (typeof retrieveNewerThanDate != 'undefined') {
-        $( "#datepicker" ).datepicker({ altField: "#retrieve_newer_than",
+        // The format stays dd-mm-yy: the settings page reads the date back in that form
+        $( "#datepicker" ).datepicker($.extend(novaDatepickerLocale(), { altField: "#retrieve_newer_than",
             dateFormat: "dd-mm-yy",
 			defaultDate: retrieveNewerThanDate,
 			shortYearCutoff: 99,
-            dayNamesMin: ['<t>Su</t>', '<t>Mo</t>', '<t>Tu</t>', '<t>We</t>', '<t>Th</t>', '<t>Fr</t>', '<t>Sa</t>' ],
-            monthNamesShort: ['<t>Jan</t>', '<t>Feb</t>', '<t>Mar</t>', '<t>Apr</t>', '<t>May</t>', '<t>Jun</t>', '<t>Jul</t>', '<t>Aug</t>', '<t>Sep</t>', '<t>Oct</t>', '<t>Nov</t>', '<t>Dec</t>'],
-            prevText: '<t>Previous</t>',
-            nextText: '<t>Next</t>',
-            // One month with month/year menus, so 2009 is two clicks away
-            numberOfMonths: 1,
-            stepMonths: 1,
-            changeMonth: true,
-            changeYear: true,
             yearRange: '2009:' + new Date().getFullYear(),
-            firstDay: 1,
-            showOtherMonths: true,
             minDate: new Date(2009, 10, 1),
             maxDate: "today",
             // Picking a month or year sets the date too (same day), not only the view;
@@ -1676,7 +1800,7 @@ function initDatePicker() {
                 var cur = $(this).datepicker('getDate') || new Date();
                 var day = Math.min(cur.getDate(), new Date(year, month, 0).getDate());
                 $(this).datepicker('setDate', new Date(year, month - 1, day));
-            } });
+            } }));
     }
 }
 

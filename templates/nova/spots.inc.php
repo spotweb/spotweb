@@ -36,6 +36,7 @@
 
     if (!$noResults) {
         echo "\t\t\t<div class=\"spots\">".PHP_EOL;
+        require __DIR__.'/includes/watchlist-info.inc.php';
 
         if (!$pref_keep_watchlist && $can_use_watchlist) {
             echo '<div class="cardsNotice watchlistNotice">';
@@ -66,6 +67,11 @@
                 $seenChip = '<span class="seenchip" title="'._('opened on').' '.$tplHelper->formatDate($spot['seenstamp'], 'force_spotlist').'">'._('Opened').'</span>';
             } // if
 
+            $rating = '';
+            if ($spot['rating'] > 0) {
+                $rating = '<span class="rating" title="'.sprintf(ngettext('This spot has %d star', 'This spot has %d stars', $spot['rating']), $spot['rating']).'"><span style="width:'.$spot['rating'] * 10 .'%;"></span></span>';
+            }
+
             echo '<div class="spotCard '.$categoryCss.$newSpotClass.'">';
             if (!empty($thumbUrl)) {
                 echo '  <div class="thumb"><a onclick="openSpot(this,\''.$spotUrl.'\')" class="spotlink" href="'.$spotUrl.'">'
@@ -73,7 +79,7 @@
             }
             $badge = isset($spot['formatname']) ? $spot['formatname'] : SpotCategories::Cat2ShortDesc($spot['category'], $spot['subcata']);
             echo '  <div class="body">'
-                .'    <div class="chips"><span class="badge">'.htmlspecialchars((string) $badge).'</span><span class="newdot" title="'._('New').'"></span>'.$seenChip.'</div>'
+                .'    <div class="chips"><span class="badge">'.htmlspecialchars((string) $badge).'</span><span class="newdot" title="'._('New').'"></span>'.$seenChip.$rating.'</div>'
                 .'    <h3 class="title"><a onclick="openSpot(this,\''.$spotUrl.'\')" class="spotlink" href="'.$spotUrl.'">'.$spot['title'].'</a></h3>'; // title and poster come escaped from formatSpotHeader()
             echo '    <p class="meta"><span class="genre"><a href="'.$spot['subcaturl'].'">'.htmlspecialchars($spot['catdesc']).'</a></span>'
                 .'<span class="poster"><a href="'.$spot['posterurl'].'">'.$spot['poster'].'</a></span></p>';

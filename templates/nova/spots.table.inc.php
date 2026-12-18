@@ -47,6 +47,7 @@
     require __DIR__."/includes/empty-state.inc.php";
 } else { ?>
 			<div class="spots">
+				<?php require __DIR__.'/includes/watchlist-info.inc.php'; ?>
 				<table class="spots" summary="Spots">
 					<thead>
 						<tr class="head">
@@ -123,7 +124,7 @@ if ($nzbHandlerPrefsUrl !== '' && (!$tplHelper->allowed(SpotSecurity::spotsec_do
         if ($spot['rating'] == 0) {
             $rating = '';
         } elseif ($spot['rating'] > 0) {
-            $rating = '<span class="rating" title="'.sprintf(ngettext('This spot has %d star', 'This spot has %d stars', $spot['rating']), $spot['rating']).'"><span style="width:'.$spot['rating'] * 4 .'px;"></span></span>';
+            $rating = '<span class="rating" title="'.sprintf(ngettext('This spot has %d star', 'This spot has %d stars', $spot['rating']), $spot['rating']).'"><span style="width:'.$spot['rating'] * 10 .'%;"></span></span>';
         }
 
         if ($tplHelper->isModerated($spot)) {
@@ -166,7 +167,7 @@ if ($nzbHandlerPrefsUrl !== '' && (!$tplHelper->allowed(SpotSecurity::spotsec_do
 
         if ($settings->get('highlight') > 0 and $spot['commentcount'] >= $settings->get('highcount')) {
             echo "<td class='category'><a href='".$spot['caturl']."' title=\"".sprintf(_("Go to category '%s'"), $spot['catshortdesc']).'">'.$spot['catshortdesc'].'</a></td>'.
-        "<td class='title ".'hg1'.' '.$newSpotClass.' '.$tipTipClass."'><a data-cats='".$catData."' onclick='openSpot(this,\"".$spot['spoturl']."\")' href='".$spot['spoturl']."' title=\"".$spot['title']."\" class='spotlink'>".$reportSpam.$rating.$markSpot.$spot['title'].'</a></td>';
+        "<td class='title ".'hg1'.' '.$newSpotClass.' '.$tipTipClass."'><a data-cats='".$catData."' onclick='openSpot(this,\"".$spot['spoturl']."\")' href='".$spot['spoturl']."' title=\"".$spot['title']."\" class='spotlink'>".$reportSpam.$markSpot.'<span class="t">'.$spot['title'].'</span>'.$rating.'</a></td>';
 
             if ($show_editspot_button) {
                 echo "<td class='editspot ".'hg1'.' '.$newSpotClass.' '.$tipTipClass."'>";
@@ -185,7 +186,7 @@ if ($nzbHandlerPrefsUrl !== '' && (!$tplHelper->allowed(SpotSecurity::spotsec_do
                 if ($spot['isbeingwatched']) {
                     echo " style='display: none;'";
                 }
-                echo " title='"._('Position in watchlist (w)')."'> </a>";
+                echo " title='"._('Add to watchlist (w)')."'> </a>";
                 echo '</td>';
             }
 
@@ -253,7 +254,7 @@ if ($nzbHandlerPrefsUrl !== '' && (!$tplHelper->allowed(SpotSecurity::spotsec_do
             } // else
         } else {
             echo "<td class='category'><a href='".$spot['caturl']."' title=\"".sprintf(_("Go to category '%s'"), $spot['catshortdesc']).'">'.$spot['catshortdesc'].'</a></td>'.
-        "<td class='title ".$newSpotClass.' '.$tipTipClass."'><a data-cats='".$catData."' onclick='openSpot(this,\"".$spot['spoturl']."\")' href='".$spot['spoturl']."' title=\"".$spot['title']."\" class='spotlink'>".$reportSpam.$rating.$markSpot.$spot['title'].'</a></td>';
+        "<td class='title ".$newSpotClass.' '.$tipTipClass."'><a data-cats='".$catData."' onclick='openSpot(this,\"".$spot['spoturl']."\")' href='".$spot['spoturl']."' title=\"".$spot['title']."\" class='spotlink'>".$reportSpam.$markSpot.'<span class="t">'.$spot['title'].'</span>'.$rating.'</a></td>';
 
             if ($show_editspot_button) {
                 echo "<td class='editspot'>";
@@ -272,7 +273,7 @@ if ($nzbHandlerPrefsUrl !== '' && (!$tplHelper->allowed(SpotSecurity::spotsec_do
                 if ($spot['isbeingwatched']) {
                     echo " style='display: none;'";
                 }
-                echo " title='"._('Position in watchlist (w)')."'> </a>";
+                echo " title='"._('Add to watchlist (w)')."'> </a>";
                 echo '</td>';
             }
 

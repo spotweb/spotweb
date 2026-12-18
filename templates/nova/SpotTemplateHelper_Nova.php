@@ -85,6 +85,131 @@ class SpotTemplateHelper_Nova extends SpotTemplateHelper
 
     // getNumberSeparators
 
+    // What to look up on TMDB for a spot (its IMDb/TMDB link, else its title for movies and series),
+    // when the user has a TMDB token and wants the card
+    public function getTmdbReference(array $spot)
+    {
+        $prefs = $this->_currentSession['user']['prefs'];
+        if (trim((string) ($prefs['tmdb_api_key'] ?? '')) === '' || !($prefs['show_tmdb_card'] ?? true)) {
+            return null;
+        }
+
+        return Services_MediaInformation_TmdbCard::findReference($spot['website'] ?? '', $spot['description'] ?? '')
+            ?? Services_MediaInformation_TmdbCard::titleReference($spot['title'] ?? '', $spot['category'] ?? -1, $spot['subcatz'] ?? '');
+    }
+
+    // getTmdbReference
+
+    public function getTmdbCard($ref)
+    {
+        $prefs = $this->_currentSession['user']['prefs'];
+        $svc = new Services_MediaInformation_TmdbCard($this->_daoFactory->getCacheDao());
+
+        return $svc->getCard($ref, $prefs['tmdb_api_key'] ?? '', str_replace('_', '-', $prefs['user_language'] ?? 'en_US'));
+    }
+
+    // getTmdbCard
+
+    // The user's language for <html lang>, e.g. nl_NL -> nl-NL
+    public function getHtmlLang()
+    {
+        $lang = isset($this->_currentSession['user']['prefs']['user_language']) ? $this->_currentSession['user']['prefs']['user_language'] : 'en_US';
+
+        return preg_match('/^[a-z]{2}(_[A-Z]{2})?$/', $lang) ? str_replace('_', '-', $lang) : 'en';
+    }
+
+    // getHtmlLang
+
+    // Link to the current search without filter value $skip (an index in filterValueList)
+    public function getSearchUrlWithoutValue($skip)
+    {
+        $url = '?page=index'.$this->convertUnfilteredToQueryParams().$this->convertTreeFilterToQueryParams();
+        foreach ($this->_params['parsedsearch']['filterValueList'] as $i => $value) {
+            if ($i !== $skip) {
+                $url .= '&amp;search[value][]='.urlencode($value['fieldname']).':'.urlencode($value['operator']).':'
+                    .htmlspecialchars(urlencode($value['value']), ENT_QUOTES, 'utf-8');
+            } // if
+        } // foreach
+
+        return $url;
+    }
+
+    // getSearchUrlWithoutValue
+
+    public function isWatchlistView()
+    {
+        foreach ($this->_params['parsedsearch']['filterValueList'] ?? [] as $value) {
+            if (strtolower($value['fieldname']) == 'watch') {
+                return true;
+            } // if
+        } // foreach
+
+        return false;
+    }
+
+    // isWatchlistView
+
+    // The Spotnet smiley codes, shown as text emoji in nova
+    public function getSmileyEmoji()
+    {
+        $emoji = [
+            'biggrin'      => '😁',
+            'bloos'        => '😊',
+            'buigen'       => '🙇',
+            'censored'     => '🤐',
+            'clown'        => '🤡',
+            'confused'     => '😕',
+            'cool'         => '😎',
+            'exactly'      => '💯',
+            'frown'        => '😠',
+            'grijns'       => '😀',
+            'heh'          => '😅',
+            'huh'          => '🤨',
+            'klappen'      => '🙌',
+            'knipoog'      => '😉',
+            'kwijl'        => '🤤',
+            'lollig'       => '😆',
+            'maf'          => '😝',
+            'ogen'         => '😳',
+            'oops'         => '😬',
+            'pijl'         => '➡️',
+            'redface'      => '😱',
+            'respekt'      => '🙏',
+            'schater'      => '🤣',
+            'shiny'        => '😄',
+            'sleephappy'   => '😴',
+            'smile'        => '🙂',
+            'uitroepteken' => '❗',
+            'vlag'         => '🏳️',
+            'vraagteken'   => '❓',
+            'wink'         => '😜',
+        ];
+
+        // Only the codes core knows, in its order
+        $list = [];
+        foreach ($this->getThemeSmileyNames() as $name) {
+            if (isset($emoji[$name])) {
+                $list[$name] = $emoji[$name];
+            } // if
+        } // foreach
+
+        return $list;
+    }
+
+    // getSmileyEmoji
+
+    public function getSmileyRenderList()
+    {
+        $list = [];
+        foreach ($this->getSmileyEmoji() as $name => $emoji) {
+            $list[$name] = ['emoji' => $emoji];
+        } // foreach
+
+        return $list;
+    }
+
+    // getSmileyRenderList
+
     public function formatNumber($number, $decimals = 0)
     {
         list($dec, $thousands) = $this->getNumberSeparators();

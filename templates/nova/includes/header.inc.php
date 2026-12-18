@@ -1,5 +1,5 @@
 <!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 4.01//EN" "http://www.w3.org/TR/html4/strict.dtd">
-<html>
+<html lang="<?php echo $tplHelper->getHtmlLang(); ?>">
 	<head>
 		<meta http-equiv='Content-Type' content='text/html; charset=utf-8'>
 		<title>SpotWeb - <?php echo htmlspecialchars((string) $pagetitle, ENT_QUOTES, 'UTF-8', false); ?></title>

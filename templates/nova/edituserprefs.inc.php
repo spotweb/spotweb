@@ -93,6 +93,14 @@ if (!$dialogembedded) { ?>
 
 					<dt><label for="edituserprefsform[tmdb_api_key]"><?php echo _('TMDB API key'); ?></label></dt>
 					<dd><input type="text" name="edituserprefsform[tmdb_api_key]" value="<?php echo htmlspecialchars($edituserprefsform['tmdb_api_key'] ?? '', ENT_QUOTES); ?>"></dd>
+
+					<dt><label for="edituserprefsform[show_tmdb_card]"><?php echo _('Show movie and series information (TMDB)'); ?></label></dt>
+					<dd>
+						<input type="hidden" name="edituserprefsform[show_tmdb_card]" value="0">
+						<input type="checkbox" id="edituserprefsform[show_tmdb_card]" name="edituserprefsform[show_tmdb_card]" value="1" <?php if ($edituserprefsform['show_tmdb_card'] ?? true) {
+    echo 'checked="checked"';
+} ?>>
+					</dd>
 					
 					<dt><label for="edituserprefsform[perpage]"><?php echo _('Items per page?'); ?></label></dt>
 					<dd>

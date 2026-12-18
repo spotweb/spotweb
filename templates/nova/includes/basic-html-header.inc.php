@@ -11,7 +11,7 @@ if (!function_exists('authPageEnd')) {
     }
 }
 ?><!DOCTYPE html>
-<html>
+<html lang="<?php echo $tplHelper->getHtmlLang(); ?>">
 <head>
 	<meta charset="utf-8">
 	<meta name="viewport" content="width=device-width, initial-scale=1">
