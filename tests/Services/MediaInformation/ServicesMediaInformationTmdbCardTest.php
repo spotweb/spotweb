@@ -40,15 +40,15 @@ class ServicesMediaInformationTmdbCardTest extends TestCase
 
     private function matrix()
     {
-        return [200, ['id' => 603, 'title' => 'De Matrix', 'original_title' => 'The Matrix', 'release_date' => '1999-03-30',
-            'runtime' => 136, 'genres' => [['name' => 'Actie'], ['name' => 'Sciencefiction']], 'overview' => '',
-            'vote_average' => 8.234, 'vote_count' => 26000, 'poster_path' => '/abc.jpg', 'imdb_id' => 'tt0133093',
-            'tagline' => 'Welcome to the Real World.', 'backdrop_path' => '/bd.jpg', 'budget' => 63000000, 'revenue' => 463517383,
+        return [200, ['id'          => 603, 'title' => 'De Matrix', 'original_title' => 'The Matrix', 'release_date' => '1999-03-30',
+            'runtime'               => 136, 'genres' => [['name' => 'Actie'], ['name' => 'Sciencefiction']], 'overview' => '',
+            'vote_average'          => 8.234, 'vote_count' => 26000, 'poster_path' => '/abc.jpg', 'imdb_id' => 'tt0133093',
+            'tagline'               => 'Welcome to the Real World.', 'backdrop_path' => '/bd.jpg', 'budget' => 63000000, 'revenue' => 463517383,
             'belongs_to_collection' => ['name' => 'The Matrix Collection'], 'production_countries' => [['name' => 'United States of America']],
-            'release_dates' => ['results' => [['iso_3166_1' => 'US', 'release_dates' => [['type' => 3, 'certification' => 'R']]],
+            'release_dates'         => ['results' => [['iso_3166_1' => 'US', 'release_dates' => [['type' => 3, 'certification' => 'R']]],
                 ['iso_3166_1' => 'NL', 'release_dates' => [['type' => 5, 'certification' => ''], ['type' => 4, 'certification' => '16'], ['type' => 3, 'certification' => '12']]], ]],
             'credits' => ['cast' => [['name' => 'Keanu Reeves', 'character' => 'Neo', 'profile_path' => '/kr.jpg'], ['name' => 'Carrie-Anne Moss']],
-                'crew' => [['job' => 'Director', 'name' => 'Lana Wachowski'], ['job' => 'Editor', 'name' => 'Zach Staenberg']], ],
+                'crew'           => [['job' => 'Director', 'name' => 'Lana Wachowski'], ['job' => 'Editor', 'name' => 'Zach Staenberg']], ],
             'videos' => ['results' => [['site' => 'YouTube', 'type' => 'Teaser', 'key' => 'teaser1'],
                 ['site' => 'YouTube', 'type' => 'Trailer', 'key' => 'trailerA', 'official' => false],
                 ['site' => 'YouTube', 'type' => 'Trailer', 'key' => 'trailerB', 'official' => true], ]], ]];
@@ -67,7 +67,7 @@ class ServicesMediaInformationTmdbCardTest extends TestCase
     {
         $svc = $this->card();
         $svc->answers = [
-            'find/tt0133093'      => [200, ['movie_results' => [['id' => 603]], 'tv_results' => []]],
+            'find/tt0133093'           => [200, ['movie_results' => [['id' => 603]], 'tv_results' => []]],
             'movie/603?language=nl-NL' => $this->matrix(),
             'movie/603?language=en-US' => [200, ['overview' => 'A hacker learns the truth.']],
         ];
@@ -80,8 +80,10 @@ class ServicesMediaInformationTmdbCardTest extends TestCase
         $this->assertSame(['Lana Wachowski'], $card['makers']);
         $this->assertSame([['name' => 'Keanu Reeves', 'character' => 'Neo', 'photo' => '/kr.jpg'], ['name' => 'Carrie-Anne Moss', 'character' => '', 'photo' => '']], $card['cast']);
         $this->assertSame(['country' => 'NL', 'rating' => '12'], $card['certification'], 'Dutch theatrical rating first');
-        $this->assertSame(['Welcome to the Real World.', '/bd.jpg', 'The Matrix Collection', 63000000, 463517383, ['United States of America']],
-            [$card['tagline'], $card['backdrop'], $card['collection'], $card['budget'], $card['revenue'], $card['countries']]);
+        $this->assertSame(
+            ['Welcome to the Real World.', '/bd.jpg', 'The Matrix Collection', 63000000, 463517383, ['United States of America']],
+            [$card['tagline'], $card['backdrop'], $card['collection'], $card['budget'], $card['revenue'], $card['countries']]
+        );
         $this->assertSame('trailerB', $card['trailer'], 'official trailer first');
 
         // A second look comes from the cache
@@ -94,11 +96,11 @@ class ServicesMediaInformationTmdbCardTest extends TestCase
     {
         $svc = $this->card();
         $svc->answers = ['tv/1399' => [200, ['id' => 1399, 'name' => 'Game of Thrones', 'original_name' => 'Game of Thrones',
-            'first_air_date' => '2011-04-17', 'episode_run_time' => [60], 'number_of_seasons' => 8, 'overview' => 'Zeven koninkrijken.',
-            'created_by' => [['name' => 'David Benioff'], ['name' => 'D.B. Weiss']], 'poster_path' => '/../x"y.jpg',
-            'networks' => [['name' => 'HBO']], 'status' => 'Ended', 'next_episode_to_air' => null,
-            'last_episode_to_air' => ['season_number' => 8, 'episode_number' => 6, 'air_date' => '2019-05-19'],
-            'content_ratings' => ['results' => [['iso_3166_1' => 'US', 'rating' => 'TV-MA']]], ]]];
+            'first_air_date'                      => '2011-04-17', 'episode_run_time' => [60], 'number_of_seasons' => 8, 'overview' => 'Zeven koninkrijken.',
+            'created_by'                          => [['name' => 'David Benioff'], ['name' => 'D.B. Weiss']], 'poster_path' => '/../x"y.jpg',
+            'networks'                            => [['name' => 'HBO']], 'status' => 'Ended', 'next_episode_to_air' => null,
+            'last_episode_to_air'                 => ['season_number' => 8, 'episode_number' => 6, 'air_date' => '2019-05-19'],
+            'content_ratings'                     => ['results' => [['iso_3166_1' => 'US', 'rating' => 'TV-MA']]], ]]];
 
         $card = $svc->getCard('tv:1399', 'token', 'nl-NL');
         $this->assertSame(['tv', 'Game of Thrones', '2011', 60, 8], [$card['type'], $card['title'], $card['year'], $card['runtime'], $card['seasons']]);

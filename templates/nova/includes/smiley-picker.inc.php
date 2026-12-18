@@ -1,4 +1,5 @@
 <?php
+
 // Emoji buttons that add a Spotnet smiley code to the textarea with id $smileyTarget
 echo '<div class="smileyList">';
 foreach ($tplHelper->getSmileyEmoji() as $name => $emoji) {

@@ -1,4 +1,5 @@
 <?php
+
 // Explains the watchlist at the top of its own list (cards, table and empty state)
 if ($tplHelper->isWatchlistView()) {
     echo '<div class="cardsNotice watchlistInfo">'
