@@ -942,6 +942,7 @@ class SpotPage_newznabapi extends SpotPage_Abs
             if (!empty($attributes)) {
                 return [$name => ['@attributes' => $attributes]];
             }
+
             return [$name => $text];
         }
 
