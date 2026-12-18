@@ -45,6 +45,7 @@ class Notifications_Prowl extends Notifications_abs
                 $error = (is_array($notification) && isset($notification['error']) && is_string($notification['error']))
                     ? ': '.$notification['error']
                     : '';
+
                 throw new RuntimeException('Prowl notification delivery failed'.$error.'.');
             } // if
         } // foreach
@@ -77,6 +78,7 @@ class Notifications_Prowl extends Notifications_abs
         if (!curl_setopt_array($curl, $options)) {
             $error = curl_error($curl);
             curl_close($curl);
+
             throw new RuntimeException('Could not configure the Prowl API request: '.$error);
         } // if
 
@@ -94,6 +96,7 @@ class Notifications_Prowl extends Notifications_abs
             $errorCode = (is_array($errorResponse) && isset($errorResponse['code']))
                 ? ' ('.$errorResponse['code'].')'
                 : '';
+
             throw new RuntimeException('Prowl API returned HTTP '.$statusCode.$errorCode.'.');
         } // if
 
