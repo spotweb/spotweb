@@ -858,6 +858,7 @@ class ComposerStaticInit504c4440a019baf1c7be3e9f33abe7d1
         'Services_Image_Util' => __DIR__ . '/../..' . '/lib/services/Image/Services_Image_Util.php',
         'Services_MediaInformation_Abs' => __DIR__ . '/../..' . '/lib/services/MediaInformation/Services_MediaInformation_Abs.php',
         'Services_MediaInformation_Imdb' => __DIR__ . '/../..' . '/lib/services/MediaInformation/Services_MediaInformation_Imdb.php',
+        'Services_MediaInformation_TmdbCard' => __DIR__ . '/../..' . '/lib/services/MediaInformation/Services_MediaInformation_TmdbCard.php',
         'Services_MediaInformation_Tvmaze' => __DIR__ . '/../..' . '/lib/services/MediaInformation/Services_MediaInformation_Tvmaze.php',
         'Services_MediaInformation_Tvrage' => __DIR__ . '/../..' . '/lib/services/MediaInformation/Services_MediaInformation_Tvrage.php',
         'Services_Nntp_ClientPool' => __DIR__ . '/../..' . '/lib/services/Nntp/Services_Nntp_ClientPool.php',
