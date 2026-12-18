@@ -156,7 +156,7 @@
 
 				<div><input type="hidden" id="search-tree" name="search[tree]" value="<?php echo $tplHelper->categoryListToDynatree(); ?>"></div>
 
-					<div class="search"><input class='searchbox' type="text" name="search[text]" value="<?php echo htmlspecialchars($searchText); ?>" placeholder="<?php echo _('Search spots'); ?>" aria-label="<?php echo _('Search spots'); ?>"><input type='submit' class="filtersubmit" value='<?php echo _('Within filter'); ?>' onclick='$("#searchfilter-includeprevfilter-toggle").val("true");' title='<?php echo _('Search within current filters'); ?>'><input type='submit' class="filtersubmit default" onclick='$("#searchfilter-includeprevfilter-toggle").val(""); return true;' value='<?php echo _('Search'); ?>' title='<?php echo _('Search'); ?>'></div>
+					<div class="search"><input class='searchbox' type="text" name="search[text]" autocomplete="off" data-history-remove="<?php echo htmlspecialchars(_('Remove from search history'), ENT_QUOTES); ?>" value="<?php echo htmlspecialchars($searchText); ?>" placeholder="<?php echo _('Search spots'); ?>" aria-label="<?php echo _('Search spots'); ?>"><input type='submit' class="filtersubmit" value='<?php echo _('Within filter'); ?>' onclick='$("#searchfilter-includeprevfilter-toggle").val("true");' title='<?php echo _('Search within current filters'); ?>'><input type='submit' class="filtersubmit default" onclick='$("#searchfilter-includeprevfilter-toggle").val(""); return true;' value='<?php echo _('Search'); ?>' title='<?php echo _('Search'); ?>'></div>
 
 					<div class="sidebarPanel advancedSearch">
 					<h4><a class="toggle" onclick="toggleSidebarPanel('.advancedSearch')" title="<?php echo _("Close 'Advanced Search'"); ?>">[x]</a><?php echo _('Search on:'); ?></h4>
@@ -262,11 +262,15 @@ if ($showSabBar) {
 					<span class="sabStat sabTime"><span class="label"><?php echo _('ETA'); ?></span><span class="value eta">-</span></span>
 					<span class="sabCurrent"><span class="sabCurrentTop"><span class="name"></span><span class="pct"></span></span><span class="sabBar"><span class="fill"></span></span></span>
 					<span class="sabStat sabDisk"><span class="label"><?php echo _('Free storage'); ?></span><span class="value diskspace">-</span></span>
+<?php // SABnzbd category for the next sends; "Automatic" keeps Spotweb's own category mapping
+    if (in_array($nzbAction, ['push-sabnzbd', 'client-sabnzbd'])) { ?>
+					<label class="sabCat"><span class="lbl"><?php echo _('Category'); ?></span><select name="sabCategory" data-default-label="<?php echo htmlspecialchars(_('Default'), ENT_QUOTES); ?>" title="<?php echo htmlspecialchars(_('SABnzbd category for NZBs you send'), ENT_QUOTES); ?>"><option value=""><?php echo _('Automatic'); ?></option></select></label>
+<?php } ?>
 <?php // SABnzbd takes a percentage or MB/s, NZBGet KB/s, NZBVortex can't set a limit
     if ($nzbAction == 'nzbget') { ?>
-					<label class="sabLimit"><?php echo _('Speed limit'); ?> <input type="number" min="0" name="speedLimit" placeholder="-"> KB/s</label>
+					<label class="sabLimit"><?php echo _('Speed limit'); ?> <input type="number" min="0" name="speedLimit" placeholder="-" title="<?php echo htmlspecialchars(_('Speed limit'), ENT_QUOTES); ?>"> KB/s</label>
 <?php } elseif ($nzbAction != 'nzbvortex') { ?>
-					<label class="sabLimit"><?php echo _('Speed limit'); ?> <input type="number" min="0" max="100" step="any" name="speedLimit" placeholder="-"> <select name="speedLimitUnit" aria-label="<?php echo htmlspecialchars(_('Speed limit unit'), ENT_QUOTES); ?>"><option value="%">%</option><option value="M">MB/s</option></select></label>
+					<label class="sabLimit"><?php echo _('Speed limit'); ?> <input type="number" min="0" max="100" step="any" name="speedLimit" placeholder="-" title="<?php echo htmlspecialchars(_('Speed limit'), ENT_QUOTES); ?>"> <select name="speedLimitUnit" aria-label="<?php echo htmlspecialchars(_('Speed limit unit'), ENT_QUOTES); ?>"><option value="%">%</option><option value="M">MB/s</option></select></label>
 <?php } ?>
 					<button type="button" class="sabPause" data-ready="false"><?php echo _('Pause'); ?></button>
 					<button type="button" class="sabQueueToggle" aria-expanded="false"><?php echo _('Queue'); ?> <span class="mb"></span></button>

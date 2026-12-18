@@ -2686,3 +2686,12 @@ msgstr "Eenheid snelheidslimiet"
 msgid "Password SABnzbd needs to unpack this download (optional)"
 msgstr "Wachtwoord dat SABnzbd nodig heeft om deze download uit te pakken (optioneel)"
 
+msgid "Automatic"
+msgstr "Automatisch"
+
+msgid "SABnzbd category for NZBs you send"
+msgstr "SABnzbd-categorie voor NZB's die je verstuurt"
+
+msgid "Remove from search history"
+msgstr "Uit zoekgeschiedenis verwijderen"
+

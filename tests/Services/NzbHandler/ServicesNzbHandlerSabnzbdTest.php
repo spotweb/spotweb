@@ -43,6 +43,16 @@ class ServicesNzbHandlerSabnzbdTest extends TestCase
         $this->assertSame('s3cr3t', $property->getValue($handler));
     }
 
+    public function testJobCategoryIsTrimmed()
+    {
+        $handler = new Services_NzbHandler_Clientsabnzbd($this->settings(), $this->nzbHandling('client-sabnzbd'));
+        $handler->setJobCategory(' films ');
+
+        $property = new ReflectionProperty(Services_NzbHandler_abs::class, '_jobCategory');
+        $property->setAccessible(true);
+        $this->assertSame('films', $property->getValue($handler));
+    }
+
     /** @dataProvider passwordHints */
     public function testPasswordHintFromSpot($title, $description, $expected)
     {

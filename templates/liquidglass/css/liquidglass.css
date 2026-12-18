@@ -446,6 +446,18 @@ html[data-style="glass"] div.details .spotactions label.nzbPasswordField.found {
 html[data-style="glass"] #overlay div.details .spotactions label.nzbPasswordField { height: 30px; font-size: 12px; }
 html[data-style="glass"] #overlay div.details .spotactions label.nzbPasswordField input.nzbPassword { height: 22px; width: 128px; font-size: 12px; }
 
+/* Recent searches: a floating glass sheet under the search field */
+html[data-style="glass"] #filterform ul.searchHistory {
+    border-color: var(--panel-border);
+    border-radius: 18px;
+    background-image: var(--glass-sheen);
+    background-color: var(--surface-solid);
+    -webkit-backdrop-filter: var(--glass-blur);
+    backdrop-filter: var(--glass-blur);
+    box-shadow: inset 0 1px 0 var(--glass-edge), inset 0 0 0 1px var(--glass-rim), var(--shadow-pop);
+}
+html[data-style="glass"] #filterform ul.searchHistory li { border-radius: 12px; }
+
 /* Download-client bar: frosted second row, glass pills and a floating glass queue */
 html[data-style="glass"] #toolbar > .sabStatusBar {
     border-top-color: var(--topbar-border);
@@ -458,7 +470,9 @@ html[data-style="glass"] .sabStatusBar .sabPause,
 html[data-style="glass"] .sabStatusBar .sabQueueToggle,
 html[data-style="glass"] .sabNav button { border-radius: 999px; }
 html[data-style="glass"] #toolbar .sabStatusBar .sabLimit input,
-html[data-style="glass"] #toolbar .sabStatusBar .sabLimit select { border-radius: 999px; }
+html[data-style="glass"] #toolbar .sabStatusBar .sabLimit select,
+html[data-style="glass"] #toolbar .sabStatusBar .sabCat select { border-radius: 999px; }
+html[data-style="glass"] #toolbar .sabStatusBar .sabCat select.chosen { background-color: var(--accent-weak); box-shadow: 0 0 0 1px var(--accent) inset; }
 html[data-style="glass"] .sabState { border: 1px solid var(--glass-edge-low); background-color: var(--surface); -webkit-backdrop-filter: var(--glass-blur-soft); backdrop-filter: var(--glass-blur-soft); }
 html[data-style="glass"] .sabStatusBar .sabQueuePop {
     border: 1px solid var(--panel-border);

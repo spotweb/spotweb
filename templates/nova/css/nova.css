@@ -709,6 +709,42 @@ ul.dynatree-container span.dynatree-icon { display: none; }
     background: var(--topbar-2) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%239AA1AD' stroke-width='2'%3E%3Ccircle cx='11' cy='11' r='7'/%3E%3Cpath d='M20 20l-3.5-3.5'/%3E%3C/svg%3E") no-repeat 12px center;
 }
 #filterform div.search:focus-within { border-color: var(--accent); }
+#filterform div.search { position: relative; }
+
+/* Recent searches, in place of the browser's own unstyled list */
+#filterform ul.searchHistory {
+    position: absolute;
+    top: calc(100% + 6px);
+    left: 0;
+    z-index: 1060;
+    width: min(420px, 100%);
+    margin: 0;
+    padding: 6px;
+    border: 1px solid var(--border);
+    border-radius: var(--radius-lg, var(--radius));
+    background: var(--surface);
+    box-shadow: var(--shadow-pop);
+    list-style: none;
+}
+#filterform ul.searchHistory[hidden] { display: none; }
+#filterform ul.searchHistory li {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    height: 34px;
+    padding: 0 6px 0 10px;
+    border-radius: var(--radius);
+    color: var(--text);
+    font-size: 14px;
+    cursor: pointer;
+}
+#filterform ul.searchHistory li::before { content: ""; flex: 0 0 14px; height: 14px; background: var(--muted); -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round'%3E%3Ccircle cx='12' cy='12' r='9'/%3E%3Cpath d='M12 7v5l3 2'/%3E%3C/svg%3E") center / contain no-repeat; mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round'%3E%3Ccircle cx='12' cy='12' r='9'/%3E%3Cpath d='M12 7v5l3 2'/%3E%3C/svg%3E") center / contain no-repeat; }
+#filterform ul.searchHistory li .text { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#filterform ul.searchHistory li:hover, #filterform ul.searchHistory li.active { background: var(--accent-weak); color: var(--selected-fg); }
+#filterform ul.searchHistory button.remove { flex: 0 0 auto; width: 24px; height: 24px; padding: 0; border: 0; border-radius: 999px; background: transparent; color: var(--muted); visibility: hidden; }
+#filterform ul.searchHistory li:hover button.remove, #filterform ul.searchHistory li.active button.remove { visibility: visible; }
+#filterform ul.searchHistory button.remove::before { content: ""; display: block; width: 10px; height: 10px; margin: auto; background: currentColor; -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 14 14'%3E%3Cpath d='M3 3l8 8M11 3l-8 8' stroke='black' stroke-width='1.6'/%3E%3C/svg%3E") center / contain no-repeat; mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 14 14'%3E%3Cpath d='M3 3l8 8M11 3l-8 8' stroke='black' stroke-width='1.6'/%3E%3C/svg%3E") center / contain no-repeat; }
+#filterform ul.searchHistory button.remove:hover { background: var(--surface-2); color: var(--text); }
 #filterform input.searchbox {
     flex: 1 1 auto;
     min-width: 0;
@@ -2159,6 +2195,23 @@ table.spots tbody tr.seenspot:hover td.title a { color: var(--text-2); }
 .sabStatusBar .sabLimit { display: inline-flex; flex: 0 0 auto; align-items: center; gap: 6px; color: var(--topbar-muted); font-size: 12px; }
 #toolbar .sabStatusBar .sabLimit input { width: 72px; height: 28px; padding: 0 6px; text-align: right; }
 #toolbar .sabStatusBar .sabLimit select { width: auto; height: 28px; padding: 0 4px; font-size: 12px; }
+.sabStatusBar .sabCat { display: inline-flex; flex: 0 0 auto; align-items: center; gap: 6px; color: var(--topbar-muted); font-size: 12px; }
+/* A tag icon instead of the word, to leave room for the current download */
+.sabStatusBar .sabCat .lbl { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.sabStatusBar .sabCat::before { content: ""; width: 15px; height: 15px; background: currentColor; -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M20.6 13.4l-7.2 7.2a2 2 0 0 1-2.8 0L3 13V3h10l7.6 7.6a2 2 0 0 1 0 2.8z'/%3E%3Ccircle cx='7.5' cy='7.5' r='1.5'/%3E%3C/svg%3E") center / contain no-repeat; mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M20.6 13.4l-7.2 7.2a2 2 0 0 1-2.8 0L3 13V3h10l7.6 7.6a2 2 0 0 1 0 2.8z'/%3E%3Ccircle cx='7.5' cy='7.5' r='1.5'/%3E%3C/svg%3E") center / contain no-repeat; }
+.sabStatusBar .sabCurrent { min-width: 120px; }
+/* Narrower screens: drop the extras first so the buttons stay on screen */
+@media (max-width: 1600px) {
+    .sabStatusBar .sabSpark, .sabStatusBar .sabTime + .sabTime { display: none; }
+    .sabStatusBar .sabLimit { font-size: 0; }
+    #toolbar .sabStatusBar .sabLimit input, #toolbar .sabStatusBar .sabLimit select { font-size: 12px; }
+}
+@media (max-width: 1360px) {
+    .sabStatusBar .sabDisk { display: none; }
+    #toolbar > .sabStatusBar { gap: 12px; }
+}
+#toolbar .sabStatusBar .sabCat select { width: auto; max-width: 120px; height: 28px; padding: 0 6px; font-size: 12px; }
+#toolbar .sabStatusBar .sabCat select.chosen { border-color: var(--accent); color: var(--selected-fg); font-weight: 600; }
 .sabStatusBar .sabPause, .sabStatusBar .sabQueueToggle { flex: 0 0 auto; height: 30px; padding: 0 12px; font-size: 13px; }
 /* Room reserved for values that arrive later, so the bar does not shift when they come in */
 .sabStatusBar .sabPause[data-ready="false"] { visibility: hidden; }

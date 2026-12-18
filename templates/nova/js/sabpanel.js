@@ -60,6 +60,41 @@ $(function () {
     });
 });
 
+// SABnzbd category for sent NZBs; empty means Spotweb picks one from the spot
+function sabSelectedCategory() {
+    if (!$(".sabStatusBar select[name=sabCategory]").length) { return ''; }
+    try { return localStorage.getItem('spotweb_sabcategory') || ''; } catch (e) { return ''; }
+}
+
+var sabCategoriesLoaded = false;
+function sabLoadCategories() {
+    var $sel = $(".sabStatusBar select[name=sabCategory]");
+    if (!$sel.length || sabCategoriesLoaded) { return; }
+    $.getJSON(sabBaseURL() + '&action=getcategories', function (json) {
+        if (!json || !$.isArray(json.categories)) { return; }
+        sabCategoriesLoaded = true;
+        var current = sabSelectedCategory();
+        $sel.find('option:not([value=""])').remove();
+        $.each(json.categories, function (i, cat) {
+            cat = String(cat);
+            $('<option></option>').val(cat).text(cat === '*' ? ($sel.data('default-label') || cat) : cat).appendTo($sel);
+        });
+        // A category that no longer exists in SABnzbd falls back to automatic
+        $sel.val($sel.find('option').filter(function () { return this.value === current; }).length ? current : '');
+    });
+}
+
+$(function () {
+    var $sel = $(".sabStatusBar select[name=sabCategory]");
+    if (!$sel.length) { return; }
+    var current = sabSelectedCategory();
+    if (current !== '') { $('<option></option>').val(current).text(current === '*' ? ($sel.data('default-label') || current) : current).appendTo($sel); $sel.val(current); }
+    $sel.on('change', function () {
+        try { localStorage.setItem('spotweb_sabcategory', $sel.val() || ''); } catch (e) {}
+        $sel.toggleClass('chosen', ($sel.val() || '') !== '');
+    }).toggleClass('chosen', current !== '');
+});
+
 // Download-client status bar, a second row under the toolbar
 var sabSpeedHistory = [];
 var sabTimer = null;
@@ -141,6 +176,7 @@ function toggleSabBar(open) {
     $("#toolbar .sabToggle").attr('aria-pressed', open ? 'true' : 'false');
     try { localStorage.setItem('spotweb_sabbar', open ? '1' : '0'); } catch (e) {}
     if (open) {
+        sabLoadCategories();
         updateSabPanel(1, SAB_QUEUE_LIMIT);
     } else {
         sabShowQueue(false);
@@ -171,7 +207,7 @@ function sabScheduleUpdate(start, limit) {
     if (sabTimer) { clearTimeout(sabTimer); }
     sabTimer = setTimeout(function () {
         if (!sabBarOpen()) { return; }
-        if ($(".sabLimit input, .sabLimit select").is(":focus")) { sabScheduleUpdate(start, limit); return; }
+        if ($(".sabLimit input, .sabLimit select, .sabCat select").is(":focus")) { sabScheduleUpdate(start, limit); return; }
         updateSabPanel(start, limit);
     }, SAB_INTERVAL);
 }

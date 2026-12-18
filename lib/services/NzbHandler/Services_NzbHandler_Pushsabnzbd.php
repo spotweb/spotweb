@@ -27,7 +27,7 @@ class Services_NzbHandler_Pushsabnzbd extends Services_NzbHandler_abs
 
         $nzb = $this->prepareNzb($fullspot, $nzblist);
         $title = urlencode($this->cleanForFileSystem($fullspot['title']));
-        $category = urlencode($this->convertCatToSabnzbdCat($fullspot));
+        $category = urlencode($this->_jobCategory !== '' ? $this->_jobCategory : $this->convertCatToSabnzbdCat($fullspot));
 
         // Prepare sab url for addfile
         $url = $this->_sabnzbd['url'].'api?mode=addfile&apikey='.$this->_sabnzbd['apikey'].'&output=json&nzbname='.$title.'&cat='.$category;
@@ -408,10 +408,14 @@ class Services_NzbHandler_Pushsabnzbd extends Services_NzbHandler_abs
      */
     public function getBuiltinCategories()
     {
-        $output = $this->querySabnzbd('mode=queue&output=json');
-        $response = json_decode($output, true);
-
-        $categories = $response['queue']['categories'];
+        // mode=get_cats is the documented call; older versions listed them in the queue
+        $response = json_decode($this->querySabnzbd('mode=get_cats&output=json'), true);
+        if (isset($response['categories']) && is_array($response['categories'])) {
+            $categories = $response['categories'];
+        } else {
+            $response = json_decode($this->querySabnzbd('mode=queue&output=json'), true);
+            $categories = isset($response['queue']['categories']) && is_array($response['queue']['categories']) ? $response['queue']['categories'] : [];
+        } // else
 
         $result = [];
         $result['readonly'] = true;	// inform the GUI to not allow adding of adhoc categories

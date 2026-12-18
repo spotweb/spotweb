@@ -139,6 +139,7 @@ try {
                     'messageids'  => $req->getDef('messageids', null),
                     'action'      => $req->getDef('action', 'display'),
                     'password'    => $req->getDef('password', ''),
+                    'category'    => $req->getDef('category', ''),
                     'username'    => $req->getDef('username', ''),
                     'apikey'      => $req->getDef('apikey', ''), ]
             );
