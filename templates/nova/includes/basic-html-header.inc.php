@@ -11,7 +11,7 @@ if (!function_exists('authPageEnd')) {
     }
 }
 ?><!DOCTYPE html>
-<html>
+<html<?php echo $tplHelper->getHtmlStyleAttributes(); ?>>
 <head>
 	<meta charset="utf-8">
 	<meta name="viewport" content="width=device-width, initial-scale=1">
@@ -24,10 +24,14 @@ if (!function_exists('authPageEnd')) {
 	try {
 	  var pref = localStorage.getItem('spotweb_theme') || 'auto';
 	  document.documentElement.setAttribute('data-theme', pref === 'auto' ? (window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light') : pref);
-	  document.documentElement.setAttribute('data-style', localStorage.getItem('spotweb_style') || 'soft');
+	  if (!document.documentElement.hasAttribute('data-style-locked')) {
+	    document.documentElement.setAttribute('data-style', localStorage.getItem('spotweb_style') || 'soft');
+	  }
 	} catch (e) {}
 	</script>
-	<link rel="stylesheet" href="<?php echo htmlspecialchars($tplHelper->getThemeAssetPath('css/nova.css'), ENT_QUOTES, 'UTF-8'); ?>">
+<?php foreach ($tplHelper->getThemeHeaderCssFiles() as $cssFile) { ?>
+	<link rel="stylesheet" href="<?php echo htmlspecialchars($cssFile, ENT_QUOTES, 'UTF-8'); ?>">
+<?php } ?>
 	<style><?php echo $settings->get('customcss'); ?></style>
 </head>
 <body class="nova-theme authBody">

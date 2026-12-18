@@ -22,13 +22,16 @@ class SpotThemeNovaTest extends TestCase
     public function testNovaSelectionPermissionIsAddedForAuthenticatedUsers()
     {
         $connection = $this->getMockForAbstractClass(dbeng_abs::class);
-        $connection->expects($this->once())
-            ->method('singleQuery')
-            ->with($this->stringContains("objectid='nova'"))
-            ->willReturn(false);
-        $connection->expects($this->once())
-            ->method('rawExec')
-            ->with($this->stringContains("'nova'"));
+        $novaQueries = 0;
+        $novaInserts = 0;
+        $connection->method('singleQuery')->willReturnCallback(function ($sql) use (&$novaQueries) {
+            $novaQueries += (strpos($sql, "objectid='nova'") !== false) ? 1 : 0;
+
+            return false;
+        });
+        $connection->method('rawExec')->willReturnCallback(function ($sql) use (&$novaInserts) {
+            $novaInserts += (strpos($sql, "'nova'") !== false) ? 1 : 0;
+        });
 
         $daoFactory = $this->getMockForAbstractClass(Dao_Factory::class);
         $daoFactory->method('getConnection')->willReturn($connection);
@@ -39,16 +42,19 @@ class SpotThemeNovaTest extends TestCase
 
         $upgrade = new Services_Upgrade_Users($daoFactory, $settings);
         $upgrade->updateSecurityGroups(false);
+
+        $this->assertSame(1, $novaQueries);
+        $this->assertSame(1, $novaInserts);
     }
 
     public function testNovaSelectionPermissionIsNotDuplicated()
     {
         $connection = $this->getMockForAbstractClass(dbeng_abs::class);
-        $connection->expects($this->once())
-            ->method('singleQuery')
-            ->with($this->stringContains("objectid='nova'"))
-            ->willReturn(true);
-        $connection->expects($this->never())->method('rawExec');
+        $novaInserts = 0;
+        $connection->method('singleQuery')->willReturn(true);
+        $connection->method('rawExec')->willReturnCallback(function ($sql) use (&$novaInserts) {
+            $novaInserts += (strpos($sql, "'nova'") !== false) ? 1 : 0;
+        });
 
         $daoFactory = $this->getMockForAbstractClass(Dao_Factory::class);
         $daoFactory->method('getConnection')->willReturn($connection);
@@ -59,5 +65,7 @@ class SpotThemeNovaTest extends TestCase
 
         $upgrade = new Services_Upgrade_Users($daoFactory, $settings);
         $upgrade->updateSecurityGroups(false);
+
+        $this->assertSame(0, $novaInserts);
     }
 }
