@@ -57,4 +57,29 @@ class SpotPageNewznabApiCapabilitiesTest extends TestCase
         $this->assertSame('50', (string) $result->limits['default']);
         $this->assertSame('1000', (string) $result->categories->category[0]['id']);
     }
+
+    public function testXmlElementToArrayPreservesRepeatedElementsAttributesAndText()
+    {
+        $ref = new ReflectionClass(SpotPage_newznabapi::class);
+        $page = $ref->newInstanceWithoutConstructor();
+        $method = $ref->getMethod('xmlElementToArray');
+        $method->setAccessible(true);
+
+        $doc = new DOMDocument('1.0', 'utf-8');
+        $doc->loadXML('<root><category id="1000"><subcat id="1010">Movies</subcat><subcat id="1020">Series</subcat></category><category id="2000" /></root>');
+
+        $result = $method->invoke($page, $doc->documentElement);
+
+        $this->assertSame([
+            'root' => [
+                'category' => [
+                    ['subcat' => [
+                        ['@attributes' => ['id' => '1010'], '@text' => 'Movies'],
+                        ['@attributes' => ['id' => '1020'], '@text' => 'Series'],
+                    ], '@attributes' => ['id' => '1000']],
+                    ['@attributes' => ['id' => '2000']],
+                ],
+            ],
+        ], $result);
+    }
 }

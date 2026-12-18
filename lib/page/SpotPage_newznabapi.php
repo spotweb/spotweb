@@ -888,11 +888,71 @@ class SpotPage_newznabapi extends SpotPage_Abs
         } // foreach
         if ($outputtype == 'json') {
             $this->sendContentTypeHeader('json');
-            echo Laminas\Xml2Json\Xml2Json::fromXml($doc->saveXML(), false);
+            $json = json_encode(
+                $this->xmlElementToArray($doc->documentElement),
+                JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP
+            );
+            if ($json === false) {
+                throw new RuntimeException('Could not encode Newznab capabilities as JSON: '.json_last_error_msg());
+            }
+            echo $json;
         } else {
             $this->sendContentTypeHeader('xml');
             echo $doc->saveXML();
         }
+    }
+
+    private function xmlElementToArray(DOMElement $element)
+    {
+        $name = $element->localName ?: $element->nodeName;
+        $attributes = [];
+        foreach ($element->attributes as $attribute) {
+            $attributes[$attribute->localName ?: $attribute->nodeName] = trim($attribute->value);
+        }
+
+        $text = '';
+        $children = [];
+        $repeatedChildren = [];
+        foreach ($element->childNodes as $child) {
+            if ($child->nodeType === XML_TEXT_NODE || $child->nodeType === XML_CDATA_SECTION_NODE) {
+                $text .= $child->nodeValue;
+                continue;
+            }
+            if (!($child instanceof DOMElement)) {
+                continue;
+            }
+
+            $childName = $child->localName ?: $child->nodeName;
+            $childValue = $this->xmlElementToArray($child)[$childName];
+            if (!array_key_exists($childName, $children)) {
+                $children[$childName] = $childValue;
+            } elseif (!isset($repeatedChildren[$childName])) {
+                $repeatedChildren[$childName] = true;
+                $children[$childName] = [$children[$childName], $childValue];
+            } else {
+                $children[$childName][] = $childValue;
+            }
+        }
+
+        $text = trim($text);
+        if (empty($children)) {
+            if (!empty($attributes) && $text !== '') {
+                return [$name => ['@attributes' => $attributes, '@text' => $text]];
+            }
+            if (!empty($attributes)) {
+                return [$name => ['@attributes' => $attributes]];
+            }
+            return [$name => $text];
+        }
+
+        if (!empty($attributes)) {
+            $children['@attributes'] = $attributes;
+        }
+        if ($text !== '') {
+            $children['@text'] = $text;
+        }
+
+        return [$name => $children];
     }
 
     // caps
