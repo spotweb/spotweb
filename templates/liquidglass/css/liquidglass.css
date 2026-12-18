@@ -200,6 +200,16 @@ html[data-style="glass"] body::before {
         radial-gradient(30vmax 30vmax at 50% 80%, var(--blob-3), transparent 70%);
     filter: blur(40px);
     animation: glass-drift 40s ease-in-out infinite alternate;
+    /* Same point in the drift on every page, so a new page doesn't make the background jump */
+    animation-delay: var(--page-clock, 0s);
+}
+
+/* Moving to another page (a filter, a search, paging) cross-fades in browsers that
+   support it, instead of a flash of the half-built page */
+@view-transition { navigation: auto; }
+::view-transition-old(root), ::view-transition-new(root) { animation-duration: 0.16s; }
+@media (prefers-reduced-motion: reduce) {
+    @view-transition { navigation: none; }
 }
 @keyframes glass-drift {
     0% { transform: translate3d(0, 0, 0) rotate(0deg); }

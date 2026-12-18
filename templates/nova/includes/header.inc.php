@@ -38,6 +38,9 @@
 		      document.documentElement.setAttribute('data-style', localStorage.getItem('spotweb_style') || 'soft');
 		    }
 		  } catch(e) {}
+		  // Animations that run across pages (Liquid Glass' drifting background) continue
+		  // where the previous page left off instead of jumping back to the start
+		  try { document.documentElement.style.setProperty('--page-clock', (-(Date.now() % 80000) / 1000) + 's'); } catch(e) {}
 		  // Fetch the style's font right away, so text doesn't change width after the first paint
 		  try {
 		    var fonts = { soft: 'nunito', graphite: 'inter', retro: 'jetbrains-mono', cinema: 'outfit', bold: 'space-grotesk', glass: 'inter' };
