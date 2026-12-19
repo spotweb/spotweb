@@ -440,6 +440,11 @@ class Services_Providers_Http
                 return [$http_code, false];
             } // if
 
+            // Not modified: a 304 has no body, so return the cached copy
+            if ($http_code == 304 && isset($content['content'])) {
+                $data = $content['content'];
+            } // if
+
             /*
              * A ttl > 0 is specified, meaning we are allowed to
              * store resources in the cache
