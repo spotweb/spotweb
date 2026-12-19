@@ -64,8 +64,7 @@ $(function () {
 
 // SABnzbd category for sent NZBs; empty means Spotweb picks one from the spot
 function sabSelectedCategory() {
-    if (!$(".sabStatusBar select[name=sabCategory]").length) { return ''; }
-    try { return localStorage.getItem('spotweb_sabcategory') || ''; } catch (e) { return ''; }
+    return $(".sabStatusBar select[name=sabCategory]").val() || '';
 }
 
 var sabCategoriesLoaded = false;
@@ -85,14 +84,15 @@ function sabLoadCategories() {
             $('<option></option>').val(cat).text(cat === '*' ? ($sel.data('default-label') || cat) : cat).appendTo($sel);
         });
         // A category that no longer exists in SABnzbd falls back to automatic
-        $sel.val($sel.find('option').filter(function () { return this.value === current; }).length ? current : '');
+        $sel.val($sel.find('option').filter(function () { return this.value === current; }).length ? current : '').trigger('change');
     });
 }
 
 $(function () {
     var $sel = $(".sabStatusBar select[name=sabCategory]");
     if (!$sel.length) { return; }
-    var current = sabSelectedCategory();
+    var current = '';
+    try { current = localStorage.getItem('spotweb_sabcategory') || ''; } catch (e) {}
     if (current !== '') { $('<option></option>').val(current).text(current === '*' ? ($sel.data('default-label') || current) : current).appendTo($sel); $sel.val(current); }
     $sel.on('change', function () {
         try { localStorage.setItem('spotweb_sabcategory', $sel.val() || ''); } catch (e) {}

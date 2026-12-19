@@ -123,9 +123,6 @@ msgstr "Maart"
 msgid "April"
 msgstr "April"
 
-msgid "May"
-msgstr "Mei"
-
 msgid "June"
 msgstr "Juni"
 
