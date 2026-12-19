@@ -681,10 +681,8 @@ function attachAdvancedSearchBehaviour(BetweenText, AndText) {
 	$("input[name='search[unfiltered]']").click(function() {
 		if($("input[name='search[unfiltered]']").prop('checked')) {
 			$("div#tree").hide();
-			$("ul.clearCategories label").html('<t>Use categories</t>');
 		} else {
 			$("div#tree").show();
-			$("ul.clearCategories label").html("<t>Don't use categories</t>");
 		}
 
         return true;
@@ -744,7 +742,8 @@ $(document).on('click', function (e) {
 // Labels in the search panel have no "for"; let them toggle their input
 $(document).on('click', '.sidebarPanel ul.search li > label', function () {
 	var $input = $(this).siblings('input[type=radio], input[type=checkbox]').first();
-	if ($input.length) { $input.trigger('click'); }
+	// Native click: jQuery 1.8's trigger runs the handlers before a checkbox changes
+	if ($input.length) { $input[0].click(); }
 });
 
 $(document).on('keydown', 'input.nzbPassword', function (e) {
@@ -755,7 +754,7 @@ $(document).on('keydown', 'input.nzbPassword', function (e) {
 });
 
 function downloadSabnzbd(id,url, dltype) {
-	$(".sab_"+id).removeClass("succes").addClass("loading");
+	$(".sab_"+id).removeClass("succes failure").addClass("loading");
 
 	// Unpack password from the spot's detail view, when one was filled in
 	var password = $.trim($('input.nzbPassword[data-spotid="' + id + '"]').first().val() || '');
@@ -789,6 +788,10 @@ function downloadSabnzbd(id,url, dltype) {
             }
         },
         error: function (data) {
+            // client-sabnzbd: the browser cannot read the answer of another site, so this is no failure
+            if (dltype == 'client-sabnzbd') {
+                return;
+            }
             alert(data.responseText);
             $(".sab_" + id).removeClass("loading").addClass("failure");
         }
@@ -1160,22 +1163,32 @@ $(function() {
 });
 
 function eraseDownloads() {
-    var url = $("ul.maintenancebox a.erasedownloads").attr("href");
+	var $btn = $("ul.maintenancebox a.erasedownloads");
+	if ($btn.hasClass("busy")) {
+		return;
+	}
 
-	$("li.info").html("<img src='" + themeAssetBase + "/img/loading.gif' />");
-	$.get(url, function(data) {
-		setTimeout( function() { $("li.info").html("<t>Erased downloadhistory</t>") }, 1000);
-		setTimeout( function() { location.reload() }, 2000);
+	$btn.addClass("busy").attr("aria-busy", "true");
+	$.get($btn.attr("href"), function(data) {
+		$("li.info").html("<t>Erased downloadhistory</t>");
+		setTimeout( function() { location.reload() }, 1000);
+	}).fail(function() {
+		$btn.removeClass("busy").attr("aria-busy", "false");
 	});
 }
 
 function markAsRead() {
-	var url = $("ul.maintenancebox a.markasread").attr("href");
+	var $btn = $("ul.maintenancebox a.markasread");
+	if ($btn.hasClass("busy")) {
+		return;
+	}
 
-	$("li.info").html("<img src='" + themeAssetBase + "/img/loading.gif' />");
-	$.get(url, function(data) {
-		setTimeout( function() { $("li.info").html("<t>Marked everything as read</t>") }, 1000);
-		setTimeout( function() { location.reload() }, 2000);
+	$btn.addClass("busy").attr("aria-busy", "true");
+	$.get($btn.attr("href"), function(data) {
+		$("li.info").html("<t>Marked everything as read</t>");
+		setTimeout( function() { location.reload() }, 1000);
+	}).fail(function() {
+		$btn.removeClass("busy").attr("aria-busy", "false");
 	});
 }
 

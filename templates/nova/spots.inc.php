@@ -32,6 +32,8 @@
     $show_nzbhandler_button = $tplHelper->allowed(SpotSecurity::spotsec_retrieve_nzb, '');
     $prefsUrl = $tplHelper->makeEditUserPrefsUrl($currentSession['user']['userid']);
     $show_multinzb_checkbox = ($tplHelper->allowed(SpotSecurity::spotsec_retrieve_nzb, '') && $currentSession['user']['prefs']['show_multinzb']);
+    $show_spamreports = $currentSession['user']['prefs']['show_reportcount'];
+    $minimum_spamreports = $currentSession['user']['prefs']['minimum_reportcount'];
     $noResults = (count($spots) == 0);
 
     if (!$noResults) {
@@ -67,6 +69,20 @@
                 $seenChip = '<span class="seenchip" title="'._('opened on').' '.$tplHelper->formatDate($spot['seenstamp'], 'force_spotlist').'">'._('Opened').'</span>';
             } // if
 
+            if ($settings->get('highlight') && $spot['commentcount'] >= $settings->get('highcount')) {
+                $newSpotClass .= ' highlighted';
+            }
+
+            // Same markers as the table: moderated, spam reports
+            $markers = '';
+            if ($tplHelper->isModerated($spot)) {
+                $markers .= '<span class="markSpot" title="'._('This spot is moderated').'">!</span>';
+            }
+            if ($show_spamreports && $spot['reportcount'] > 0 && $spot['reportcount'] >= $minimum_spamreports) {
+                $reportClass = $spot['reportcount'] >= 6 ? ' red' : ($spot['reportcount'] >= 4 ? ' darkorange' : ($spot['reportcount'] >= 2 ? ' orange' : ' grey'));
+                $markers .= '<span class="reportedSpam'.$reportClass.'" title="'.sprintf(ngettext('There is %d spamreport found for this spot', 'There are %d spamreports found for this spot', $spot['reportcount']), $spot['reportcount']).'"><span>'.(int) $spot['reportcount'].'</span></span>';
+            }
+
             $rating = '';
             if ($spot['rating'] > 0) {
                 $rating = '<span class="rating" title="'.sprintf(ngettext('This spot has %d star', 'This spot has %d stars', $spot['rating']), $spot['rating']).'"><span style="width:'.$spot['rating'] * 10 .'%;"></span></span>';
@@ -79,7 +95,7 @@
             }
             $badge = isset($spot['formatname']) ? $spot['formatname'] : SpotCategories::Cat2ShortDesc($spot['category'], $spot['subcata']);
             echo '  <div class="body">'
-                .'    <div class="chips"><span class="badge">'.htmlspecialchars((string) $badge).'</span><span class="newdot" title="'._('New').'"></span>'.$seenChip.$rating.'</div>'
+                .'    <div class="chips"><span class="badge">'.htmlspecialchars((string) $badge).'</span><span class="newdot" title="'._('New').'"></span>'.$markers.$seenChip.$rating.'</div>'
                 .'    <h3 class="title"><a onclick="openSpot(this,\''.$spotUrl.'\')" class="spotlink" href="'.$spotUrl.'">'.$spot['title'].'</a></h3>'; // title and poster come escaped from formatSpotHeader()
             echo '    <p class="meta"><span class="genre"><a href="'.$spot['subcaturl'].'">'.htmlspecialchars($spot['catdesc']).'</a></span>'
                 .'<span class="poster"><a href="'.$spot['posterurl'].'">'.$spot['poster'].'</a></span></p>';

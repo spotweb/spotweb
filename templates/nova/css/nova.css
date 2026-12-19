@@ -1204,7 +1204,7 @@ div.spots { padding: 20px 20px 32px 8px; }
 .spotCard .thumb a { display: block; width: 100%; height: 100%; }
 .spotCard .thumb img { display: block; width: 100%; height: 100%; object-fit: cover; }
 .spotCard .body { display: flex; flex-direction: column; gap: 6px; flex: 1 1 auto; padding: 12px; }
-.spotCard .chips { display: flex; align-items: center; gap: 6px; }
+.spotCard .chips { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
 .spotCard .newdot { display: none; width: 6px; height: 6px; border-radius: 999px; background: var(--accent); }
 .spotCard.new .newdot { display: inline-block; }
 .spotCard .title { margin: 0; font-size: 15px; line-height: 20px; font-weight: 600; }
@@ -1257,7 +1257,38 @@ a.sabnzbd-button {
 }
 a.sabnzbd-button:hover { background-color: var(--surface-2); }
 a.sabnzbd-button.succes { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%2315803D' stroke-width='2.2'%3E%3Cpath d='M5 12l5 5 9-10'/%3E%3C/svg%3E"); }
-a.sabnzbd-button.loading { opacity: 0.5; }
+/* While sending: a small spinner in place of the icon, until the tick appears */
+a.sabnzbd-button.loading { position: relative; background-image: none; pointer-events: none; cursor: progress; }
+a.sabnzbd-button.loading::before {
+    content: "";
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    width: 14px;
+    height: 14px;
+    margin: -7px 0 0 -7px;
+    box-sizing: border-box;
+    border: 2px solid var(--border);
+    border-top-color: var(--accent);
+    border-radius: 999px;
+    animation: nova-spin 0.8s linear infinite;
+}
+/* Sending failed: a cross in the style's danger colour; clicking again retries */
+a.sabnzbd-button.failure { position: relative; background-image: none; }
+a.sabnzbd-button.failure::before {
+    content: "";
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    width: 16px;
+    height: 16px;
+    margin: -8px 0 0 -8px;
+    background: var(--danger);
+    -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2.4' stroke-linecap='round'%3E%3Cpath d='M6 6l12 12M18 6L6 18'/%3E%3C/svg%3E") center / 16px no-repeat;
+    mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2.4' stroke-linecap='round'%3E%3Cpath d='M6 6l12 12M18 6L6 18'/%3E%3C/svg%3E") center / 16px no-repeat;
+}
+div.details .spotactions > a.sabnzbd-button.labeled.loading::before { left: 19px; }
+div.details .spotactions > a.sabnzbd-button.labeled.failure::before { left: 19px; }
 a.sabnzbd-button.unconfigured { opacity: 0.45; }
 
 /* Watchlist star: the theme switches between .add and .remove links */
@@ -1355,6 +1386,9 @@ table.spots tr.head th a.sortlink[data-sort="asc"] .sorticon { transform: rotate
 table.spots th.comments a.sortlink, table.spots th.filesize a.sortlink { flex-direction: row-reverse; }
 table.spots tbody tr td { height: 38px; border-top: 1px solid var(--divider); color: var(--text-2); font-size: 13px; }
 table.spots tbody tr:where(:nth-child(even of :not(.head))) td { background: var(--stripe); }
+/* Spots with many comments (admin setting "highlight"); hover and selection still win */
+table.spots tbody tr:where(:has(> td.hg1)) td { background: var(--accent-weak); }
+table.spots td.comments.hg1 a { color: var(--accent); font-weight: 600; }
 table.spots tbody tr:has(td.multinzb input:checked) td { background: var(--selected); }
 table.spots tbody tr:hover td { background: var(--row-hover); }
 /* Keyboard cursor (j/k, Enter): a bar on the left, not a filled row */
@@ -1393,7 +1427,8 @@ table.spots td.title a {
     font-weight: 400;
 }
 table.spots td.title a > .t { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
-table.spots tbody tr:not(.seenspot) td.title a, table.spots td.title.new a { font-weight: 600; }
+table.spots td.title a { color: var(--text-2); }
+table.spots td.title.new a { color: var(--text); font-weight: 600; }
 table.spots td.title a:hover { color: var(--accent); text-decoration: none; }
 table.spots td.genre, table.spots td.poster { max-width: 140px; overflow: hidden; text-overflow: ellipsis; }
 table.spots td.genre a, table.spots td.poster a { color: var(--text-2); }
@@ -2048,6 +2083,37 @@ td.title .markSpot { background: #FEF3C7; color: #B45309; }
 html[data-theme="dark"] .markGreen { background: #14361F; color: #4ADE80; }
 html[data-theme="dark"] .markSpot { background: #3F1D1D; color: #F87171; }
 html[data-theme="dark"] td.title .markSpot { background: #3A2A10; color: #FBBF24; }
+/* Spam reports: a flag and the count, more alarming as the count grows */
+span.reportedSpam {
+    display: inline-flex;
+    align-items: center;
+    gap: 3px;
+    height: 18px;
+    margin-right: 6px;
+    padding: 0 6px;
+    border-radius: 999px;
+    background: var(--surface-2);
+    color: var(--muted);
+    font: 600 11px/1 var(--font);
+    font-variant-numeric: tabular-nums;
+    vertical-align: 1px;
+    cursor: help;
+}
+span.reportedSpam::before {
+    content: "";
+    width: 10px;
+    height: 10px;
+    background: currentColor;
+    -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 21V4h11l-2 4 2 4H5'/%3E%3C/svg%3E") no-repeat center / contain;
+    mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 21V4h11l-2 4 2 4H5'/%3E%3C/svg%3E") no-repeat center / contain;
+}
+span.reportedSpam.orange { background: #FEF3C7; color: #B45309; }
+span.reportedSpam.darkorange { background: #FFEDD5; color: #C2410C; }
+span.reportedSpam.red { background: #FEE2E2; color: #B91C1C; }
+html[data-theme="dark"] span.reportedSpam.orange { background: #3A2A10; color: #FBBF24; }
+html[data-theme="dark"] span.reportedSpam.darkorange { background: #3B2210; color: #FB923C; }
+html[data-theme="dark"] span.reportedSpam.red { background: #3F1D1D; color: #F87171; }
+.spotCard .chips .markSpot, .spotCard .chips span.reportedSpam { margin-right: 0; }
 /* Keep sender names aligned when a row has no marker (16px + 6px gap) */
 table.spots td.poster a:not(:has(.markGreen, .markSpot)) { padding-left: 22px; }
 
@@ -2539,11 +2605,14 @@ input[type="search"], input[type="url"], input:not([type]), select, textarea { b
 #filter ul.filterlist a.filter.active span.spoticon { color: inherit; }
 #filter ul.filterlist.subfilterlist { border-left: 2px dotted var(--border); }
 #filter ul.maintenancebox a.greyButton { background: var(--surface); }
-html.retrieving a.retrievespots { pointer-events: none; opacity: 0.8; }
-html.retrieving a.retrievespots::before {
+html.retrieving a.retrievespots,
+#filter ul.maintenancebox a.greyButton.busy { pointer-events: none; opacity: 0.8; }
+html.retrieving a.retrievespots::before,
+#filter ul.maintenancebox a.greyButton.busy::before {
     content: "";
     width: 13px;
     height: 13px;
+    flex-shrink: 0;
     margin-right: 8px;
     border: 2px solid currentColor;
     border-right-color: transparent;
@@ -2785,6 +2854,7 @@ html[data-style="cinema"] #overlay::before {
 
 /* Comment count on cards: bubble icon and number (the full text is the tooltip) */
 .spotCard .actions a.comments { display: inline-flex; align-items: center; gap: 4px; font-variant-numeric: tabular-nums; }
+.spotCard.highlighted .actions a.comments { color: var(--accent); font-weight: 600; }
 .spotCard .actions a.comments::before {
     content: "";
     flex: 0 0 auto;
