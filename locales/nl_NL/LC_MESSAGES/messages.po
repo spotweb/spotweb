@@ -2675,3 +2675,117 @@ msgstr "Erotiek (mannen)"
 
 msgid "Erotica (couple)"
 msgstr "Erotiek (stel)"
+
+msgid "Remove filter"
+msgstr "Filter verwijderen"
+
+msgid "TMDB did not accept your API token. Check it in your preferences."
+msgstr "TMDB heeft je API-token niet geaccepteerd. Controleer het in je voorkeuren."
+
+msgid "%s vote"
+msgid_plural "%s votes"
+msgstr[0] "%s stem"
+msgstr[1] "%s stemmen"
+
+msgid "%d h"
+msgstr "%d u"
+
+msgid "%d season"
+msgid_plural "%d seasons"
+msgstr[0] "%d seizoen"
+msgstr[1] "%d seizoenen"
+
+msgid "Poster of %s"
+msgstr "Poster van %s"
+
+msgid "Director"
+msgstr "Regisseur"
+
+msgid "Created by"
+msgstr "Bedacht door"
+
+msgid "Watch trailer"
+msgstr "Trailer bekijken"
+
+msgid "This product uses the TMDB API but is not endorsed or certified by TMDB."
+msgstr "Dit product gebruikt de TMDB API, maar is niet goedgekeurd of gecertificeerd door TMDB."
+
+msgid "Found by title: this spot does not link to IMDb or TMDB, so this may be a different movie or series."
+msgstr "Gevonden op titel: deze spot linkt niet naar IMDb of TMDB, dus het kan een andere film of serie zijn."
+
+msgid "Age rating (%s)"
+msgstr "Leeftijdsclassificatie (%s)"
+
+msgid "$%s million"
+msgstr "$%s miljoen"
+
+msgid "Still running"
+msgstr "Loopt nog"
+
+msgid "Ended"
+msgstr "Afgelopen"
+
+msgid "Cancelled"
+msgstr "Gestopt"
+
+msgid "In production"
+msgstr "In productie"
+
+msgid "Planned"
+msgstr "Gepland"
+
+msgid "Pilot"
+msgstr "Pilot"
+
+msgid "Network"
+msgstr "Zender"
+
+msgid "Status"
+msgstr "Status"
+
+msgid "Next episode"
+msgstr "Volgende aflevering"
+
+msgid "Last episode"
+msgstr "Laatste aflevering"
+
+msgid "Part of"
+msgstr "Onderdeel van"
+
+msgid "Country"
+msgid_plural "Countries"
+msgstr[0] "Land"
+msgstr[1] "Landen"
+
+msgid "Budget"
+msgstr "Budget"
+
+msgid "Box office"
+msgstr "Opbrengst"
+
+msgid "Your watchlist holds spots you saved for later. Click the star on a spot (or press w) to add or remove it."
+msgstr "Je volglijst bevat spots die je voor later hebt bewaard. Klik op de ster bij een spot (of druk op w) om hem toe te voegen of te verwijderen."
+
+msgid "The watchlist does not tell you when new spots appear; for that, turn on notifications for a filter."
+msgstr "De volglijst meldt niet wanneer er nieuwe spots verschijnen; zet daarvoor meldingen aan bij een filter."
+
+msgid "Your watchlist is empty"
+msgstr "Je volglijst is leeg"
+
+msgid "Click the star on a spot to save it here."
+msgstr "Klik op de ster bij een spot om hem hier te bewaren."
+
+msgid "Choose file"
+msgstr "Kies bestand"
+
+msgid "No file chosen"
+msgstr "Geen bestand gekozen"
+
+msgid "Your rating (optional)"
+msgstr "Jouw beoordeling (optioneel)"
+
+msgid "Comment"
+msgstr "Reactie"
+
+msgid "Show movie and series information (TMDB)"
+msgstr "Film- en serie-informatie tonen (TMDB)"

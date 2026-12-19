@@ -46,6 +46,11 @@ class Services_Actions_EditUserPrefs
 
         // Save the current' user preferences because we need them before cleansing
         $savePrefs = $spotUser['prefs'];
+
+        // Themes without this setting on their form must not reset it
+        if (!isset($editUserPrefsForm['show_tmdb_card'])) {
+            $editUserPrefsForm['show_tmdb_card'] = $savePrefs['show_tmdb_card'] ?? true;
+        } // if
         $spotUser['prefs'] = $this->_svcUserRecord->cleanseUserPreferences(
             $editUserPrefsForm,
             $anonUser['prefs'],

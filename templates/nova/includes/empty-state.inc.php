@@ -7,8 +7,12 @@
 $databaseEmpty = empty($tplHelper->getLastSpotUpdates());
 ?>
 			<div class="spots">
+				<?php require __DIR__.'/watchlist-info.inc.php'; ?>
 				<div class="cardsEmptyState">
-<?php if (!$databaseEmpty) { ?>
+<?php if (!$databaseEmpty && $tplHelper->isWatchlistView()) { ?>
+					<h2><?php echo _('Your watchlist is empty'); ?></h2>
+					<p><?php echo _('Click the star on a spot to save it here.'); ?></p>
+<?php } elseif (!$databaseEmpty) { ?>
 					<h2><?php echo _('Nothing here'); ?></h2>
 					<p><?php echo _('There are no spots in this list.'); ?></p>
 <?php if (isset($_GET['search'])) { ?>

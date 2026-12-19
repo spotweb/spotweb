@@ -23,17 +23,15 @@ if (!isset($spot)) {
 	<input type="hidden" name="postcommentform[randomstr]" value="<?php echo $tplHelper->getCleanRandomString(12); ?>">
 	<fieldset>
 		<dl>
+			<dt class="ratingLabel"><?php echo _('Your rating (optional)'); ?></dt>
 			<dd class="rating"><input type="hidden" name="postcommentform[rating]" value="0"></dd>
-			<dd><textarea name="postcommentform[body]" id="postcommentform[body]"></textarea></dd>
-			<dd><input class="greyButton" type="submit" name="dummysubmit" title="<?php echo _('Add comment'); ?>" value="<?php echo _('Post'); ?>"></dd>
-			<dd>
+			<dd class="commentBody"><textarea name="postcommentform[body]" id="postcommentform[body]" aria-label="<?php echo _('Comment'); ?>"></textarea>
 <?php
-    $smileyList = $tplHelper->getSmileyList();
-    foreach ($smileyList as $name => $image) {
-        echo "<a onclick=\"addText(' [img=".$name."]', 'postcommentform[body]'); return false;\"><img src=\"".$image.'" alt="'.$name.'" name="'.$name.'"></a> ';
-    }
+    $smileyTarget = 'postcommentform[body]';
+    require __DIR__.'/includes/smiley-picker.inc.php';
 ?>
 			</dd>
+			<dd class="dialogActions"><input class="greyButton default" type="submit" name="dummysubmit" title="<?php echo _('Add comment'); ?>" value="<?php echo _('Post'); ?>"></dd>
 		</dl>
 	</fieldset>
 </form>

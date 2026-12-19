@@ -734,6 +734,7 @@ return array(
     'Services_Image_Util' => $baseDir . '/lib/services/Image/Services_Image_Util.php',
     'Services_MediaInformation_Abs' => $baseDir . '/lib/services/MediaInformation/Services_MediaInformation_Abs.php',
     'Services_MediaInformation_Imdb' => $baseDir . '/lib/services/MediaInformation/Services_MediaInformation_Imdb.php',
+    'Services_MediaInformation_TmdbCard' => $baseDir . '/lib/services/MediaInformation/Services_MediaInformation_TmdbCard.php',
     'Services_MediaInformation_Tvmaze' => $baseDir . '/lib/services/MediaInformation/Services_MediaInformation_Tvmaze.php',
     'Services_MediaInformation_Tvrage' => $baseDir . '/lib/services/MediaInformation/Services_MediaInformation_Tvrage.php',
     'Services_Nntp_ClientPool' => $baseDir . '/lib/services/Nntp/Services_Nntp_ClientPool.php',

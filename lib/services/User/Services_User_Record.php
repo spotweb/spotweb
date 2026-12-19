@@ -276,6 +276,8 @@ class Services_User_Record
         $anonSkel['show_multinzb'] = (isset($prefs['show_multinzb'])) ? true : false;
         $anonSkel['show_avatars'] = (isset($prefs['show_avatars'])) ? true : false;
         $anonSkel['tmdb_api_key'] = $anonSkel['tmdb_api_key'] ?? '';
+        // Only nova shows this setting: a form without it keeps the current value (EditUserPrefs)
+        $anonSkel['show_tmdb_card'] = $anonSkel['show_tmdb_card'] ?? true;
 
         $notifProviders = Notifications_Factory::getActiveServices();
         foreach ($notifProviders as $notifProvider) {
@@ -339,6 +341,7 @@ class Services_User_Record
         // Check per page setting
         $prefs['perpage'] = (int) $prefs['perpage'];
         $prefs['tmdb_api_key'] = trim((string) $prefs['tmdb_api_key']);
+        $prefs['show_tmdb_card'] = (bool) $prefs['show_tmdb_card'];
         if (($prefs['perpage'] < 2) || ($prefs['perpage'] > 250)) {
             $result->addError(_('Invalid preference value (perpage)'));
         } // if

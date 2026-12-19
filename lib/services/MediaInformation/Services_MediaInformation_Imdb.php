@@ -32,7 +32,7 @@ class Services_MediaInformation_Imdb extends Services_MediaInformation_Abs
 
     protected function getCurlOptions($endPoint, $token)
     {
-        return [
+        $options = [
             CURLOPT_URL            => 'https://api.themoviedb.org/3/'.$endPoint,
             CURLOPT_RETURNTRANSFER => true,
             CURLOPT_ENCODING       => '',
@@ -50,6 +50,13 @@ class Services_MediaInformation_Imdb extends Services_MediaInformation_Abs
                 'Connection: keep-alive',
             ],
         ];
+
+        // PHP on Windows (e.g. IIS) has no CA bundle unless php.ini sets one: use the Windows certificate store
+        if (PHP_OS_FAMILY === 'Windows' && defined('CURLSSLOPT_NATIVE_CA')) {
+            $options[CURLOPT_SSL_OPTIONS] = CURLSSLOPT_NATIVE_CA;
+        }
+
+        return $options;
     }
 
     public function retrieveinfo()
