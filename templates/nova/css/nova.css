@@ -1386,9 +1386,16 @@ table.spots tr.head th a.sortlink[data-sort="asc"] .sorticon { transform: rotate
 table.spots th.comments a.sortlink, table.spots th.filesize a.sortlink { flex-direction: row-reverse; }
 table.spots tbody tr td { height: 38px; border-top: 1px solid var(--divider); color: var(--text-2); font-size: 13px; }
 table.spots tbody tr:where(:nth-child(even of :not(.head))) td { background: var(--stripe); }
-/* Spots with many comments (admin setting "highlight"); hover and selection still win */
-table.spots tbody tr:where(:has(> td.hg1)) td { background: var(--accent-weak); }
-table.spots td.comments.hg1 a { color: var(--accent); font-weight: 600; }
+/* Spots with many comments (admin setting "highlight"): a tinted pill on the count */
+table.spots td.comments.hg1 { padding-left: 2px; }
+table.spots td.comments.hg1 a {
+    display: inline-block;
+    padding: 1px 5px;
+    border-radius: 999px;
+    background: color-mix(in srgb, var(--accent) 14%, transparent);
+    color: var(--accent);
+    font-weight: 600;
+}
 table.spots tbody tr:has(td.multinzb input:checked) td { background: var(--selected); }
 table.spots tbody tr:hover td { background: var(--row-hover); }
 /* Keyboard cursor (j/k, Enter): a bar on the left, not a filled row */
@@ -2114,6 +2121,7 @@ html[data-theme="dark"] span.reportedSpam.orange { background: #3A2A10; color: #
 html[data-theme="dark"] span.reportedSpam.darkorange { background: #3B2210; color: #FB923C; }
 html[data-theme="dark"] span.reportedSpam.red { background: #3F1D1D; color: #F87171; }
 .spotCard .chips .markSpot, .spotCard .chips span.reportedSpam { margin-right: 0; }
+table.spots td.title .markSpot, table.spots td.title span.reportedSpam { flex: 0 0 auto; margin: 0 0 0 6px; }
 /* Keep sender names aligned when a row has no marker (16px + 6px gap) */
 table.spots td.poster a:not(:has(.markGreen, .markSpot)) { padding-left: 22px; }
 
@@ -2535,12 +2543,6 @@ input::selection, textarea::selection { background: var(--accent); color: var(--
     backdrop-filter: var(--toolbar-blur);
 }
 #toolbar > .brand { gap: 10px; color: var(--topbar-text); font-family: var(--font-display); font-size: 18px; font-weight: var(--display-weight); letter-spacing: -0.01em; }
-#toolbar > .brand stop:nth-child(1) { stop-color: var(--brand-1); }
-#toolbar > .brand stop:nth-child(2) { stop-color: var(--brand-2); }
-#toolbar > .brand stop:nth-child(3) { stop-color: var(--brand-3); }
-#toolbar > .brand circle:first-of-type { stroke: var(--brand-fg); }
-#toolbar > .brand circle:last-of-type { fill: var(--brand-fg); }
-#toolbar > .brand rect { rx: var(--radius-item); }
 #filterform div.search { border-radius: var(--pill); border-width: var(--panel-bw); background-color: var(--topbar-control); }
 #filterform div.search:focus-within { box-shadow: 0 0 0 4px var(--accent-weak); }
 #filterform div.search input.filtersubmit { border-radius: var(--pill); }
@@ -3185,9 +3187,12 @@ body.authBody { min-height: 100vh; margin: 0; }
     box-shadow: var(--shadow-pop);
 }
 .authBrand { display: flex; align-items: center; gap: 10px; margin-bottom: 22px; font-family: var(--font-display); font-size: 18px; font-weight: var(--display-weight); }
-.authBrand stop:nth-child(1) { stop-color: var(--brand-1); }
-.authBrand stop:nth-child(2) { stop-color: var(--brand-2); }
-.authBrand stop:nth-child(3) { stop-color: var(--brand-3); }
+.authBrand .novaLogo { width: 30px; height: 32px; }
+/* Spotweb logo: the dark grey head turns light grey on dark backgrounds (Graphite and Retro have a dark top bar in light mode too) */
+.novaLogo .ink { fill: #373837; }
+html[data-theme="dark"] .novaLogo .ink,
+html[data-style="graphite"] #toolbar .novaLogo .ink,
+html[data-style="retro"] #toolbar .novaLogo .ink { fill: #B9BAB6; }
 .authTitle { margin: 0 0 16px; font-size: 22px; }
 .authCard p { margin: 0 0 12px; }
 .authNote { color: var(--muted); font-size: 12px; overflow-wrap: anywhere; }

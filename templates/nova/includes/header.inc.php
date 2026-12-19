@@ -65,6 +65,8 @@
 		<link rel='stylesheet' type='text/css' href='?page=statics&amp;type=css&amp;mod=<?php echo $tplHelper->getStaticModTime('css'); ?>'>
 		<link rel='shortcut icon' href='?page=statics&amp;type=ico&amp;mod=<?php echo $tplHelper->getStaticModTime('ico'); ?>'>
 <?php } ?>
+		<!-- Spotweb logo as favicon; the .ico above is the fallback -->
+		<link rel="icon" type="image/svg+xml" href="templates/nova/img/logo.svg?v=<?php echo (int) @filemtime(__DIR__.'/../img/logo.svg'); ?>">
 <?php foreach ($tplHelper->getThemeHeaderCssFiles() as $cssFile) { ?>
 		<link rel='stylesheet' type='text/css' href='<?php echo htmlspecialchars($cssFile, ENT_QUOTES, 'UTF-8'); ?>'>
 <?php } ?>
