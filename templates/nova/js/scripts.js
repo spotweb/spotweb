@@ -747,8 +747,31 @@ $(document).on('click', '.sidebarPanel ul.search li > label', function () {
 	if ($input.length) { $input.trigger('click'); }
 });
 
+$(document).on('keydown', 'input.nzbPassword', function (e) {
+	if (e.key === 'Enter') {
+		e.preventDefault();
+		$(this).closest('.spotactions').find('a.sabnzbd-button').first().click();
+	}
+});
+
 function downloadSabnzbd(id,url, dltype) {
 	$(".sab_"+id).removeClass("succes").addClass("loading");
+
+	// Unpack password from the spot's detail view, when one was filled in
+	var password = $.trim($('input.nzbPassword[data-spotid="' + id + '"]').first().val() || '');
+	if (password !== '') {
+		url += '&password=' + encodeURIComponent(password);
+	}
+
+	// Category picked in the download-client bar
+	var category = (typeof sabSelectedCategory == 'function') ? sabSelectedCategory() : '';
+	if (category !== '') {
+		if (dltype == 'client-sabnzbd') {
+			url = url.replace(/([?&])cat=[^&]*/, '$1cat=' + encodeURIComponent(category));
+		} else {
+			url += '&category=' + encodeURIComponent(category);
+		}
+	}
 	
     $.ajax({
         type: "GET",
@@ -889,7 +912,8 @@ function downloadMultiNZB(dltype) {
             $.ajax({
                 type: "POST",
                 url: spotwebMultiNzb.endpoint,
-                data: spotwebMultiNzb.buildRequestBody(dltype, messageIds),
+                data: spotwebMultiNzb.buildRequestBody(dltype, messageIds)
+                    + ((dltype == 'push-sabnzbd' && typeof sabSelectedCategory == 'function' && sabSelectedCategory() !== '') ? '&category=' + encodeURIComponent(sabSelectedCategory()) : ''),
                 dataType: "json",
                 success: function(data) {
                     if (data.result == "success") {
@@ -1827,3 +1851,87 @@ function cancelForm(el) {
 	}
 	return false;
 }
+
+
+/*
+ * Search history in the theme's own style. The browser's own autocomplete
+ * list can't be styled, so it is switched off and Spotweb keeps the last
+ * searches itself (per browser).
+ */
+(function () {
+	var KEY = 'spotweb_searchhistory', MAX = 10;
+
+	function load() {
+		try { var list = JSON.parse(localStorage.getItem(KEY) || '[]'); return $.isArray(list) ? list : []; } catch (e) { return []; }
+	}
+	function save(list) {
+		try { localStorage.setItem(KEY, JSON.stringify(list.slice(0, MAX))); } catch (e) {}
+	}
+	function remember(text) {
+		text = $.trim(text || '');
+		if (text === '') { return; }
+		var list = $.grep(load(), function (t) { return t.toLowerCase() !== text.toLowerCase(); });
+		list.unshift(text);
+		save(list);
+	}
+
+	$(function () {
+		var $box = $('#filterform input.searchbox');
+		if (!$box.length) { return; }
+		var $wrap = $box.closest('div.search');
+		var removeLabel = $box.data('history-remove') || 'Remove';
+		var $list = $('<ul class="searchHistory" role="listbox" hidden></ul>').appendTo($wrap);
+		var active = -1;
+
+		function close() { $list.prop('hidden', true).empty(); active = -1; }
+		function highlight(i) {
+			var $items = $list.children('li');
+			active = $items.length ? (i + $items.length) % $items.length : -1;
+			$items.removeClass('active').attr('aria-selected', 'false');
+			if (active >= 0) { $items.eq(active).addClass('active').attr('aria-selected', 'true'); }
+		}
+		function open() {
+			var typed = $.trim($box.val()).toLowerCase();
+			var items = $.grep(load(), function (t) { return t.toLowerCase() !== typed && (typed === '' || t.toLowerCase().indexOf(typed) !== -1); });
+			$list.empty(); active = -1;
+			if (!items.length) { $list.prop('hidden', true); return; }
+			$.each(items, function (i, text) {
+				var $li = $('<li role="option" aria-selected="false"></li>').attr('data-text', text);
+				$('<span class="text"></span>').text(text).appendTo($li);
+				$('<button type="button" class="remove" tabindex="-1"></button>').attr({ title: removeLabel, 'aria-label': removeLabel }).appendTo($li);
+				$list.append($li);
+			});
+			$list.prop('hidden', false);
+		}
+		function pick(text) {
+			$box.val(text);
+			close();
+			$box.closest('form').find('input.filtersubmit.default').trigger('click');
+		}
+
+		$box.on('focus click', open);
+		$box.on('input', open);
+		$box.on('keydown', function (e) {
+			if ($list.prop('hidden')) {
+				if (e.key === 'ArrowDown') { open(); highlight(0); e.preventDefault(); }
+				return;
+			}
+			if (e.key === 'ArrowDown') { highlight(active + 1); e.preventDefault(); }
+			else if (e.key === 'ArrowUp') { highlight(active - 1); e.preventDefault(); }
+			else if (e.key === 'Escape') { close(); e.stopPropagation(); }
+			else if (e.key === 'Enter' && active >= 0) { e.preventDefault(); pick($list.children('li').eq(active).attr('data-text')); }
+		});
+		$list.on('mousedown', function (e) { e.preventDefault(); }); // keep focus in the box
+		$list.on('click', 'li', function (e) {
+			var text = $(this).attr('data-text');
+			if ($(e.target).closest('button.remove').length) {
+				save($.grep(load(), function (t) { return t !== text; }));
+				open();
+				return;
+			}
+			pick(text);
+		});
+		$box.on('blur', function () { setTimeout(close, 120); });
+		$box.closest('form').on('submit', function () { remember($box.val()); close(); });
+	});
+})();

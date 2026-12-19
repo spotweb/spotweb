@@ -4,9 +4,9 @@ define('SABNZBD_TIMEOUT', 15);
 
 class Services_NzbHandler_Pushsabnzbd extends Services_NzbHandler_abs
 {
-    private $_sabnzbd = null;
-    private $_username = null;
-    private $_password = null;
+    protected $_sabnzbd = null;
+    protected $_username = null;
+    protected $_password = null;
 
     public function __construct(Services_Settings_Container $settings, array $nzbHandling)
     {
@@ -27,10 +27,13 @@ class Services_NzbHandler_Pushsabnzbd extends Services_NzbHandler_abs
 
         $nzb = $this->prepareNzb($fullspot, $nzblist);
         $title = urlencode($this->cleanForFileSystem($fullspot['title']));
-        $category = urlencode($this->convertCatToSabnzbdCat($fullspot));
+        $category = urlencode($this->_jobCategory !== '' ? $this->_jobCategory : $this->convertCatToSabnzbdCat($fullspot));
 
         // Prepare sab url for addfile
-        $url = $this->_sabnzbd['url'].'api?mode=addfile&apikey='.$this->_sabnzbd['apikey'].'&output=json'.'&nzbname='.$title.'&cat='.$category;
+        $url = $this->_sabnzbd['url'].'api?mode=addfile&apikey='.$this->_sabnzbd['apikey'].'&output=json&nzbname='.$title.'&cat='.$category;
+        if ($this->_jobPassword !== '') {
+            $url .= '&password='.rawurlencode($this->_jobPassword);
+        } // if
 
         /*
          * Actually perform the HTTP POST
@@ -118,6 +121,8 @@ class Services_NzbHandler_Pushsabnzbd extends Services_NzbHandler_abs
         $result['queue']['status'] = $status['status'];
         $result['queue']['paused'] = $status['paused'];
         $result['queue']['speedlimit'] = (int) $status['speedlimit'];
+        // Absolute limit in bytes/s; 0 when no limit is set
+        $result['queue']['speedlimitabs'] = isset($status['speedlimit_abs']) ? (int) $status['speedlimit_abs'] : 0;
         $result['queue']['freediskspace'] = $status['diskspace2'];
         $result['queue']['totaldiskspace'] = $status['diskspacetotal2'];
         $result['queue']['bytepersec'] = (int) ($status['kbpersec'] * 1024);
@@ -182,6 +187,11 @@ class Services_NzbHandler_Pushsabnzbd extends Services_NzbHandler_abs
      */
     public function setSpeedLimit($limit)
     {
+        // A bare number is a percentage of the line speed, a K or M suffix an absolute limit
+        $limit = strtoupper(trim((string) $limit));
+        if (!preg_match('/^(\d+(\.\d+)?[KM]?)?$/', $limit)) {
+            return false;
+        } // if
         $output = $this->querySabnzbd('mode=config&name=speedlimit&value='.$limit.'&output=json');
         $response = json_decode($output, true);
 
@@ -206,7 +216,7 @@ class Services_NzbHandler_Pushsabnzbd extends Services_NzbHandler_abs
             if ($slots[$i]['nzo_id'] == $id) {
                 $index = $slots[$i]['index'];
                 if ($index <= ($totaldownloads - 1)) { // we can't go lower than the bottom of the queue
-                    $output = $this->querySabnzbd('mode=switch&value='.$id.'&value2='.($index + 1).'&output=json');
+                    $output = $this->querySabnzbd('mode=switch&value='.rawurlencode($id).'&value2='.($index + 1).'&output=json');
 
                     $response = json_decode($output, true);
                     $position = $response['result']['position'];
@@ -238,7 +248,7 @@ class Services_NzbHandler_Pushsabnzbd extends Services_NzbHandler_abs
             if ($slots[$i]['nzo_id'] == $id) {
                 $index = $slots[$i]['index'];
                 if ($index >= 0) { // we can't go beyond the top of the queue
-                    $output = $this->querySabnzbd('mode=switch&value='.$id.'&value2='.($index - 1).'&output=json');
+                    $output = $this->querySabnzbd('mode=switch&value='.rawurlencode($id).'&value2='.($index - 1).'&output=json');
 
                     $response = json_decode($output, true);
                     $position = $response['result']['position'];
@@ -258,7 +268,7 @@ class Services_NzbHandler_Pushsabnzbd extends Services_NzbHandler_abs
      */
     public function moveTop($id)
     {
-        $output = $this->querySabnzbd('mode=switch&value='.$id.'&value2=0'.'&output=json');
+        $output = $this->querySabnzbd('mode=switch&value='.rawurlencode($id).'&value2=0'.'&output=json');
         $response = json_decode($output, true);
 
         return $response['result']['position'] == 0;
@@ -272,7 +282,7 @@ class Services_NzbHandler_Pushsabnzbd extends Services_NzbHandler_abs
      */
     public function moveBottom($id)
     {
-        $output = $this->querySabnzbd('mode=switch&value='.$id.'&value2=-1'.'&output=json');
+        $output = $this->querySabnzbd('mode=switch&value='.rawurlencode($id).'&value2=-1'.'&output=json');
         $response = json_decode($output, true);
 
         // Sabnzbd returns the new position. So to verify whether or not the call was successful
@@ -291,7 +301,7 @@ class Services_NzbHandler_Pushsabnzbd extends Services_NzbHandler_abs
     public function setCategory($id, $category)
     {
         $category = urlencode($category);
-        $output = $this->querySabnzbd('mode=change_cat&value='.$id.'&value2='.$category.'&output=json');
+        $output = $this->querySabnzbd('mode=change_cat&value='.rawurlencode($id).'&value2='.$category.'&output=json');
         $response = json_decode($output, true);
 
         return $response['status'] == true;
@@ -312,7 +322,7 @@ class Services_NzbHandler_Pushsabnzbd extends Services_NzbHandler_abs
             return false;
         }
 
-        $output = $this->querySabnzbd('mode=queue&name=priority&value='.$id.'&value2='.$priority.'&output=json');
+        $output = $this->querySabnzbd('mode=queue&name=priority&value='.rawurlencode($id).'&value2='.$priority.'&output=json');
         $response = json_decode($output, true);
 
         // Sabnzbd returns the new position, so we simply return true.
@@ -339,7 +349,7 @@ class Services_NzbHandler_Pushsabnzbd extends Services_NzbHandler_abs
      */
     public function delete($id)
     {
-        $output = $this->querySabnzbd('mode=queue&name=delete&value='.$id.'&output=json');
+        $output = $this->querySabnzbd('mode=queue&name=delete&value='.rawurlencode($id).'&output=json');
         $response = json_decode($output, true);
 
         return $response['status'] == true;
@@ -354,7 +364,7 @@ class Services_NzbHandler_Pushsabnzbd extends Services_NzbHandler_abs
     public function rename($id, $name)
     {
         $name = urlencode($name);
-        $output = $this->querySabnzbd('mode=queue&name=rename&value='.$id.'&value2='.$name);
+        $output = $this->querySabnzbd('mode=queue&name=rename&value='.rawurlencode($id).'&value2='.$name);
         $response = json_decode($output, true);
 
         return $response['status'] == true;
@@ -368,7 +378,7 @@ class Services_NzbHandler_Pushsabnzbd extends Services_NzbHandler_abs
      */
     public function pause($id)
     {
-        $output = $this->querySabnzbd('mode=queue&name=pause&value='.$id.'&output=json');
+        $output = $this->querySabnzbd('mode=queue&name=pause&value='.rawurlencode($id).'&output=json');
         $response = json_decode($output, true);
 
         return $response['status'] == true;
@@ -382,7 +392,7 @@ class Services_NzbHandler_Pushsabnzbd extends Services_NzbHandler_abs
      */
     public function resume($id)
     {
-        $output = $this->querySabnzbd('mode=queue&name=resume&value='.$id.'&output=json');
+        $output = $this->querySabnzbd('mode=queue&name=resume&value='.rawurlencode($id).'&output=json');
         $response = json_decode($output, true);
 
         return $response['status'] == true;
@@ -398,10 +408,14 @@ class Services_NzbHandler_Pushsabnzbd extends Services_NzbHandler_abs
      */
     public function getBuiltinCategories()
     {
-        $output = $this->querySabnzbd('mode=queue&output=json');
-        $response = json_decode($output, true);
-
-        $categories = $response['queue']['categories'];
+        // mode=get_cats is the documented call; older versions listed them in the queue
+        $response = json_decode($this->querySabnzbd('mode=get_cats&output=json'), true);
+        if (isset($response['categories']) && is_array($response['categories'])) {
+            $categories = $response['categories'];
+        } else {
+            $response = json_decode($this->querySabnzbd('mode=queue&output=json'), true);
+            $categories = isset($response['queue']['categories']) && is_array($response['queue']['categories']) ? $response['queue']['categories'] : [];
+        } // else
 
         $result = [];
         $result['readonly'] = true;	// inform the GUI to not allow adding of adhoc categories
@@ -429,7 +443,7 @@ class Services_NzbHandler_Pushsabnzbd extends Services_NzbHandler_abs
     /*
      * Method used to query the SABnzbd API methods
      */
-    private function querySabnzbd($request)
+    protected function querySabnzbd($request)
     {
         $url = $this->_sabnzbd['url'].'api?'.$request.'&apikey='.$this->_sabnzbd['apikey'];
 

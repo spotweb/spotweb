@@ -41,7 +41,8 @@ jobs:
         run: vendor/bin/phpunit --no-coverage
 
   coverage:
-    if: github.event_name == 'push' || github.event.pull_request.head.repo.full_name == github.repository
+    # Qlty only accepts uploads from spotweb/spotweb; forks would fail with "Invalid token"
+    if: github.repository == 'spotweb/spotweb' && (github.event_name == 'push' || github.event.pull_request.head.repo.full_name == github.repository)
     runs-on: ubuntu-latest
     permissions:
       contents: read

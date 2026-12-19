@@ -12,7 +12,7 @@ function sabActions(start,limit,action,slot) {
     } else if(action == 'resume') {
         url = baseURL+'&action=resume&id='+slot;
     } else if(action == 'speedlimit') {
-        url = baseURL+'&action=setspeedlimit&limit='+$(".sabLimit input[name=speedLimit]").val();
+        url = baseURL+'&action=setspeedlimit&limit='+encodeURIComponent(sabSpeedLimitValue());
     } else if(action == 'up') {
         url = baseURL+'&action=moveup&id='+slot;
     } else if(action == 'down') {
@@ -21,6 +21,8 @@ function sabActions(start,limit,action,slot) {
         url = baseURL+'&action=delete&id='+slot;
     } else if(action == 'pausequeue') {
         url = baseURL+'&action=pausequeue';
+    } else if(action == 'category') {
+        url = baseURL+'&action=setcategory&id='+encodeURIComponent(slot)+'&category='+encodeURIComponent(arguments[4] || '*');
     } else if(action == 'resumequeue') {
         url = baseURL+'&action=resumequeue';
     }
@@ -31,6 +33,72 @@ function sabActions(start,limit,action,slot) {
         });
     }
 }
+
+// SABnzbd takes a percentage of the line speed, or MB/s with an M suffix
+function sabSpeedUnit() {
+    var $unit = $(".sabLimit select[name=speedLimitUnit]");
+    return $unit.length ? $unit.val() : '';
+}
+
+function sabSpeedLimitValue() {
+    var value = $.trim($(".sabLimit input[name=speedLimit]").val());
+    if (value !== '' && sabSpeedUnit() === 'M') {
+        value = value.replace(',', '.') + 'M';
+    }
+    return value;
+}
+
+$(function () {
+    var $unit = $(".sabLimit select[name=speedLimitUnit]");
+    if (!$unit.length) { return; }
+    var stored = null;
+    try { stored = localStorage.getItem('spotweb_sablimitunit'); } catch (e) {}
+    if (stored === 'M' || stored === '%') { $unit.val(stored); }
+    $(".sabLimit input[name=speedLimit]").attr('max', $unit.val() === 'M' ? null : 100);
+    $unit.on('change', function () {
+        try { localStorage.setItem('spotweb_sablimitunit', $unit.val()); } catch (e) {}
+        $(".sabLimit input[name=speedLimit]").attr('max', $unit.val() === 'M' ? null : 100).val('');
+        if (sabBarOpen()) { updateSabPanel(1, SAB_QUEUE_LIMIT); }
+    });
+});
+
+// SABnzbd category for sent NZBs; empty means Spotweb picks one from the spot
+function sabSelectedCategory() {
+    return $(".sabStatusBar select[name=sabCategory]").val() || '';
+}
+
+var sabCategoriesLoaded = false;
+var sabCategoriesList = [];
+function sabLoadCategories() {
+    var $sel = $(".sabStatusBar select[name=sabCategory]");
+    if (!$sel.length || sabCategoriesLoaded) { return; }
+    $.getJSON(sabBaseURL() + '&action=getcategories', function (json) {
+        if (!json || !$.isArray(json.categories)) { return; }
+        sabCategoriesLoaded = true;
+        sabCategoriesList = $.map(json.categories, function (c) { return String(c); });
+        if (sabBarOpen()) { updateSabPanel(1, SAB_QUEUE_LIMIT); }
+        var current = sabSelectedCategory();
+        $sel.find('option:not([value=""])').remove();
+        $.each(json.categories, function (i, cat) {
+            cat = String(cat);
+            $('<option></option>').val(cat).text(cat === '*' ? ($sel.data('default-label') || cat) : cat).appendTo($sel);
+        });
+        // A category that no longer exists in SABnzbd falls back to automatic
+        $sel.val($sel.find('option').filter(function () { return this.value === current; }).length ? current : '').trigger('change');
+    });
+}
+
+$(function () {
+    var $sel = $(".sabStatusBar select[name=sabCategory]");
+    if (!$sel.length) { return; }
+    var current = '';
+    try { current = localStorage.getItem('spotweb_sabcategory') || ''; } catch (e) {}
+    if (current !== '') { $('<option></option>').val(current).text(current === '*' ? ($sel.data('default-label') || current) : current).appendTo($sel); $sel.val(current); }
+    $sel.on('change', function () {
+        try { localStorage.setItem('spotweb_sabcategory', $sel.val() || ''); } catch (e) {}
+        $sel.toggleClass('chosen', ($sel.val() || '') !== '');
+    }).toggleClass('chosen', current !== '');
+});
 
 // Download-client status bar, a second row under the toolbar
 var sabSpeedHistory = [];
@@ -113,6 +181,7 @@ function toggleSabBar(open) {
     $("#toolbar .sabToggle").attr('aria-pressed', open ? 'true' : 'false');
     try { localStorage.setItem('spotweb_sabbar', open ? '1' : '0'); } catch (e) {}
     if (open) {
+        sabLoadCategories();
         updateSabPanel(1, SAB_QUEUE_LIMIT);
     } else {
         sabShowQueue(false);
@@ -143,7 +212,7 @@ function sabScheduleUpdate(start, limit) {
     if (sabTimer) { clearTimeout(sabTimer); }
     sabTimer = setTimeout(function () {
         if (!sabBarOpen()) { return; }
-        if ($(".sabLimit input").is(":focus")) { sabScheduleUpdate(start, limit); return; }
+        if ($(".sabLimit input, .sabLimit select, .sabCat select, select.sabItemCat").is(":focus")) { sabScheduleUpdate(start, limit); return; }
         updateSabPanel(start, limit);
     }, SAB_INTERVAL);
 }
@@ -214,7 +283,14 @@ function updateSabPanel(start, limit) {
 
         // Speed limit; leave it alone while the user is typing
         var $limit = $bar.find('.sabLimit input');
-        if (!$limit.is(':focus')) { $limit.val(queue.speedlimit != 0 ? queue.speedlimit : ''); }
+        if (!$limit.is(':focus')) {
+            if (sabSpeedUnit() === 'M') {
+                var abs = parseFloat(queue.speedlimitabs) || 0;
+                $limit.val(abs > 0 && queue.speedlimit != 0 && queue.speedlimit < 100 ? Math.round(abs / 1048576 * 10) / 10 : '');
+            } else {
+                $limit.val(queue.speedlimit != 0 ? queue.speedlimit : '');
+            }
+        }
         $limit.off('.sab')
             .on('keyup.sab', function (e) { if (e.keyCode == 13) { this.blur(); } })
             .on('change.sab', function () { sabActions(start, limit, 'speedlimit'); });
@@ -232,7 +308,7 @@ function updateSabPanel(start, limit) {
                 var slot = this, index = i + 1;
                 if (index < start || index > end) { return; }
                 var pct = Math.max(0, Math.min(100, parseFloat(slot.percentage) || 0));
-                var $li = $('<li class="sabItem"></li>');
+                var $li = $('<li class="sabItem"></li>').toggleClass('paused', !!slot.paused);
                 var $top = $('<div class="sabItemTop"></div>').appendTo($li);
                 $('<span class="idx"></span>').text(index).appendTo($top);
                 $('<span class="name"></span>').text(slot.filename).attr('title', slot.filename).appendTo($top);
@@ -245,12 +321,30 @@ function updateSabPanel(start, limit) {
                     $('<button type="button" class="down" title="<t>Down</t>" aria-label="<t>Down</t>"></button>')
                         .on('click', function () { sabActions(start, limit, 'down', slot.id); }).appendTo($act);
                 }
+                if (slot.paused) {
+                    $('<button type="button" class="resume" title="<t>Resume</t>" aria-label="<t>Resume</t>"></button>')
+                        .on('click', function () { sabActions(start, limit, 'resume', slot.id); }).appendTo($act);
+                } else {
+                    $('<button type="button" class="pause" title="<t>Pause</t>" aria-label="<t>Pause</t>"></button>')
+                        .on('click', function () { sabActions(start, limit, 'pause', slot.id); }).appendTo($act);
+                }
                 $('<button type="button" class="delete" title="<t>Delete from queue</t>" aria-label="<t>Delete from queue</t>"></button>')
                     .on('click', function () { sabActions(start, limit, 'delete', slot.id); }).appendTo($act);
                 var $prog = $('<div class="sabBar"><div class="fill"></div></div>').appendTo($li);
                 $prog.find('.fill').css('width', pct + '%');
                 var done = (parseFloat(slot.mbsize) || 0) - (parseFloat(slot.mbremaining) || 0);
-                $('<div class="sabItemMeta"></div>').text(sabFormatMb(done) + ' / ' + sabFormatMb(slot.mbsize) + ' (' + Math.round(pct) + '%)').appendTo($li);
+                var $meta = $('<div class="sabItemMeta"></div>').appendTo($li);
+                $('<span class="size"></span>').text(sabFormatMb(done) + ' / ' + sabFormatMb(slot.mbsize) + ' (' + Math.round(pct) + '%)').appendTo($meta);
+                // Change the category of a job that is already in the queue
+                if (sabCategoriesList.length) {
+                    var cur = (slot.category === undefined || slot.category === null || slot.category === '') ? '*' : String(slot.category);
+                    var defLabel = $(".sabStatusBar select[name=sabCategory]").data('default-label') || '*';
+                    var $cat = $('<select class="sabItemCat"></select>').attr({ title: '<t>Category</t>', 'aria-label': '<t>Category</t>' });
+                    $.each(sabCategoriesList, function (i, c) { $('<option></option>').val(c).text(c === '*' ? defLabel : c).appendTo($cat); });
+                    if (!$cat.find('option').filter(function () { return this.value === cur; }).length) { $('<option></option>').val(cur).text(cur).appendTo($cat); }
+                    $cat.val(cur).on('change', function () { sabActions(start, limit, 'category', slot.id, $(this).val()); });
+                    $cat.appendTo($meta);
+                }
                 $list.append($li);
             });
         }

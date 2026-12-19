@@ -200,6 +200,16 @@ html[data-style="glass"] body::before {
         radial-gradient(30vmax 30vmax at 50% 80%, var(--blob-3), transparent 70%);
     filter: blur(40px);
     animation: glass-drift 40s ease-in-out infinite alternate;
+    /* Same point in the drift on every page, so a new page doesn't make the background jump */
+    animation-delay: var(--page-clock, 0s);
+}
+
+/* Moving to another page (a filter, a search, paging) cross-fades in browsers that
+   support it, instead of a flash of the half-built page */
+@view-transition { navigation: auto; }
+::view-transition-old(root), ::view-transition-new(root) { animation-duration: 0.16s; }
+@media (prefers-reduced-motion: reduce) {
+    @view-transition { navigation: none; }
 }
 @keyframes glass-drift {
     0% { transform: translate3d(0, 0, 0) rotate(0deg); }
@@ -421,6 +431,76 @@ html[data-style="glass"] #overlay div.details .spotactions { gap: 6px; }
 html[data-style="glass"] #overlay div.details .spotactions > a,
 html[data-style="glass"] #overlay div.details .spotactions span.watch a { height: 30px; padding: 0 12px; font-size: 13px; }
 
+/* Unpack password beside "Send to download client": a glass pill with an inset field */
+html[data-style="glass"] div.details .spotactions label.nzbPasswordField {
+    border-color: var(--control-border);
+    border-radius: 999px;
+    background-image: var(--glass-sheen);
+    background-color: var(--surface);
+    -webkit-backdrop-filter: var(--glass-blur-soft);
+    backdrop-filter: var(--glass-blur-soft);
+    box-shadow: inset 0 1px 0 var(--glass-edge), 0 2px 8px rgba(15, 30, 80, 0.08);
+}
+html[data-style="glass"] div.details .spotactions label.nzbPasswordField input.nzbPassword {
+    border: 1px solid var(--glass-hairline);
+    border-radius: 999px;
+    background: color-mix(in srgb, var(--surface-solid) 55%, transparent);
+    box-shadow: inset 0 1px 2px rgba(15, 23, 42, 0.08);
+}
+html[data-style="glass"] div.details .spotactions label.nzbPasswordField input.nzbPassword:focus {
+    outline: 0;
+    border-color: var(--accent);
+    box-shadow: 0 0 0 3px var(--accent-weak);
+}
+html[data-style="glass"] div.details .spotactions label.nzbPasswordField.found { border-color: color-mix(in srgb, var(--success) 45%, var(--control-border)); }
+html[data-style="glass"] #overlay div.details .spotactions label.nzbPasswordField { height: 30px; font-size: 12px; }
+html[data-style="glass"] #overlay div.details .spotactions label.nzbPasswordField input.nzbPassword { height: 22px; width: 128px; font-size: 12px; }
+
+/* Recent searches: a floating glass sheet under the search field */
+html[data-style="glass"] #filterform ul.searchHistory {
+    border-color: var(--panel-border);
+    border-radius: 18px;
+    background-image: var(--glass-sheen);
+    background-color: var(--surface-solid);
+    -webkit-backdrop-filter: var(--glass-blur);
+    backdrop-filter: var(--glass-blur);
+    box-shadow: inset 0 1px 0 var(--glass-edge), inset 0 0 0 1px var(--glass-rim), var(--shadow-pop);
+}
+html[data-style="glass"] #filterform ul.searchHistory li { border-radius: 12px; }
+
+/* Download-client bar: frosted second row, glass pills and a floating glass queue */
+html[data-style="glass"] #toolbar > .sabStatusBar {
+    border-top-color: var(--topbar-border);
+    background-image: linear-gradient(180deg, rgba(255, 255, 255, 0.10), rgba(255, 255, 255, 0));
+    background-color: var(--topbar-2);
+    -webkit-backdrop-filter: var(--glass-blur-soft);
+    backdrop-filter: var(--glass-blur-soft);
+}
+html[data-style="glass"] .sabStatusBar .sabPause,
+html[data-style="glass"] .sabStatusBar .sabQueueToggle,
+html[data-style="glass"] .sabNav button { border-radius: 999px; }
+html[data-style="glass"] #toolbar .sabStatusBar .sabLimit input,
+html[data-style="glass"] #toolbar .sabStatusBar .sabLimit select,
+html[data-style="glass"] #toolbar .sabStatusBar .sabCat select { border-radius: 999px; }
+html[data-style="glass"] #toolbar .sabStatusBar .sabCat select.chosen { background-color: var(--accent-weak); box-shadow: 0 0 0 1px var(--accent) inset; }
+html[data-style="glass"] .sabState { border: 1px solid var(--glass-edge-low); background-color: var(--surface); -webkit-backdrop-filter: var(--glass-blur-soft); backdrop-filter: var(--glass-blur-soft); }
+html[data-style="glass"] .sabStatusBar .sabQueuePop {
+    border: 1px solid var(--panel-border);
+    border-radius: var(--radius-card);
+    background-image: var(--glass-sheen);
+    background-color: var(--surface-solid);
+    -webkit-backdrop-filter: var(--glass-blur);
+    backdrop-filter: var(--glass-blur);
+    box-shadow: inset 0 1px 0 var(--glass-edge), inset 0 0 0 1px var(--glass-rim), var(--shadow-pop);
+}
+html[data-style="glass"] .sabItem { border-radius: 16px; }
+html[data-style="glass"] .sabItemMeta select.sabItemCat { border-radius: 999px; }
+html[data-style="glass"] .sabItemTop .acts button { border-radius: 999px; background: transparent; box-shadow: none; -webkit-backdrop-filter: none; backdrop-filter: none; }
+html[data-style="glass"] .sabItemTop .acts button:hover { background: var(--accent-weak); color: var(--text); }
+html[data-style="glass"] .sabItemTop .acts button.delete:hover { background: color-mix(in srgb, var(--danger) 14%, transparent); color: var(--danger); }
+html[data-style="glass"] .sabBar .fill { background-image: linear-gradient(90deg, var(--accent), color-mix(in srgb, var(--accent) 55%, #7DD3FC)); }
+html[data-style="glass"] .sabItem.paused .sabBar .fill { background-image: none; background-color: #D97706; }
+
 /* Details: label/value pairs in two columns, tighter rows */
 html[data-style="glass"] #overlay dl.spotinfo { grid-template-columns: 96px minmax(0, 1fr) 96px minmax(0, 1fr); column-gap: 12px; font-size: 13px; }
 html[data-style="glass"] #overlay dl.spotinfo dt, html[data-style="glass"] #overlay dl.spotinfo dd { padding: 4px 0; line-height: 18px; }
@@ -599,9 +679,13 @@ html[data-style="glass"] #filter ul.filterlist a.filter.active {
 html[data-style="glass"] .badge,
 html[data-style="glass"] table.spots td.category a,
 html[data-style="glass"] div.details th.category span {
+    box-shadow: inset 0 0 0 1px var(--chip-border);
+}
+/* Only chips that sit on a picture get a blur: one blur per table row has to be
+   drawn again on every frame while the background drifts, which makes the list slow */
+html[data-style="glass"] .badge {
     -webkit-backdrop-filter: blur(8px);
     backdrop-filter: blur(8px);
-    box-shadow: inset 0 0 0 1px var(--chip-border);
 }
 
 html[data-style="glass"] h1, html[data-style="glass"] h2 { letter-spacing: -0.015em; }

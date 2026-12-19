@@ -709,6 +709,42 @@ ul.dynatree-container span.dynatree-icon { display: none; }
     background: var(--topbar-2) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%239AA1AD' stroke-width='2'%3E%3Ccircle cx='11' cy='11' r='7'/%3E%3Cpath d='M20 20l-3.5-3.5'/%3E%3C/svg%3E") no-repeat 12px center;
 }
 #filterform div.search:focus-within { border-color: var(--accent); }
+#filterform div.search { position: relative; }
+
+/* Recent searches, in place of the browser's own unstyled list */
+#filterform ul.searchHistory {
+    position: absolute;
+    top: calc(100% + 6px);
+    left: 0;
+    z-index: 1060;
+    width: min(420px, 100%);
+    margin: 0;
+    padding: 6px;
+    border: 1px solid var(--border);
+    border-radius: var(--radius-lg, var(--radius));
+    background: var(--surface);
+    box-shadow: var(--shadow-pop);
+    list-style: none;
+}
+#filterform ul.searchHistory[hidden] { display: none; }
+#filterform ul.searchHistory li {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    height: 34px;
+    padding: 0 6px 0 10px;
+    border-radius: var(--radius);
+    color: var(--text);
+    font-size: 14px;
+    cursor: pointer;
+}
+#filterform ul.searchHistory li::before { content: ""; flex: 0 0 14px; height: 14px; background: var(--muted); -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round'%3E%3Ccircle cx='12' cy='12' r='9'/%3E%3Cpath d='M12 7v5l3 2'/%3E%3C/svg%3E") center / contain no-repeat; mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round'%3E%3Ccircle cx='12' cy='12' r='9'/%3E%3Cpath d='M12 7v5l3 2'/%3E%3C/svg%3E") center / contain no-repeat; }
+#filterform ul.searchHistory li .text { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#filterform ul.searchHistory li:hover, #filterform ul.searchHistory li.active { background: var(--accent-weak); color: var(--selected-fg); }
+#filterform ul.searchHistory button.remove { flex: 0 0 auto; width: 24px; height: 24px; padding: 0; border: 0; border-radius: 999px; background: transparent; color: var(--muted); visibility: hidden; }
+#filterform ul.searchHistory li:hover button.remove, #filterform ul.searchHistory li.active button.remove { visibility: visible; }
+#filterform ul.searchHistory button.remove::before { content: ""; display: block; width: 10px; height: 10px; margin: auto; background: currentColor; -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 14 14'%3E%3Cpath d='M3 3l8 8M11 3l-8 8' stroke='black' stroke-width='1.6'/%3E%3C/svg%3E") center / contain no-repeat; mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 14 14'%3E%3Cpath d='M3 3l8 8M11 3l-8 8' stroke='black' stroke-width='1.6'/%3E%3C/svg%3E") center / contain no-repeat; }
+#filterform ul.searchHistory button.remove:hover { background: var(--surface-2); color: var(--text); }
 #filterform input.searchbox {
     flex: 1 1 auto;
     min-width: 0;
@@ -1461,6 +1497,33 @@ div.details .spotactions > a.nzb:hover { border-color: transparent; background: 
 div.details .spotactions > a.sabnzbd-button.labeled { width: auto; padding-left: 34px; background-position: 11px center; opacity: 1; }
 div.details .spotactions > a.sabnzbd-button.unconfigured { color: var(--text-2); }
 div.details .spotactions span.watch a { width: 36px; padding: 0; justify-content: center; font-size: 0; }
+/* Unpack password sent along to SABnzbd, next to the send button */
+div.details .spotactions label.nzbPasswordField {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    height: 36px;
+    padding: 0 4px 0 12px;
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    background-color: var(--surface);
+    color: var(--muted);
+    font-size: 13px;
+}
+div.details .spotactions label.nzbPasswordField input.nzbPassword {
+    width: 140px;
+    height: 28px;
+    padding: 0 8px;
+    border: 0;
+    border-radius: calc(var(--radius) - 2px);
+    background: var(--surface-2);
+    color: var(--text);
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 13px;
+}
+div.details .spotactions label.nzbPasswordField input.nzbPassword:focus { outline: 2px solid var(--accent); outline-offset: 0; }
+div.details .spotactions label.nzbPasswordField.found { color: var(--text-2); }
+div.details .spotactions label.nzbPasswordField.found .lbl::after { content: " \2713"; color: var(--success, #16A34A); }
 div.details .spotactions > a.spamreport-button { border-color: transparent; background: transparent; color: var(--danger); }
 div.details .spotactions > a.spamreport-button:hover { border-color: var(--danger-border); background: transparent; color: var(--danger); }
 div.details .spotactions > a.spamreport-button.success { color: var(--muted); cursor: default; }
@@ -2140,6 +2203,24 @@ table.spots tbody tr.seenspot:hover td.title a { color: var(--text-2); }
 .sabStatusBar .sabCurrent.none { visibility: hidden; }
 .sabStatusBar .sabLimit { display: inline-flex; flex: 0 0 auto; align-items: center; gap: 6px; color: var(--topbar-muted); font-size: 12px; }
 #toolbar .sabStatusBar .sabLimit input { width: 72px; height: 28px; padding: 0 6px; text-align: right; }
+#toolbar .sabStatusBar .sabLimit select { width: auto; height: 28px; padding: 0 4px; font-size: 12px; }
+.sabStatusBar .sabCat { display: inline-flex; flex: 0 0 auto; align-items: center; gap: 6px; color: var(--topbar-muted); font-size: 12px; }
+/* A tag icon instead of the word, to leave room for the current download */
+.sabStatusBar .sabCat .lbl { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.sabStatusBar .sabCat::before { content: ""; width: 15px; height: 15px; background: currentColor; -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M20.6 13.4l-7.2 7.2a2 2 0 0 1-2.8 0L3 13V3h10l7.6 7.6a2 2 0 0 1 0 2.8z'/%3E%3Ccircle cx='7.5' cy='7.5' r='1.5'/%3E%3C/svg%3E") center / contain no-repeat; mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M20.6 13.4l-7.2 7.2a2 2 0 0 1-2.8 0L3 13V3h10l7.6 7.6a2 2 0 0 1 0 2.8z'/%3E%3Ccircle cx='7.5' cy='7.5' r='1.5'/%3E%3C/svg%3E") center / contain no-repeat; }
+.sabStatusBar .sabCurrent { min-width: 120px; }
+/* Narrower screens: drop the extras first so the buttons stay on screen */
+@media (max-width: 1600px) {
+    .sabStatusBar .sabSpark, .sabStatusBar .sabTime + .sabTime { display: none; }
+    .sabStatusBar .sabLimit { font-size: 0; }
+    #toolbar .sabStatusBar .sabLimit input, #toolbar .sabStatusBar .sabLimit select { font-size: 12px; }
+}
+@media (max-width: 1360px) {
+    .sabStatusBar .sabDisk { display: none; }
+    #toolbar > .sabStatusBar { gap: 12px; }
+}
+#toolbar .sabStatusBar .sabCat select { width: auto; max-width: 120px; height: 28px; padding: 0 6px; font-size: 12px; }
+#toolbar .sabStatusBar .sabCat select.chosen { border-color: var(--accent); color: var(--selected-fg); font-weight: 600; }
 .sabStatusBar .sabPause, .sabStatusBar .sabQueueToggle { flex: 0 0 auto; height: 30px; padding: 0 12px; font-size: 13px; }
 /* Room reserved for values that arrive later, so the bar does not shift when they come in */
 .sabStatusBar .sabPause[data-ready="false"] { visibility: hidden; }
@@ -2233,8 +2314,14 @@ ul.sabQueue li.empty { padding: 16px; border: 1px dashed var(--border); border-r
 .sabItemTop .acts button.up::before { -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 15l6-6 6 6'/%3E%3C/svg%3E") center / contain no-repeat; mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 15l6-6 6 6'/%3E%3C/svg%3E") center / contain no-repeat; }
 .sabItemTop .acts button.down::before { -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E") center / contain no-repeat; mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E") center / contain no-repeat; }
 .sabItemTop .acts button.delete::before { -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3'/%3E%3C/svg%3E") center / contain no-repeat; mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3'/%3E%3C/svg%3E") center / contain no-repeat; }
+.sabItemTop .acts button.pause::before { -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.4' stroke-linecap='round'%3E%3Cpath d='M9 6v12M15 6v12'/%3E%3C/svg%3E") center / contain no-repeat; mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.4' stroke-linecap='round'%3E%3Cpath d='M9 6v12M15 6v12'/%3E%3C/svg%3E") center / contain no-repeat; }
+.sabItemTop .acts button.resume::before { -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='black'%3E%3Cpath d='M8 5.5v13a1 1 0 0 0 1.5.86l10.5-6.5a1 1 0 0 0 0-1.72L9.5 4.64A1 1 0 0 0 8 5.5z'/%3E%3C/svg%3E") center / contain no-repeat; mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='black'%3E%3Cpath d='M8 5.5v13a1 1 0 0 0 1.5.86l10.5-6.5a1 1 0 0 0 0-1.72L9.5 4.64A1 1 0 0 0 8 5.5z'/%3E%3C/svg%3E") center / contain no-repeat; }
+.sabItem.paused .sabItemTop .name, .sabItem.paused .sabItemMeta { opacity: 0.6; }
+.sabItem.paused .sabBar .fill { background: #D97706; }
 .sabItemTop .acts button:hover { background: var(--surface-2); color: var(--text); }
 .sabItemTop .acts button.delete:hover { color: #DC2626; }
+.sabItemMeta { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.sabItemMeta select.sabItemCat { width: auto; max-width: 140px; height: 24px; padding: 0 6px; font-size: 12px; }
 .sabItemMeta { margin-top: 6px; color: var(--muted); font-size: 12px; font-variant-numeric: tabular-nums; }
 .sabNav { display: flex; align-items: center; justify-content: center; gap: 12px; margin-top: 10px; color: var(--muted); font-size: 12px; }
 .sabNav:empty { display: none; }
@@ -2495,10 +2582,12 @@ html.searching #toolbar::after {
 }
 @keyframes nova-searching { from { background-position: -100% 0; } to { background-position: 200% 0; } }
 /* The old results fade out; a notice says what is going on */
+/* Only when the next page takes a while: a fast page would otherwise flash twice
+   (fade out, then the new page) */
 html.searching div.spots, html.searching table.spots, html.searching .cardsGrid, html.searching .statsPage {
     opacity: 0.35;
     pointer-events: none;
-    transition: opacity 0.2s ease;
+    transition: opacity 0.2s ease 0.4s;
 }
 #searchingNotice { display: none; }
 html.searching #searchingNotice {
@@ -2516,7 +2605,9 @@ html.searching #searchingNotice {
     color: var(--text);
     box-shadow: var(--shadow-pop);
     font-weight: 600;
+    animation: nova-notice-in 0.2s ease 0.4s both;
 }
+@keyframes nova-notice-in { from { opacity: 0; } to { opacity: 1; } }
 html.searching #searchingNotice::before {
     content: "";
     width: 14px;

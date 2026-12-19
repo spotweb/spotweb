@@ -7,6 +7,8 @@ abstract class Services_NzbHandler_abs
 
     protected $_nzbHandling = null;
     protected $_settings = null;
+    protected $_jobPassword = '';
+    protected $_jobCategory = '';
 
     public function __construct(Services_Settings_Container $settings, $name, $nameShort, array $nzbHandling)
     {
@@ -69,6 +71,28 @@ abstract class Services_NzbHandler_abs
     }
 
     // setNameShort
+
+    /*
+     * Password the download client should use to unpack this job. Only
+     * handlers that support it (SABnzbd) use it, others ignore it.
+     */
+    public function setJobPassword($password)
+    {
+        $this->_jobPassword = trim((string) $password);
+    }
+
+    // setJobPassword
+
+    /*
+     * Download-client category chosen by the user for this job. When empty,
+     * the category is derived from the spot as before.
+     */
+    public function setJobCategory($category)
+    {
+        $this->_jobCategory = trim((string) $category);
+    }
+
+    // setJobCategory
 
     public function generateNzbHandlerUrl($spot, $spotwebApiParam)
     {

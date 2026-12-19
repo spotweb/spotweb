@@ -741,6 +741,9 @@ abstract class SpotStruct_abs
         $this->validateIndex('idx_spots_3', '', 'spots', ['reversestamp']);
         $this->validateIndex('idx_spots_4', '', 'spots', ['subcata', 'subcatb', 'subcatc', 'subcatd', 'subcatz']);
         $this->validateIndex('idx_spots_5', '', 'spots', ['spotterid']);
+        // A category filter sorted by date: without this, a small category scans the date
+        // index through (almost) all spots before it finds a page of results
+        $this->validateIndex('idx_spots_6', '', 'spots', ['category', 'subcata', 'subcatz', 'reversestamp']);
         $this->validateFts('idx_fts_spots', 'spots', [1 => 'poster',
             2                                           => 'title',
             3                                           => 'tag', ]);

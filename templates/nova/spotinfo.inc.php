@@ -56,6 +56,15 @@
 					<a class="nzb<?php echo $spot['hasbeendownloaded'] ? ' downloaded' : ''; ?>" href="<?php echo $tplHelper->makeNzbUrl($spot); ?>" title="<?php echo _('Download NZB'); echo $spot['hasbeendownloaded'] ? ' '._('(this spot has already been downloaded)') : ''; echo ' (n)'; ?>"><?php echo _('Download NZB'); ?></a>
 <?php if (!empty($spot['sabnzbdurl'])) { ?>
 					<a onclick="downloadSabnzbd(<?php echo "'".$spot['id']."','".$spot['sabnzbdurl']."','".$spot['nzbhandlertype']."'"; ?>)" class="sab_<?php echo $spot['id']; ?> sabnzbd-button labeled<?php echo $spot['hasbeendownloaded'] ? ' succes' : ''; ?>" title="<?php echo $spot['hasbeendownloaded'] ? _('Add NZB to SABnzbd queue (you already downloaded this spot) (s)') : _('Add NZB to SABnzbd queue (s)'); ?>"><?php echo _('Send to download client'); ?></a>
+<?php if (in_array($spot['nzbhandlertype'], ['push-sabnzbd', 'client-sabnzbd'])) {
+    // SABnzbd can unpack with a password; it is often in the post text, so it's filled in when found
+    $nzbPasswordHint = $tplHelper->getNzbPasswordHint($spot);
+    $nzbPasswordTitle = htmlspecialchars(_('Password SABnzbd needs to unpack this download (optional)'), ENT_QUOTES); ?>
+					<label class="nzbPasswordField<?php echo $nzbPasswordHint !== '' ? ' found' : ''; ?>" title="<?php echo $nzbPasswordTitle; ?>">
+						<span class="lbl"><?php echo _('Password'); ?></span>
+						<input type="text" class="nzbPassword" data-spotid="<?php echo (int) $spot['id']; ?>" value="<?php echo htmlspecialchars($nzbPasswordHint, ENT_QUOTES); ?>" placeholder="<?php echo htmlspecialchars(_('none'), ENT_QUOTES); ?>" aria-label="<?php echo $nzbPasswordTitle; ?>" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="200">
+					</label>
+<?php } ?>
 <?php } elseif ($nzbHandlerPrefsUrl !== '') { ?>
 					<a href="<?php echo $nzbHandlerPrefsUrl; ?>" onclick="return promptNzbHandlerSetup(event, this.href)" class="sabnzbd-button labeled unconfigured" title="<?php echo $configureNzbHandlerTitle; ?>"><?php echo _('Set up download client'); ?></a>
 <?php } ?>
