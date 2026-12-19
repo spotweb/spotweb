@@ -256,13 +256,23 @@ function updateSabPanel(start, limit) {
 
         // What is downloading now
         var current = (queue.nrofdownloads > 0 && queue.slots && queue.slots.length) ? queue.slots[0] : null;
-        var $current = $bar.find('.sabCurrent').toggleClass('none', !current);
+        var $current = $bar.find('.sabCurrent');
+        var wasHidden = $current.hasClass('none');
+        $current.toggleClass('none', !current);
         if (current) {
             var curPct = Math.max(0, Math.min(100, parseFloat(current.percentage) || 0));
             $current.attr('title', current.filename + ' (' + Math.round(curPct) + '%)');
             $current.find('.name').text(current.filename);
             $current.find('.pct').text(Math.round(curPct) + '%');
-            $current.find('.fill').css('width', curPct + '%');
+            // Only animate progress, not the first appearance after a page load
+            var $fill = $current.find('.fill');
+            if (wasHidden) {
+                $fill.css('transition', 'none').css('width', curPct + '%');
+                $fill[0].offsetWidth;
+                $fill.css('transition', '');
+            } else {
+                $fill.css('width', curPct + '%');
+            }
         }
 
         // Disk space; NZBGet and NZBVortex don't report it

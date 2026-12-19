@@ -23,7 +23,7 @@
             if ($comment['spotrating'] == 0) {
                 $rating = '';
             } elseif ($comment['spotrating'] > 0) {
-                $rating = '<span class="rating" title="'.sprintf(ngettext('%s gave this spot %d star', '%s gave this spot %d stars', $comment['spotrating']), $fromAttr, $comment['spotrating']).'"><span style="width:'.$comment['spotrating'] * 4 .'px;"></span></span>';
+                $rating = '<span class="rating" title="'.sprintf(ngettext('%s gave this spot %d star', '%s gave this spot %d stars', $comment['spotrating']), $fromAttr, $comment['spotrating']).'"><span style="width:'.$comment['spotrating'] * 10 .'%;"></span></span>';
             } ?>
 
 					<li<?php if ($commenterIsPoster) {

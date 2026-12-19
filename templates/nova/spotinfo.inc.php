@@ -14,6 +14,7 @@
 <?php
     // formatSpot() puts the NZB search URL in an empty website
     $hasWebsite = !empty(trim((string) $spot['website']));
+    $tmdbRef = $tplHelper->getTmdbReference($spot);
     $spot = $tplHelper->formatSpot($spot);
 
     $show_nzb_button = (
@@ -48,7 +49,7 @@
 				<span class="badge"><?php echo $spot['formatname']; ?></span>
 				<h1 class="title"><?php echo $spot['title']; ?></h1>
 <?php if ($spot['rating'] > 0) { ?>
-				<span class="rating" title="<?php echo sprintf(ngettext('This spot has %d star', 'This spot has %d stars', $spot['rating']), $spot['rating']); ?>"><span style="width:<?php echo $spot['rating'] * 4; ?>px;"></span></span>
+				<span class="rating" title="<?php echo sprintf(ngettext('This spot has %d star', 'This spot has %d stars', $spot['rating']), $spot['rating']); ?>"><span style="width:<?php echo $spot['rating'] * 10; ?>%;"></span></span>
 <?php } ?>
 				<div class="spotactions">
 <?php if ($show_nzb_button) { ?>
@@ -178,6 +179,9 @@
 				</section>
 			</div>
 
+<?php if ($tmdbRef !== null) { ?>
+			<section class="tmdbCard" data-ref="<?php echo htmlspecialchars($tmdbRef, ENT_QUOTES, 'UTF-8'); ?>" aria-live="polite" hidden></section>
+<?php } ?>
 			<section class="description">
 				<h2><?php echo _('Description'); ?></h2>
 				<pre><?php echo $spot['description']; ?></pre>
@@ -209,6 +213,7 @@ require_once __DIR__.'/includes/footer.inc.php';
 <script type="text/javascript">
     $(document).ready(function(){
         loadSpotImage();
+        loadTmdbCard();
 
         $("#details").addClass("external");
 

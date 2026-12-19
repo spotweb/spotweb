@@ -173,10 +173,10 @@
 						<h4><?php echo _('Active filters:'); ?></h4>
 						<table class='search currentfilterlist'>
 <?php
-    foreach ($parsedsearch['filterValueList'] as $filterType) {
+    foreach ($parsedsearch['filterValueList'] as $filterIndex => $filterType) {
         if (in_array($filterType['fieldname'], ['Titel', 'Title', 'Poster', 'Tag', 'SpotterID'])) {
-            ?>
-							<tr> <th> <?php echo ($filterType['fieldname'] == 'Title') ? _('Title') : _($filterType['fieldname']); ?> </th> <td> <?php echo htmlspecialchars($filterType['booloper'], ENT_QUOTES, 'UTF-8'); ?> </td> <td> <?php echo htmlentities($filterType['value'], ENT_QUOTES, 'UTF-8'); ?> </td> <td> <a href="javascript:location.href=removeFilter('?page=index<?php echo addcslashes(urldecode($tplHelper->convertFilterToQueryParams()), "\\\'\"&\n\r<>"); ?>', '<?php echo $filterType['fieldname']; ?>', '<?php echo addcslashes(htmlspecialchars($filterType['operator'], ENT_QUOTES, 'utf-8'), "\\\'\"&\n\r<>"); ?>', '<?php echo addcslashes(htmlspecialchars($filterType['booloper'], ENT_QUOTES, 'utf-8'), "\\\'\"&\n\r<>"); ?>', '<?php echo addcslashes(htmlspecialchars($filterType['booloper'], ENT_QUOTES, 'utf-8'), "\\\'\"&\n\r<>"); ?>', '<?php echo addcslashes(htmlspecialchars($filterType['value'], ENT_QUOTES, 'utf-8'), "\\\'\"&\n\r<>"); ?>');">x</a> </td> </tr>
+            $removeLabel = htmlspecialchars(_('Remove filter'), ENT_QUOTES, 'UTF-8'); ?>
+							<tr> <th> <?php echo ($filterType['fieldname'] == 'Title') ? _('Title') : _($filterType['fieldname']); ?> </th> <td> <?php echo htmlspecialchars($filterType['booloper'], ENT_QUOTES, 'UTF-8'); ?> </td> <td> <?php echo htmlentities($filterType['value'], ENT_QUOTES, 'UTF-8'); ?> </td> <td> <a class="removeFilter" href="<?php echo $tplHelper->getSearchUrlWithoutValue($filterIndex); ?>" title="<?php echo $removeLabel; ?>" aria-label="<?php echo $removeLabel; ?>">x</a> </td> </tr>
 <?php
         } // if
     } // foreach
@@ -260,7 +260,7 @@ if ($showSabBar) {
 					<span class="sabStat"><span class="label"><?php echo _('Speed'); ?></span><span class="value speed">-</span></span>
 					<span class="sabStat sabTime"><span class="label"><?php echo _('Remaining'); ?></span><span class="value timeleft">-</span></span>
 					<span class="sabStat sabTime"><span class="label"><?php echo _('ETA'); ?></span><span class="value eta">-</span></span>
-					<span class="sabCurrent"><span class="sabCurrentTop"><span class="name"></span><span class="pct"></span></span><span class="sabBar"><span class="fill"></span></span></span>
+					<span class="sabCurrent none"><span class="sabCurrentTop"><span class="name"></span><span class="pct"></span></span><span class="sabBar"><span class="fill"></span></span></span>
 					<span class="sabStat sabDisk"><span class="label"><?php echo _('Free storage'); ?></span><span class="value diskspace">-</span></span>
 <?php // SABnzbd category for the next sends; "Automatic" keeps Spotweb's own category mapping
     if (in_array($nzbAction, ['push-sabnzbd', 'client-sabnzbd'])) { ?>

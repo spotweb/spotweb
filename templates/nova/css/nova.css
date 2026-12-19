@@ -35,7 +35,7 @@
     --danger: #CF333A;
     --danger-border: #F8CDD0;
     --success: #12A150;
-    --star: #F5A524;
+    --star: #C6861D;
     --selected: #F8F3FF;
     --row-hover: #F1EAFF;
     --shadow-card: 0 1px 2px rgba(92, 61, 160, 0.06), 0 6px 18px rgba(92, 61, 160, 0.07);
@@ -356,7 +356,7 @@ html[data-style="cinema"] {
     --danger: #CC2A1E;
     --danger-border: #F6C7C2;
     --success: #138A4B;
-    --star: #F59E0B;
+    --star: #CB8309;
     --selected: #FFF4EC;
     --row-hover: #FDEBDF;
     --shadow-card: 0 2px 4px rgba(60, 20, 10, 0.06), 0 10px 24px rgba(60, 20, 10, 0.08);
@@ -1320,6 +1320,9 @@ table.spots {
     font-size: 14px;
 }
 table.spots th, table.spots td { padding: 0 8px; white-space: nowrap; text-align: left; vertical-align: middle; }
+/* j/k scroll the spot into view: keep it clear of the sticky toolbar (and column headers) */
+table.spots tbody tr { scroll-margin-top: calc(var(--header-h, var(--toolbar-h)) + 36px + 8px); scroll-margin-bottom: 8px; }
+.spotCard { scroll-margin-top: calc(var(--header-h, var(--toolbar-h)) + 12px); scroll-margin-bottom: 12px; }
 table.spots tr.head th {
     position: sticky;
     top: var(--header-h, var(--toolbar-h));
@@ -1382,13 +1385,14 @@ table.spots th.nzb { width: 72px; }
     table.spots th.sabnzbd, table.spots td.sabnzbd { display: none; }
 }
 table.spots td.title a {
-    display: block;
-    overflow: hidden;
-    text-overflow: ellipsis;
+    display: flex;
+    align-items: center;
+    min-width: 0;
     color: var(--text);
     font-size: 14px;
     font-weight: 400;
 }
+table.spots td.title a > .t { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 table.spots tbody tr:not(.seenspot) td.title a, table.spots td.title.new a { font-weight: 600; }
 table.spots td.title a:hover { color: var(--accent); text-decoration: none; }
 table.spots td.genre, table.spots td.poster { max-width: 140px; overflow: hidden; text-overflow: ellipsis; }
@@ -1524,9 +1528,14 @@ div.details .spotactions > a.spamreport-button { border-color: transparent; back
 div.details .spotactions > a.spamreport-button:hover { border-color: var(--danger-border); background: transparent; color: var(--danger); }
 div.details .spotactions > a.spamreport-button.success { color: var(--muted); cursor: default; }
 
-/* Rating: a small bar, the inner span is sized by the template (4px per point) */
-span.rating { display: inline-block; width: 40px; height: 6px; overflow: hidden; border-radius: 999px; background: var(--surface-2); vertical-align: middle; }
-span.rating > span { display: block; height: 100%; background: var(--star); }
+/* Spot rating 0-10 as five stars, half stars included */
+span.rating { position: relative; display: inline-block; color: var(--input-border); font-size: 12px; line-height: 1; letter-spacing: 1px; white-space: nowrap; vertical-align: middle; }
+span.rating::before, span.rating > span::before { content: "\2605\2605\2605\2605\2605"; }
+span.rating > span { position: absolute; top: 0; bottom: 0; left: 0; overflow: hidden; color: var(--star); }
+div.spotheader span.rating { font-size: 15px; }
+section.comments span.rating { margin-right: 6px; vertical-align: 1px; }
+table.spots span.rating { flex: 0 0 auto; margin-left: 10px; }
+.spotCard .chips .rating { margin-left: auto; }
 
 div.details .spotbody { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 20px; margin-bottom: 20px; }
 div.details figure.img { flex: 0 1 320px; min-width: 0; margin: 0; }
@@ -1578,7 +1587,7 @@ dl.spotinfo a.whitelist { color: var(--success); }
 dl.spotinfo a.delete { color: var(--danger); }
 dl.spotinfo a.whitelist:hover, dl.spotinfo a.delete:hover, dl.spotinfo a.addspotterasfilter:hover, dl.spotinfo a.addtagasfilter:hover { background: var(--surface-2); text-decoration: none; }
 
-div.details section.description, div.details section.comments {
+div.details section.description, div.details section.comments, div.details section.tmdbCard {
     margin-bottom: 20px;
     overflow: hidden;
     border: 1px solid var(--border);
@@ -1615,15 +1624,15 @@ div.details span.commentcount { margin-left: 6px; color: var(--muted); font-size
 #commentslist li.addComment a.togglePostComment span.up { transform: rotate(180deg); }
 #commentslist li.addComment > div { display: none; padding-top: 12px; }
 form.postcommentform fieldset { margin: 0; padding: 0; border: 0; }
-form.postcommentform dl { display: flex; flex-direction: column; gap: 10px; margin: 0; }
-form.postcommentform dd { margin: 0; }
-form.postcommentform textarea { width: 100%; min-height: 96px; }
+form.postcommentform dl { display: flex; flex-direction: column; gap: 8px; margin: 0; }
+form.postcommentform dt.ratingLabel { padding: 0; color: var(--text-2); font-size: 13px; font-weight: 600; }
+form.postcommentform dd { margin: 0; padding: 0; border: 0; }
+form.postcommentform textarea { width: 100%; min-height: 96px; box-sizing: border-box; }
 form.postcommentform dd.rating { display: flex; gap: 2px; }
-form.postcommentform dd.rating span { width: 24px; height: 24px; color: var(--border); font-size: 20px; line-height: 24px; text-align: center; cursor: pointer; }
+form.postcommentform dd.rating span { width: 24px; height: 24px; color: var(--input-border); font-size: 20px; line-height: 24px; text-align: center; cursor: pointer; }
 form.postcommentform dd.rating span::before { content: "\2605"; }
 form.postcommentform dd.rating span.active { color: var(--star); }
-form.postcommentform dd:last-child { display: flex; flex-wrap: wrap; gap: 4px; }
-form.postcommentform dd:last-child a { cursor: pointer; }
+form.postcommentform dd.dialogActions { margin-top: 0; }
 
 @media (max-width: 640px) {
     dl.spotinfo { grid-template-columns: minmax(0, 1fr); }
@@ -2283,7 +2292,7 @@ html[data-theme="dark"] .sabState[data-state="paused"] { background: #3A2A10; co
 html[data-theme="dark"] .sabState[data-state="error"] { background: #3F1D1D; color: #F87171; }
 
 .sabBar { height: 6px; overflow: hidden; border-radius: 999px; background: var(--surface-2); }
-.sabBar .fill { display: block; height: 100%; border-radius: 999px; background: var(--grad); transition: width 0.4s ease; }
+.sabBar .fill { display: block; width: 0; height: 100%; border-radius: 999px; background: var(--grad); transition: width 0.4s ease; }
 
 ul.sabQueue { display: flex; flex-direction: column; gap: 8px; margin: 0; padding: 0; list-style: none; }
 ul.sabQueue li.empty { padding: 16px; border: 1px dashed var(--border); border-radius: var(--radius); color: var(--muted); text-align: center; }
@@ -2342,8 +2351,9 @@ ul.sabQueue li.empty { padding: 16px; border: 1px dashed var(--border); border-r
 .statsControls { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
 .statsRange { display: inline-flex; align-items: center; gap: 6px; padding: 3px; border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface); }
 .statsRange.active { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
-.statsRange input[type="date"] { height: 30px; padding: 0 6px; border: 0; border-radius: 4px; background: transparent; color: var(--text); font: inherit; font-size: 13px; }
-.statsRange input[type="date"]:focus { outline: 2px solid var(--accent); outline-offset: -2px; }
+.statsRange input[type="date"], .statsRange input.statsDate { height: 30px; padding: 0 6px; border: 0; border-radius: 4px; background: transparent; color: var(--text); font: inherit; font-size: 13px; }
+.statsRange input[type="date"]:focus, .statsRange input.statsDate:focus { outline: 2px solid var(--accent); outline-offset: -2px; }
+.statsRange input.statsDate { width: 11ch; cursor: pointer; }
 .statsRange .rangeSep { color: var(--muted); }
 .statsRange button { height: 30px; padding: 0 12px; font-size: 13px; }
 
@@ -2574,7 +2584,7 @@ html.searching #toolbar::after {
 /* The old results fade out; a notice says what is going on */
 /* Only when the next page takes a while: a fast page would otherwise flash twice
    (fade out, then the new page) */
-html.searching div.spots, html.searching table.spots, html.searching .cardsGrid {
+html.searching div.spots, html.searching table.spots, html.searching .cardsGrid, html.searching .statsPage {
     opacity: 0.35;
     pointer-events: none;
     transition: opacity 0.2s ease 0.4s;
@@ -2631,10 +2641,61 @@ html.searching #searchingNotice::before {
 .cardsPager a, .tablePager a { border-width: var(--panel-bw); border-color: var(--control-border); border-radius: var(--pill); }
 .cardsPager a:hover, .tablePager a:hover { background: var(--accent-weak); color: var(--selected-fg); }
 
+/* Movie/series card from TMDB (loaded after the spot) */
+div.details section.tmdbCard[hidden] { display: none; }
+div.details .tmdbInner { position: relative; display: flex; gap: 20px; padding: 16px 20px; isolation: isolate; }
+/* Backdrop: a faint wide still behind the top of the card, fading into the panel */
+div.details .tmdbInner.hasBackdrop::before {
+    content: ""; position: absolute; inset: 0; z-index: -1; pointer-events: none;
+    background: var(--tmdb-backdrop) center 25% / cover no-repeat;
+    opacity: .14;
+    -webkit-mask-image: linear-gradient(to bottom, #000 30%, transparent);
+    mask-image: linear-gradient(to bottom, #000 30%, transparent);
+}
+div.details .tmdbPoster { flex: none; align-self: flex-start; }
+div.details .tmdbPoster img { display: block; width: 120px; height: auto; border-radius: var(--radius); box-shadow: var(--shadow-card); }
+div.details .tmdbBody { flex: 1 1 auto; min-width: 0; }
+div.details .tmdbBody h2 { margin: 0; font-size: 18px; line-height: 24px; }
+div.details .tmdbBody h2 a { color: var(--text); text-decoration: none; }
+div.details .tmdbBody h2 a:hover { color: var(--accent); }
+div.details .tmdbYear { color: var(--muted); font-weight: 400; }
+div.details .tmdbOriginal { margin: 2px 0 0; color: var(--muted); font-size: 13px; font-style: italic; }
+div.details .tmdbTagline { margin: 4px 0 0; color: var(--text-2); font-size: 13px; font-style: italic; }
+div.details .tmdbMeta { margin: 8px 0 0; color: var(--text-2); font-size: 13px; }
+div.details .tmdbSep { margin: 0 6px; color: var(--muted); }
+div.details .tmdbCert { display: inline-block; margin-right: 8px; padding: 0 5px; border: 1px solid var(--control-border); border-radius: 4px; color: var(--text); font-size: 11px; font-weight: 600; line-height: 16px; }
+div.details .tmdbRating { color: var(--text); font-weight: 600; }
+div.details .tmdbRating::before { content: "\2605"; margin-right: 4px; color: #F5B301; }
+div.details .tmdbVotes { color: var(--muted); }
+div.details .tmdbOverview { margin: 12px 0 0; color: var(--text); line-height: 1.55; }
+div.details .tmdbFacts { display: grid; grid-template-columns: max-content 1fr; gap: 4px 12px; margin: 12px 0 0; font-size: 13px; }
+div.details .tmdbFacts dt { color: var(--muted); }
+div.details .tmdbFacts dd { margin: 0; color: var(--text-2); }
+div.details .tmdbSection { padding: 14px 20px 0; border-top: 1px solid var(--border); }
+div.details .tmdbSection h3 { margin: 0 0 10px; color: var(--muted); font-size: 11px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; }
+div.details .tmdbCast { display: grid; grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); gap: 12px; margin: 0; padding: 0 0 14px; list-style: none; }
+div.details .tmdbCast li { display: flex; flex-direction: column; align-items: center; min-width: 0; text-align: center; font-size: 12px; line-height: 16px; }
+div.details .tmdbCast img, div.details .tmdbNoPhoto { width: 64px; height: 64px; margin-bottom: 6px; border-radius: 50%; object-fit: cover; object-position: center 20%; background: var(--accent-weak); }
+div.details .tmdbNoPhoto { display: flex; align-items: center; justify-content: center; color: var(--muted); font-size: 18px; font-weight: 600; }
+div.details .tmdbActor { max-width: 100%; color: var(--text); font-weight: 600; overflow-wrap: anywhere; }
+div.details .tmdbCharacter { max-width: 100%; color: var(--muted); overflow-wrap: anywhere; }
+div.details .tmdbFooter { padding: 12px 20px 14px; border-top: 1px solid var(--border); }
+div.details .tmdbLinks { display: flex; flex-wrap: wrap; gap: 6px 16px; margin: 0; font-size: 13px; font-weight: 600; }
+div.details .tmdbLinks a { color: var(--accent); }
+div.details .tmdbByTitle { margin: 10px 0 0; color: var(--text-2); font-size: 12px; }
+div.details .tmdbCredit { margin: 10px 0 0; color: var(--muted); font-size: 11px; }
+div.details .tmdbByTitle + .tmdbCredit { margin-top: 4px; }
+div.details .tmdbNotice { margin: 0; padding: 12px 20px; color: var(--text-2); font-size: 13px; }
+@media (max-width: 600px) {
+    div.details .tmdbInner { gap: 14px; padding: 14px; }
+    div.details .tmdbPoster img { width: 84px; }
+    div.details .tmdbSection, div.details .tmdbFooter { padding-left: 14px; padding-right: 14px; }
+    div.details .tmdbCast { grid-template-columns: repeat(auto-fill, minmax(80px, 1fr)); }
+}
 /* Floating panels: outline and shadow come from the style */
 table.spots, .cardsEmptyState, .cardsNotice, #toolbar .sidebarPanel,
 #toolbar .toolbarButton.dropdown ul ul, div.details a.postimage, div.details section.info,
-div.details section.description, div.details section.comments, .ui-tabs .ui-tabs-panel,
+div.details section.description, div.details section.comments, div.details section.tmdbCard, .ui-tabs .ui-tabs-panel,
 .ui-datepicker.ui-widget, .statTile, .statCard {
     border: var(--panel-bw) solid var(--panel-border);
     border-radius: var(--radius-card);
@@ -3106,15 +3167,45 @@ td.spotterId { font-family: var(--mono); }
 td.spotterOrigin { color: var(--text-2); overflow-wrap: anywhere; }
 a.listRemove { height: 28px; padding: 0 12px; font-size: 12px; }
 .ui-dialog form.postreportform select { width: 100%; margin-top: 6px; }
-/* Add / edit spot dialogs: labels with room above them */
 .ui-dialog .editspotdiv, .ui-dialog .newspotdiv { width: min(860px, calc(100vw - 88px)); }
-.ui-dialog .newspotform fieldset dt, .ui-dialog .editspotform fieldset dt { margin: 12px 0 4px; color: var(--text-2); font-size: 13px; font-weight: 600; }
-.ui-dialog .newspotform fieldset dd, .ui-dialog .editspotform fieldset dd { margin: 0; }
-.ui-dialog .newspotform fieldset input[type="text"], .ui-dialog .editspotform fieldset input[type="text"], .ui-dialog .editspotform fieldset select:not([multiple]) { width: 100%; max-width: 520px; box-sizing: border-box; }
-.ui-dialog .newspotform fieldset textarea, .ui-dialog .editspotform fieldset textarea { width: 100%; box-sizing: border-box; }
-.ui-dialog .newspotform fieldset select[multiple], .ui-dialog .editspotform fieldset select[multiple] { width: 100%; max-width: 520px; min-height: 120px; }
-.ui-dialog .newspotform dd > a > img, .ui-dialog .editspotform dd > a > img { margin: 6px 2px 0; vertical-align: middle; cursor: pointer; }
-.ui-dialog .newspotform fieldset select:not([multiple]) { width: 100%; max-width: 520px; box-sizing: border-box; }
+
+/* Add / edit spot dialogs: fields in rows, checkbox lists instead of ctrl-click lists, buttons stay in view */
+.newspotdiv > div:empty, .editspotdiv > div:empty { display: none; }
+.newspotdiv > div.loading, .editspotdiv > div.loading { display: block; }
+.postForm fieldset { display: flex; flex-direction: column; gap: 14px; margin: 0; padding: 0; border: 0; }
+.postForm .postRow { display: grid; gap: 14px; }
+.postForm .postRow.cols2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.postForm .postRow.cols3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.postForm .postField { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.postForm .postField > label, .postForm .fieldLabel { color: var(--text-2); font-size: 13px; font-weight: 600; }
+.postForm .postField input[type="text"], .postForm .postField select:not([multiple]), .postForm .postField textarea { width: 100%; max-width: none; box-sizing: border-box; }
+.postForm .postField textarea { min-height: 150px; resize: vertical; }
+.postForm .charCount { float: right; color: var(--muted); font-weight: 400; font-variant-numeric: tabular-nums; }
+.postForm .formNote { margin: 0; padding: 10px 14px; border-radius: var(--radius); background: var(--surface-2); color: var(--text-2); font-size: 13px; line-height: 19px; }
+
+/* Smileys: Spotnet codes shown as emoji, in text and in the pickers */
+span.smiley { font-size: 1.2em; line-height: 1; vertical-align: -0.1em; }
+.smileyList { display: flex; flex-wrap: wrap; align-items: center; gap: 2px; padding: 4px 0 0; }
+.smileyList a.smiley { display: inline-flex; align-items: center; justify-content: center; width: 30px; height: 30px; border-radius: 6px; font-size: 19px; line-height: 1; text-decoration: none; }
+.smileyList a.smiley:hover { background: var(--surface-2); transform: scale(1.15); }
+
+.postForm .filePick { position: relative; display: flex; align-items: center; gap: 10px; min-width: 0; padding: 6px; border: 1px dashed var(--input-border); border-radius: var(--radius); cursor: pointer; }
+.postForm .filePick:hover, .postForm .filePick:focus-within { border-color: var(--accent); }
+.postForm .filePick input[type="file"] { position: absolute; width: 1px; height: 1px; opacity: 0; }
+.postForm .filePickButton { flex: 0 0 auto; padding: 5px 12px; border-radius: var(--radius); background: var(--accent-weak); color: var(--selected-fg); font-size: 13px; font-weight: 600; }
+.postForm .filePickName { min-width: 0; overflow: hidden; color: var(--muted); font-size: 13px; white-space: nowrap; text-overflow: ellipsis; }
+.postForm .filePickName.chosen { color: var(--text); }
+
+.postForm .checkList { height: 180px; overflow-y: auto; padding: 4px; border: 1px solid var(--input-border); border-radius: var(--radius); background: var(--surface); overscroll-behavior: contain; }
+.postForm .checkList label { display: flex; align-items: center; gap: 8px; padding: 4px 6px; border-radius: 6px; font-size: 13px; line-height: 18px; cursor: pointer; }
+.postForm .checkList label:hover { background: var(--surface-2); }
+.postForm .checkList label:has(input:checked) { background: var(--accent-weak); color: var(--selected-fg); }
+.postForm .checkList input { flex: 0 0 auto; margin: 0; }
+
+.postForm .postActions { position: sticky; bottom: -20px; z-index: 2; margin: 2px -20px -20px; padding: 12px 20px; border-top: 1px solid var(--divider); background: var(--surface); }
+@media (max-width: 640px) {
+    .postForm .postRow.cols2, .postForm .postRow.cols3 { grid-template-columns: minmax(0, 1fr); }
+}
 /* Links inside settings explanations (jQuery UI sets panel links to a fixed dark grey) */
 .ui-tabs-panel label a, .ui-tabs-panel .hint a, .ui-tabs-panel p a, .ui-tabs-panel dd > a:not(.greyButton) { color: var(--accent); }
 

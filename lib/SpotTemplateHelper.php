@@ -771,7 +771,7 @@ class SpotTemplateHelper
         // initialize ubb parser
         $parser = new SpotUbb_parser($tmp);
         TagHandler::setDeniedTags([]);
-        TagHandler::setadditionalinfo('img', 'allowedimgs', $this->getSmileyList());
+        TagHandler::setadditionalinfo('img', 'allowedimgs', $this->getSmileyRenderList());
         $tmp = $parser->parse();
         $tmp = $tmp[0];
 
@@ -1314,6 +1314,17 @@ class SpotTemplateHelper
     }
 
     // getSmileyList
+
+    /*
+     * What each smiley code shows in comments and descriptions: an image URL,
+     * or ['emoji' => '...'] to show a text emoji. Themes can override this.
+     */
+    public function getSmileyRenderList()
+    {
+        return $this->getSmileyList();
+    }
+
+    // getSmileyRenderList
 
     // Functie voor in combinatie met SpotPage_statics.php -
     // deze functie hoort een lijst van onze static files terug te geven die door de SpotPage_statics

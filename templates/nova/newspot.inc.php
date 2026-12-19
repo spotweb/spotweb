@@ -9,108 +9,96 @@ if (showResults($result)) {
 
 <div class="newspotdiv">
 	<div></div> <!-- Empty div we can set loading to  -->
-	<form class="newspotform" name="newspotform" id="newspotform" action="<?php echo $tplHelper->makePostSpotAction(); ?>" method="post"  enctype="multipart/form-data">
+	<form class="newspotform postForm" name="newspotform" id="newspotform" action="<?php echo $tplHelper->makePostSpotAction(); ?>" method="post"  enctype="multipart/form-data">
 		<input type="hidden" name="newspotform[xsrfid]" value="<?php echo $tplHelper->generateXsrfCookie('newspotform'); ?>">
 		<input type="hidden" name="newspotform[newmessageid]" value="">
 		<input type="hidden" name="newspotform[submitpost]" value="Post">
 		<input type="hidden" name="newspotform[randomstr]" value="<?php echo $tplHelper->getCleanRandomString(12); ?>">
 		<fieldset>
 
-		<div>
-			<div class="categorydropdown">
-				<dt id='txtcategory'><?php echo _('Category'); ?></dt>
-				<dd>
-					<select id='spotcategoryselectbox' name='newspotform[category]' onchange="categorySelectChanged()">
-			<?php foreach (SpotCategories::$_head_categories as $catnr => $catvalue) { ?>
-							<option value="<?php echo $catnr; ?>"><?php echo $catvalue; ?></option>
-			<?php } ?>
-					</select>
-				</dd>
+		<div class="postRow cols3">
+			<div class="postField">
+				<label id='txtcategory' for='spotcategoryselectbox'><?php echo _('Category'); ?></label>
+				<select id='spotcategoryselectbox' name='newspotform[category]' onchange="categorySelectChanged()">
+		<?php foreach (SpotCategories::$_head_categories as $catnr => $catvalue) { ?>
+					<option value="<?php echo $catnr; ?>"><?php echo $catvalue; ?></option>
+		<?php } ?>
+				</select>
 			</div>
-			
-			<div class="categorydropdown">
-				<dt id='txtsubcatz'><?php echo _('Type'); ?></dt>
-				<dd>
-					<select id='subcatzselectbox' name='newspotform[subcatz]' onchange="categorySelectChanged()">
-					</select>
-				</dd>
+			<div class="postField">
+				<label id='txtsubcatz' for='subcatzselectbox'><?php echo _('Type'); ?></label>
+				<select id='subcatzselectbox' name='newspotform[subcatz]' onchange="categorySelectChanged()"></select>
 			</div>
-
-			<div class="categorydropdown">
-				<dt id='txtsubcata'><?php echo _('Format'); ?></dt>
-				<dd>
-					<select id='subcataselectbox' name='newspotform[subcata]'>
-					</select>
-				</dd>
+			<div class="postField">
+				<label id='txtsubcata' for='subcataselectbox'><?php echo _('Format'); ?></label>
+				<select id='subcataselectbox' name='newspotform[subcata]'></select>
 			</div>
 		</div>
-		<div class='clear'></div>
-	
-		<div>
-			<dt><label for="newspotform[title]"><?php echo _('Title'); ?></label></dt>
-			<dd><input type="text" name="newspotform[title]" size="60" maxlength="60" value=""></dd>
 
-			<dt><label for="newspotform[body]"><?php echo _('Description'); ?></label></dt>
-			<dd><textarea name="newspotform[body]" id="newspotform[body]" cols="70" rows="8"><?php echo htmlspecialchars($currentSession['user']['prefs']['newspotdefault_body']); ?></textarea><br />
-
-	<?php
-        $smileyList = $tplHelper->getSmileyList();
-        foreach ($smileyList as $name => $image) {
-            echo "<a onclick=\"addText(' [img=".$name."]', 'newspotform[body]'); return false;\"><img src=\"".$image.'" alt="'.$name.'" name="'.$name.'"></a> ';
-        }
-    ?>
-			</dd>
-
-			<dt><label for="newspotform[tag]"><?php echo _('Tag'); ?></label></dt>
-			<dd><input type="text" name="newspotform[tag]" size="94" maxlength="99" value="<?php echo htmlspecialchars($currentSession['user']['prefs']['newspotdefault_tag']); ?>"></dd>
-
-			<dt><label for="newspotform[website]"><?php echo _('Website'); ?></label></dt>
-			<dd><input type="text" name="newspotform[website]" size="94" maxlength="255" value=""></dd>
-
-			<dt><label for="newspotform[nzbfile]"><?php echo _('NZB file'); ?></label></dt>
-			<dd><input name="newspotform[nzbfile]" size="82" type="file" accept=".nzb" /></dd>
-
-			<dt><label for="newspotform[imagefile]"><?php echo _('Picture'); ?></label></dt>
-			<dd><input name="newspotform[imagefile]" size="82" type="file" accept="image/*" /></dd>
+		<div class="postField">
+			<label for="newspotTitle"><?php echo _('Title'); ?> <span class="charCount" data-for="newspotTitle"></span></label>
+			<input type="text" id="newspotTitle" name="newspotform[title]" maxlength="60" value="">
 		</div>
-		
-		<div class='clear'></div>
 
-		<div>
-			<div class="subcategorylistbox">
-				<dt id='txtsubcatb'><?php echo _('Source'); ?></dt>
-				<dd>
-					<select id='subcatbselectbox' name='newspotform[subcatb][]' multiple='multiple' size='8'>
-					</select>
-				</dd>
+		<div class="postField">
+			<label for="newspotform[body]"><?php echo _('Description'); ?></label>
+			<textarea name="newspotform[body]" id="newspotform[body]" rows="8"><?php echo htmlspecialchars($currentSession['user']['prefs']['newspotdefault_body']); ?></textarea>
+			<?php $smileyTarget = 'newspotform[body]';
+            require __DIR__.'/includes/smiley-picker.inc.php'; ?>
+		</div>
+
+		<div class="postRow cols2">
+			<div class="postField">
+				<label for="newspotTag"><?php echo _('Tag'); ?></label>
+				<input type="text" id="newspotTag" name="newspotform[tag]" maxlength="99" value="<?php echo htmlspecialchars($currentSession['user']['prefs']['newspotdefault_tag']); ?>">
 			</div>
-			
-			<div class="subcategorylistbox">
-				<dt id='txtsubcatc'><?php echo _('Language'); ?></dt>
-				<dd>
-					<select id='subcatcselectbox' name='newspotform[subcatc][]' multiple='multiple' size='8'>
-					</select>
-				</dd>
-			</div>
-			
-			<div class="subcategorylistbox">
-				<dt id='txtsubcatd'><?php echo _('Genre'); ?></dt>
-				<dd>
-					<select id='subcatdselectbox' name='newspotform[subcatd][]' multiple='multiple' size='8'>
-					</select>
-				</dd>
+			<div class="postField">
+				<label for="newspotWebsite"><?php echo _('Website'); ?></label>
+				<input type="text" id="newspotWebsite" name="newspotform[website]" maxlength="255" value="" placeholder="https://">
 			</div>
 		</div>
-		
-		<div class='clear'><br></div>
 
-		<dd class="dialogActions"><input class="greyButton" type="submit" name="dummySubmit" value="<?php echo _('Add'); ?>"><button type="button" class="greyButton" onclick="return cancelForm(this)"><?php echo _('Cancel'); ?></button></dd>
-		
+		<div class="postRow cols2">
+			<div class="postField">
+				<span class="fieldLabel"><?php echo _('NZB file'); ?></span>
+				<label class="filePick">
+					<input name="newspotform[nzbfile]" type="file" accept=".nzb">
+					<span class="filePickButton"><?php echo _('Choose file'); ?></span>
+					<span class="filePickName" data-empty="<?php echo _('No file chosen'); ?>"><?php echo _('No file chosen'); ?></span>
+				</label>
+			</div>
+			<div class="postField">
+				<span class="fieldLabel"><?php echo _('Picture'); ?></span>
+				<label class="filePick">
+					<input name="newspotform[imagefile]" type="file" accept="image/*">
+					<span class="filePickButton"><?php echo _('Choose file'); ?></span>
+					<span class="filePickName" data-empty="<?php echo _('No file chosen'); ?>"><?php echo _('No file chosen'); ?></span>
+				</label>
+			</div>
+		</div>
+
+		<div class="postRow cols3">
+			<div class="postField">
+				<span class="fieldLabel" id='txtsubcatb'><?php echo _('Source'); ?></span>
+				<select id='subcatbselectbox' name='newspotform[subcatb][]' multiple='multiple' aria-labelledby='txtsubcatb'></select>
+			</div>
+			<div class="postField">
+				<span class="fieldLabel" id='txtsubcatc'><?php echo _('Language'); ?></span>
+				<select id='subcatcselectbox' name='newspotform[subcatc][]' multiple='multiple' aria-labelledby='txtsubcatc'></select>
+			</div>
+			<div class="postField">
+				<span class="fieldLabel" id='txtsubcatd'><?php echo _('Genre'); ?></span>
+				<select id='subcatdselectbox' name='newspotform[subcatd][]' multiple='multiple' aria-labelledby='txtsubcatd'></select>
+			</div>
+		</div>
+
+		<div class="dialogActions postActions"><input class="greyButton" type="submit" name="dummySubmit" value="<?php echo _('Add'); ?>"><button type="button" class="greyButton" onclick="return cancelForm(this)"><?php echo _('Cancel'); ?></button></div>
+
 		</fieldset>
 	</form>
 </div>
 
 <script type='text/javascript'>
 	categorySelectChanged();
+	enhancePostForm(document.getElementById('newspotform'));
 </script>
-
