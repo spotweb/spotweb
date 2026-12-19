@@ -1724,20 +1724,10 @@ class SpotTemplateHelper
      */
     public function getNzbPasswordHint($spot)
     {
-        $title = html_entity_decode(strip_tags((string) (isset($spot['title']) ? $spot['title'] : '')), ENT_QUOTES, 'UTF-8');
-        if (preg_match('/\{\{(.{1,100}?)\}\}/u', $title, $matches)) {
-            return trim($matches[1]);
-        } // if
-
-        $text = isset($spot['description']) ? (string) $spot['description'] : '';
-        $text = preg_replace('/<br\s*\/?>/i', "\n", $text);
-        $text = html_entity_decode(strip_tags($text), ENT_QUOTES, 'UTF-8');
-        $labels = 'passwords?|passwoord|wachtwoord|paswoord|passwort|pass|pwd?|ww';
-        if (preg_match('/(?<![\p{L}\p{N}])(?:'.$labels.')\s*(?:[:=]|\bis\b)\s*["\'\[(]?([^\s"\'\])<>]{1,100})/iu', $text, $matches)) {
-            return trim($matches[1]);
-        } // if
-
-        return '';
+        return Services_NzbHandler_abs::findPasswordHint(
+            isset($spot['title']) ? $spot['title'] : '',
+            isset($spot['description']) ? $spot['description'] : ''
+        );
     }
 
     // getNzbPasswordHint

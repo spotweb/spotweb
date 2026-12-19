@@ -72,6 +72,18 @@ class ServicesNzbHandlerSabnzbdTest extends TestCase
             'no password'         => ['Movie', 'No password needed', ''],
             'word containing pass'=> ['Movie', 'compass: north', ''],
             'entities'            => ['Movie', 'Password: a&amp;b', 'a&b'],
+            'raw br tags'         => ['Movie', 'Compilation[br]PASSWORD: Samurai-Haruki[br][br]Enjoy', 'Samurai-Haruki'],
+            'raw bold tags'       => ['Movie', '[b]Wachtwoord:[/b] geheim[br]', 'geheim'],
+            'says without'        => ['Movie', 'Ondertitels: ja[br]Wachtwoord: deze download is zonder wachtwoord geplaatst', ''],
+            'says none'           => ['Movie', 'Password: none', ''],
+            'says geen'           => ['Movie', 'Wachtwoord: geen', ''],
+            'dash'                => ['Movie', 'pw: -', ''],
         ];
+    }
+
+    /** @dataProvider passwordHints */
+    public function testBackendFindsTheSamePassword($title, $description, $expected)
+    {
+        $this->assertSame($expected, Services_NzbHandler_abs::findPasswordHint($title, $description));
     }
 }

@@ -82,7 +82,7 @@ class Services_Actions_DownloadNzb
     /*
      * Check whether the appropriate permissions are there, and if so actually run the code
      */
-    public function handleNzbAction($messageIds, array $currentSession, $action, Services_Providers_FullSpot $svcProvSpot, Services_Providers_Nzb $svcProvNzb, $jobPassword = '', $jobCategory = '')
+    public function handleNzbAction($messageIds, array $currentSession, $action, Services_Providers_FullSpot $svcProvSpot, Services_Providers_Nzb $svcProvNzb, $jobPassword = null, $jobCategory = '')
     {
         if (!is_array($messageIds)) {
             $messageIds = [$messageIds];
@@ -113,6 +113,11 @@ class Services_Actions_DownloadNzb
          */
         $nzbHandlerFactory = new Services_NzbHandler_Factory();
         $nzbHandler = $nzbHandlerFactory->build($this->_settings, $action, $currentSession['user']['prefs']['nzbhandling']);
+        // No password sent (lists, API): use the one found in the spot. The spot page
+        // always sends its field, so a password the user cleared stays cleared.
+        if ($jobPassword === null && count($nzbList) == 1) {
+            $jobPassword = Services_NzbHandler_abs::findPasswordHint($nzbList[0]['spot']['title'], $nzbList[0]['spot']['description'] ?? '');
+        } // if
         $nzbHandler->setJobPassword($jobPassword);
         $nzbHandler->setJobCategory($jobCategory);
 
