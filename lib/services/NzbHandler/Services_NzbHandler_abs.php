@@ -84,6 +84,38 @@ abstract class Services_NzbHandler_abs
     // setJobPassword
 
     /*
+     * Unpack password found in a spot: {{password}} in the title, or a
+     * "password: ..." line in the description. The description may be the
+     * raw spot text ([br] tags) or the formatted HTML (<br>). Returns '' when
+     * none is found or the text says there is no password.
+     */
+    public static function findPasswordHint($title, $description)
+    {
+        $title = html_entity_decode(strip_tags((string) $title), ENT_QUOTES, 'UTF-8');
+        if (preg_match('/\{\{(.{1,100}?)\}\}/u', $title, $matches)) {
+            return trim($matches[1]);
+        } // if
+
+        $text = preg_replace('/<br\s*\/?>|\[br\s*\/?\]/i', "\n", (string) $description);
+        $text = preg_replace('/\[\/?(?:b|i|u|s|center|quote|code|url|img|color|size)(?:=[^\]]*)?\]/i', '', $text);
+        $text = html_entity_decode(strip_tags($text), ENT_QUOTES, 'UTF-8');
+        $labels = 'passwords?|passwoord|wachtwoord|paswoord|passwort|pass|pwd?|ww';
+        if (!preg_match('/(?<![\p{L}\p{N}])(?:'.$labels.')\s*(?:[:=]|\bis\b)\s*["\'\[(]?([^\s"\'\])<>]{1,100})([^\n]*)/iu', $text, $matches)) {
+            return '';
+        } // if
+
+        // "Password: none", "Wachtwoord: deze download is zonder wachtwoord geplaatst"
+        $noPassword = '/^(?:-+|geen|none|no|nee|nvt|n\/a|nope)$|(?:geen|zonder|no|without)\s+(?:'.$labels.')/iu';
+        if (preg_match($noPassword, $matches[1]) || preg_match($noPassword, $matches[1].$matches[2])) {
+            return '';
+        } // if
+
+        return trim($matches[1]);
+    }
+
+    // findPasswordHint
+
+    /*
      * Download-client category chosen by the user for this job. When empty,
      * the category is derived from the spot as before.
      */

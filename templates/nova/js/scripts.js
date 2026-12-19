@@ -756,9 +756,11 @@ $(document).on('keydown', 'input.nzbPassword', function (e) {
 function downloadSabnzbd(id,url, dltype) {
 	$(".sab_"+id).removeClass("succes failure").addClass("loading");
 
-	// Unpack password from the spot's detail view, when one was filled in
-	var password = $.trim($('input.nzbPassword[data-spotid="' + id + '"]').first().val() || '');
-	if (password !== '') {
+	// Unpack password from the spot's detail view. Sent even when empty, so Spotweb
+	// doesn't fill in the found password the user cleared; from a list Spotweb finds it itself
+	var $password = $('input.nzbPassword[data-spotid="' + id + '"]').first();
+	var password = $.trim($password.val() || '');
+	if (password !== '' || ($password.length && dltype != 'client-sabnzbd')) {
 		url += '&password=' + encodeURIComponent(password);
 	}
 

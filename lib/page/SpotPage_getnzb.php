@@ -17,7 +17,7 @@ class SpotPage_getnzb extends SpotPage_Abs
         $this->_messageid = $params['messageid'];
         $this->_messageids = isset($params['messageids']) ? $params['messageids'] : null;
         $this->_action = $params['action'];
-        $this->_password = isset($params['password']) && is_string($params['password']) ? $params['password'] : '';
+        $this->_password = isset($params['password']) && is_string($params['password']) ? $params['password'] : null;
         $this->_category = isset($params['category']) && is_string($params['category']) ? $params['category'] : '';
     }
 
