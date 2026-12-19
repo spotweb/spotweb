@@ -49,8 +49,8 @@ class ServicesProvidersCommentImageTest extends TestCase
     public function failedFetchProvider()
     {
         return [
-            'http error' => [[500, false]],
-            'empty body' => [[200, '']],
+            'http error'   => [[500, false]],
+            'empty body'   => [[200, '']],
             'not an image' => [[200, '<html>rate limited</html>']],
         ];
     }
