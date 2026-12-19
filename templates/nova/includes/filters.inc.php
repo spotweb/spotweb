@@ -229,11 +229,7 @@
 						<ul class="search clearCategories onecol">
 							<li> <input type="checkbox" name="search[unfiltered]" value="true" <?php echo $parsedsearch['unfiltered'] == 'true' ? 'checked="checked"' : '' ?>>
 							
-							<label><?php if ($parsedsearch['unfiltered'] == 'true') {
-    echo _('Use categories');
-} else {
-    echo _("Don't use categories");
-} ?></label> </li>
+							<label><?php echo _("Don't use categories"); ?></label> </li>
 						</ul>
 
 <?php if ($settings->get('retrieve_reports')) { ?>
