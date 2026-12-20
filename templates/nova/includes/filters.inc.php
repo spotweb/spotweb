@@ -5,7 +5,7 @@
 ?>
 		
 			<div id="toolbar">
-				<a class="brand" href="<?php echo $tplHelper->makeBaseUrl('path'); ?>"><svg width="30" height="30" viewBox="0 0 28 28" aria-hidden="true"><defs><linearGradient id="novaBrandGrad" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#8B5CF6"></stop><stop offset=".55" stop-color="#D946EF"></stop><stop offset="1" stop-color="#F472B6"></stop></linearGradient></defs><rect width="28" height="28" rx="9" fill="url(#novaBrandGrad)"></rect><circle cx="13" cy="15" r="5.2" fill="none" stroke="#fff" stroke-width="2.4"></circle><circle cx="20.5" cy="7.5" r="2.2" fill="#fff"></circle></svg>Spotweb</a>
+				<a class="brand" href="<?php echo $tplHelper->makeBaseUrl('path'); ?>"><?php require __DIR__.'/logo.inc.php'; ?>Spotweb</a>
 				<div class="notifications">
 					<?php if ($show_multinzb_checkbox) { ?>
 					<p class="multinzb" role="group" aria-label="<?php echo _('MultiNZB'); ?>">

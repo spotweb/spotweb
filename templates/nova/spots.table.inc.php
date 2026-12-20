@@ -167,7 +167,7 @@ if ($nzbHandlerPrefsUrl !== '' && (!$tplHelper->allowed(SpotSecurity::spotsec_do
 
         if ($settings->get('highlight') > 0 and $spot['commentcount'] >= $settings->get('highcount')) {
             echo "<td class='category'><a href='".$spot['caturl']."' title=\"".sprintf(_("Go to category '%s'"), $spot['catshortdesc']).'">'.$spot['catshortdesc'].'</a></td>'.
-        "<td class='title ".'hg1'.' '.$newSpotClass.' '.$tipTipClass."'><a data-cats='".$catData."' onclick='openSpot(this,\"".$spot['spoturl']."\")' href='".$spot['spoturl']."' title=\"".$spot['title']."\" class='spotlink'>".$reportSpam.$markSpot.'<span class="t">'.$spot['title'].'</span>'.$rating.'</a></td>';
+        "<td class='title ".'hg1'.' '.$newSpotClass.' '.$tipTipClass."'><a data-cats='".$catData."' onclick='openSpot(this,\"".$spot['spoturl']."\")' href='".$spot['spoturl']."' title=\"".$spot['title']."\" class='spotlink'>".'<span class="t">'.$spot['title'].'</span>'.$reportSpam.$markSpot.$rating.'</a></td>';
 
             if ($show_editspot_button) {
                 echo "<td class='editspot ".'hg1'.' '.$newSpotClass.' '.$tipTipClass."'>";
@@ -254,7 +254,7 @@ if ($nzbHandlerPrefsUrl !== '' && (!$tplHelper->allowed(SpotSecurity::spotsec_do
             } // else
         } else {
             echo "<td class='category'><a href='".$spot['caturl']."' title=\"".sprintf(_("Go to category '%s'"), $spot['catshortdesc']).'">'.$spot['catshortdesc'].'</a></td>'.
-        "<td class='title ".$newSpotClass.' '.$tipTipClass."'><a data-cats='".$catData."' onclick='openSpot(this,\"".$spot['spoturl']."\")' href='".$spot['spoturl']."' title=\"".$spot['title']."\" class='spotlink'>".$reportSpam.$markSpot.'<span class="t">'.$spot['title'].'</span>'.$rating.'</a></td>';
+        "<td class='title ".$newSpotClass.' '.$tipTipClass."'><a data-cats='".$catData."' onclick='openSpot(this,\"".$spot['spoturl']."\")' href='".$spot['spoturl']."' title=\"".$spot['title']."\" class='spotlink'>".'<span class="t">'.$spot['title'].'</span>'.$reportSpam.$markSpot.$rating.'</a></td>';
 
             if ($show_editspot_button) {
                 echo "<td class='editspot'>";
