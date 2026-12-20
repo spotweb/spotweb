@@ -867,7 +867,7 @@ class Services_Search_QueryParser
     // compressCategorySelection
 
     /**
-     * @param int|string $headCatNumber
+     * @param int|string                                                          $headCatNumber
      * @param array<int|string, array<int|string, array<int|string, int|string>>> $subtypes
      *
      * @return array<int|string, array<int|string, array<int|string, int>>>
@@ -896,10 +896,10 @@ class Services_Search_QueryParser
     }
 
     /**
-     * @param string $compressedList
-     * @param int|string $headCatNumber
-     * @param int|string $subType
-     * @param int|string $subCatKey
+     * @param string                 $compressedList
+     * @param int|string             $headCatNumber
+     * @param int|string             $subType
+     * @param int|string             $subCatKey
      * @param array<int|string, int> $missing
      *
      * @return void

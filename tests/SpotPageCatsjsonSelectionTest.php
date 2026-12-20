@@ -29,10 +29,10 @@ class SpotPageCatsjsonSelectionTest extends TestCase
             [SpotPage_Abs::class, '_settings', $this->createMock(Services_Settings_Container::class)],
             [SpotPage_Abs::class, '_currentSession', ['user' => ['userid' => 1]]],
             [SpotPage_catsjson::class, '_params', [
-                'search' => ['tree' => $tree],
+                'search'            => ['tree' => $tree],
                 'disallowstrongnot' => false,
-                'category' => 0,
-                'subcatz' => '0',
+                'category'          => 0,
+                'subcatz'           => '0',
             ]],
         ];
         foreach ($properties as $property) {
@@ -62,14 +62,14 @@ class SpotPageCatsjsonSelectionTest extends TestCase
     {
         return [
             'full subcategory' => ['cat0_z0_a', [
-                'cat0_z0_a0' => true,
-                'cat0_z0_a1' => true,
+                'cat0_z0_a0'  => true,
+                'cat0_z0_a1'  => true,
                 'cat0_z0_a10' => true,
-                'cat0_z0_b0' => false,
+                'cat0_z0_b0'  => false,
             ]],
             'full subcategory with excluded value' => ['cat0_z0_a,!cat0_z0_a1', [
-                'cat0_z0_a0' => true,
-                'cat0_z0_a1' => false,
+                'cat0_z0_a0'  => true,
+                'cat0_z0_a1'  => false,
                 'cat0_z0_a10' => true,
             ]],
             'whole subtype' => ['cat0_z0', [
