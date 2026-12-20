@@ -480,7 +480,8 @@ try {
     SpotTiming::stop('total');
 
     // enable or disable timer
-    if ($settings->get('enable_timing') && (!in_array($req->getDef('page', ''), ['catsjson', 'statics', 'getnzb', 'getnzbmobile', 'markallasread', 'retrievestatus']))) {
+    if ($settings->get('enable_timing') && (!in_array($req->getDef('page', ''), ['catsjson', 'statics', 'getnzb', 'getnzbmobile', 'markallasread', 'retrievestatus', 'nzbhandlerapi'])) && (SpotTiming::isHtmlPageRequest() || (($req->getDef('page', '') == 'getspot') && SpotTiming::isHtmlResponse()))) {
+        // The spot side panel is loaded by the page, which takes the timing from it
         SpotTiming::display();
     } // if
 } catch (PermissionDeniedException $x) {
@@ -527,12 +528,9 @@ catch (DatabaseConnectionException $x) {
     echo '<br><br>Please make sure your database server is up and running and your connection parameters are set<br>'.PHP_EOL;
 } // DatabaseConnectionException
 
-catch (Exception $x) {
-    echo 'SpotWeb v'.SPOTWEB_VERSION.' on PHP v'.PHP_VERSION.' crashed'.PHP_EOL;
-    if ((isset($settings) && is_object($settings) && $settings->get('enable_stacktrace')) || (!isset($settings))) {
-        var_dump($x);
-    } // if
-    echo $x->getMessage().PHP_EOL;
+// Throwable: PHP errors such as a TypeError get the same page
+catch (Throwable $x) {
+    SpotDebug::renderCrash($x, (isset($settings) && is_object($settings) && $settings->get('enable_stacktrace')) || (!isset($settings)));
 
     error_log('SpotWeb Exception occured: '.$x->getMessage());
 } // catch

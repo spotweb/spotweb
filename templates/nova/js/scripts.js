@@ -66,6 +66,19 @@ function spotPanelOpen() {
 	$('html').removeClass('spot-panel-closing').addClass('spot-panel-open');
 }
 
+// Timing (admin setting): the open spot's timing takes the corner; closing it brings the page's back
+function showSpotTiming($timing) {
+	$('#spotwebTiming[data-spot]').remove();
+	var $page = $('#spotwebTiming');
+	if ($timing.length) {
+		$page.hide();
+		$timing.attr('data-spot', '1').children('summary').text(function (i, text) { return text.replace('Timing:', 'Spot timing:'); });
+		$('body').append($timing);
+	} else {
+		$page.show();
+	}
+}
+
 function openSpot(id,url) {
 	if (!spotweb_security_allow_spotdetail) {
 		document.documentElement.classList.remove('spot-pending');
@@ -82,6 +95,10 @@ function openSpot(id,url) {
 	$(".spotCard.active").removeClass("active");
 	$(id).closest(".spotCard").addClass("active");
 	markSpotOpened(id);
+
+	// End the title tooltip, also one still waiting to appear, or it comes back when the panel closes
+	$(id).trigger('mouseleave');
+	$('#tiptip_holder').stop(true, true).hide();
 
 	// Chrome ctrl/middle click (rel set on mouseup): open in a new window
 	if ($(id).attr('rel') ) {
@@ -105,7 +122,11 @@ function openSpot(id,url) {
 	var seq = ++spotLoadSeq;
 	$.ajax({ url: url, dataType: 'html' }).always(function (html, status) {
 		if (seq !== spotLoadSeq) { return; }
-		if (status === 'success') { $("#overlay").append($('<div>').append($.parseHTML(html)).find('#details')); }
+		if (status === 'success') {
+			var $response = $('<div>').append($.parseHTML(html));
+			$("#overlay").append($response.find('#details'));
+			showSpotTiming($response.find('#spotwebTiming'));
+		}
 		document.documentElement.classList.remove('spot-pending');
 		$("#overlay").removeClass('loading notrans');
 		$("body").addClass("spotinfo");
@@ -191,6 +212,7 @@ function closeDetails(scrollLocation) {
 	var $html = $('html');
 	clearTimeout(spotPanelTimer);
 	spotLoadSeq++;
+	showSpotTiming($());
 
 	// Side panel: slide out first; clearing the address scrolls the page to the top, so put it back
 	if ($html.hasClass('spot-panel-open')) {

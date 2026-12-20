@@ -67,4 +67,56 @@ class SpotDebug
     }
 
     // msg
+
+    /*
+     * The crash page: the message, and with stacktrace enabled the place and the
+     * call path. Without arguments, so a trace never shows passwords or keys.
+     */
+    public static function renderCrash(Throwable $x, $withTrace)
+    {
+        $root = dirname(__DIR__).DIRECTORY_SEPARATOR;
+        $relative = function ($file) use ($root) {
+            return (strpos($file, $root) === 0) ? substr($file, strlen($root)) : $file;
+        };
+
+        $title = 'SpotWeb v'.SPOTWEB_VERSION.' on PHP v'.PHP_VERSION.' crashed';
+        $place = get_class($x).' in '.$relative($x->getFile()).':'.$x->getLine();
+        $trace = [];
+        foreach ($x->getTrace() as $i => $frame) {
+            $where = isset($frame['file']) ? $relative($frame['file']).':'.$frame['line'] : '[internal]';
+            $trace[] = '#'.$i.' '.$where.' '.($frame['class'] ?? '').($frame['type'] ?? '').$frame['function'].'()';
+        } // foreach
+
+        // Feeds, JSON and the like get plain text
+        $html = true;
+        foreach (headers_list() as $header) {
+            if ((stripos($header, 'content-type:') === 0) && (stripos($header, 'text/html') === false)) {
+                $html = false;
+            } // if
+        } // foreach
+
+        if (!$html) {
+            echo $title.PHP_EOL.$x->getMessage().PHP_EOL;
+            if ($withTrace) {
+                echo $place.PHP_EOL.implode(PHP_EOL, $trace).PHP_EOL;
+            } // if
+
+            return;
+        } // if
+
+        $e = function ($s) {
+            return htmlspecialchars((string) $s, ENT_QUOTES, 'UTF-8');
+        };
+        // Fixed on top, so it is also seen when the page was half drawn
+        echo '<div id="spotwebCrash" style="position:fixed;top:16px;left:50%;z-index:2147483647;box-sizing:border-box;width:min(1000px,calc(100vw - 32px));max-height:calc(100vh - 32px);overflow:auto;transform:translateX(-50%);padding:16px 20px;border:1px solid #FCA5A5;border-radius:8px;background:#FEF2F2;color:#111;font:14px/1.5 system-ui,sans-serif;text-align:left;box-shadow:0 8px 24px rgba(0,0,0,.2);">';
+        echo '<div style="margin:0 0 6px;color:#B91C1C;font-size:17px;font-weight:700;">'.$e($x->getMessage()).'</div>';
+        echo '<div style="color:#555;font-size:12px;">'.$e($title).'</div>';
+        if ($withTrace) {
+            echo '<div style="margin:12px 0 6px;font:13px/1.4 ui-monospace,Consolas,monospace;">'.$e($place).'</div>';
+            echo '<pre style="margin:0;padding:10px 12px;overflow:auto;border-radius:6px;background:#FFF;font:12px/1.5 ui-monospace,Consolas,monospace;white-space:pre;">'.$e(implode(PHP_EOL, $trace)).'</pre>';
+        } // if
+        echo '</div>';
+    }
+
+    // renderCrash
 } // class SpotDebug
