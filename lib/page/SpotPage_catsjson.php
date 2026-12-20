@@ -213,7 +213,9 @@ class SpotPage_catsjson extends SpotPage_Abs
                                         // Now determine whether we need to enable the checkbox
                                         $isSelected = strpos($compressedCatList, ',cat'.$hcat_key.'_z'.$type_key.'_'.$sclist_key.$key.',') !== false ? true : false;
                                         $parentSelected = strpos($compressedCatList, ',cat'.$hcat_key.'_z'.$type_key.',') !== false ? true : false;
-                                        $isSelected = ($isSelected || $parentSelected) ? 'true' : 'false';
+                                        $subcatSelected = strpos($compressedCatList, ',cat'.$hcat_key.'_z'.$type_key.'_'.$sclist_key.',') !== false;
+                                        $isExcluded = strpos($compressedCatList, ',!cat'.$hcat_key.'_z'.$type_key.'_'.$sclist_key.$key.',') !== false;
+                                        $isSelected = ($isSelected || $parentSelected || ($subcatSelected && !$isExcluded)) ? 'true' : 'false';
 
                                         /*
                                          * Is this strongnot?
