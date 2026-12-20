@@ -3169,6 +3169,38 @@ form.ownSaving .editSettingsButtons, form.ownSaving .editprefsButtons { display:
 @media (prefers-reduced-motion: reduce) {
     .novaToast { animation: none; }
 }
+/* Errors, instead of alert(): a warning sign and longer on screen */
+.novaToast.error, .novaToast.withAction { max-width: min(560px, calc(100vw - 32px)); box-sizing: border-box; border-radius: 14px; line-height: 1.4; }
+.novaToast.error { animation-duration: 8s; }
+.novaToast.error::before, .novaToast.withAction::before {
+    flex: 0 0 auto;
+    background: var(--danger);
+    -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Ccircle cx='8' cy='8' r='6.5' fill='none' stroke='black' stroke-width='1.8'/%3E%3Cpath d='M8 4.6v4.2M8 11.2v.2' stroke='black' stroke-width='2' stroke-linecap='round'/%3E%3C/svg%3E") no-repeat center / contain;
+    mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Ccircle cx='8' cy='8' r='6.5' fill='none' stroke='black' stroke-width='1.8'/%3E%3Cpath d='M8 4.6v4.2M8 11.2v.2' stroke='black' stroke-width='2' stroke-linecap='round'/%3E%3C/svg%3E") no-repeat center / contain;
+}
+/* With a link, instead of confirm(): stays until followed or closed */
+.novaToast.withAction { pointer-events: auto; animation: nova-toast-in 0.3s ease both; }
+.novaToast.withAction::before { background: var(--accent); }
+@keyframes nova-toast-in {
+    from { opacity: 0; transform: translate(-50%, 12px); }
+    to { opacity: 1; transform: translate(-50%, 0); }
+}
+.novaToast .toastAction { flex: 0 0 auto; padding: 4px 12px; border-radius: var(--pill); background: var(--bg); color: var(--text); font-weight: 700; white-space: nowrap; }
+.novaToast .toastAction:hover { text-decoration: none; filter: brightness(0.94); }
+.novaToast .toastClose {
+    flex: 0 0 auto;
+    width: 24px;
+    height: 24px;
+    padding: 0;
+    border: 0;
+    background: currentColor;
+    color: inherit;
+    opacity: 0.7;
+    cursor: pointer;
+    -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M7 7l10 10M17 7L7 17' stroke='black' stroke-width='2' stroke-linecap='round'/%3E%3C/svg%3E") no-repeat center / 16px;
+    mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M7 7l10 10M17 7L7 17' stroke='black' stroke-width='2' stroke-linecap='round'/%3E%3C/svg%3E") no-repeat center / 16px;
+}
+.novaToast .toastClose:hover { opacity: 1; }
 /* Save button while the form is being sent */
 .editSettingsButtons input.busy, .editprefsButtons input.busy { pointer-events: none; opacity: 0.75; }
 .ui-dialog input[type="submit"].busy { opacity: 0.6; cursor: progress; }

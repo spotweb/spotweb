@@ -181,9 +181,42 @@ function dialogDoneToast(buttonName) {
     } // if
 }
 
-function novaToast(text) {
+// options.error: a red toast that stays longer; options.action {label, href}: a link that stays until closed
+function novaToast(text, options) {
+    options = options || {};
     $('.novaToast').remove();
-    $("<div class='novaToast' role='status'></div>").text(text).appendTo(document.body);
+    var $toast = $("<div class='novaToast' role='status'></div>").append($('<span></span>').text(text));
+    if (options.error) {
+        $toast.addClass('error').attr('role', 'alert');
+    } // if
+    if (options.action) {
+        $toast.addClass('withAction')
+            .append($("<a class='toastAction'></a>").attr('href', options.action.href).text(options.action.label))
+            .append($("<button type='button' class='toastClose'></button>").attr('aria-label', "<t>Close</t>").on('click', function () { $toast.remove(); }));
+    } // if
+    $toast.appendTo(document.body);
+}
+
+// Errors as a toast instead of an alert()
+function novaError(text) {
+    novaToast(text, { error: true });
+}
+
+// The text of an error page Spotweb sent (such as the crash page), shortened for a toast
+function responseErrorText(xhr) {
+    var text = '';
+    if (xhr && xhr.responseText) {
+        // DOMParser runs no scripts from the response
+        var doc = new DOMParser().parseFromString(xhr.responseText, 'text/html');
+        // Spotweb's crash page: just its message
+        var source = doc.querySelector('#spotwebCrash > div') || doc.body;
+        text = $.trim((source ? source.textContent : '').replace(/\s+/g, ' '));
+    } // if
+    if (text === '') {
+        text = (xhr && xhr.status) ? 'HTTP ' + xhr.status + ' ' + (xhr.statusText || '') : 'Failed to load data';
+    } // if
+
+    return (text.length > 300) ? text.substr(0, 300) + '…' : text;
 }
 
 // Result of "Add user": the details to pass on, with a copy button for the password

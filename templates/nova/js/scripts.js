@@ -134,8 +134,10 @@ function openSpot(id,url) {
 		keepActiveSpotInView();
 
 		if($("#overlay").children().size() == 0) {
-			alert("<t>Error while loading this page, you will be returned automaticly to the mainview</t>");
-            parent.history.back();
+			novaError("<t>Error while loading this page, you will be returned automaticly to the mainview</t>");
+			// Back to the list like the close button; history.back() could reopen the previous spot
+			$.address.value("");
+			restoreListPosition();
 			return false;
 		}
 
@@ -808,7 +810,7 @@ function downloadSabnzbd(id,url, dltype) {
                 $(".sab_"+id).removeClass("loading").addClass("failure");
             }
             if (data.result == 'failure') {
-                alert('Error occured\n' + data.errors[0]);
+                novaError(data.errors[0]);
             }
         },
         error: function (data) {
@@ -816,7 +818,7 @@ function downloadSabnzbd(id,url, dltype) {
             if (dltype == 'client-sabnzbd') {
                 return;
             }
-            alert(data.responseText);
+            novaError(responseErrorText(data));
             $(".sab_" + id).removeClass("loading").addClass("failure");
         }
 
@@ -925,7 +927,7 @@ function downloadMultiNZB(dltype) {
 	var count = messageIds.length;
 	if(count > 0) {
         if (!spotwebMultiNzb.isSelectionAllowed(messageIds)) {
-            alert(spotwebMultiNzb.selectionLimitMessage());
+            novaError(spotwebMultiNzb.selectionLimitMessage());
             return;
         }
 
@@ -952,11 +954,11 @@ function downloadMultiNZB(dltype) {
 
                     uncheckMultiNZB();
                     if (data.result == 'failure') {
-                        alert('Error occured\n'+data.errors[0]);
+                        novaError(data.errors[0]);
                     }
                 },
                 error: function (data, textStatus, errorThrown) {
-                    alert(data.responseText);
+                    novaError(responseErrorText(data));
                     $buttons.removeClass("loading").addClass("failure");
                     uncheckMultiNZB();
                 }
@@ -978,11 +980,8 @@ function promptNzbHandlerSetup(event, preferencesUrl) {
     }
 
     var message = "<t>No download client is configured. Configure NZB handling in your preferences first.</t>";
-    var openPreferences = "<t>Open preferences now?</t>";
 
-    if (window.confirm(message + "\n\n" + openPreferences) && preferencesUrl) {
-        window.location.href = preferencesUrl;
-    }
+    novaToast(message, { action: { label: "<t>Preferences</t>", href: preferencesUrl } });
 
     return false;
 }
@@ -1486,8 +1485,8 @@ function loadCategoryIntoSelectbox(selectId, titleElm, data, async, doClear) {
 				$selectbox.show();
 			}
         },
-        error: function() {
-            alert("Failed to load data");
+        error: function(xhr) {
+            novaError(responseErrorText(xhr));
         }
     });
 }
@@ -1604,8 +1603,8 @@ function spotEditLoadCategoryIntoSelectbox(selectId, titleElm, data, async, doCl
 				if ($titleElm) { $titleElm.show(); }
 				$selectbox.show();
 			}
-		},error: function() {
-			alert("Failed to load data");
+		},error: function(xhr) {
+			novaError(responseErrorText(xhr));
 		}
 	});
 }
@@ -1725,7 +1724,7 @@ function initSliders(BetweenText, AndText) {
     var realValues     = [0, _1MB, _1MB * 10, _1MB * 50, _1MB * 512, _1GB, _1GB * 4, _1GB * 6, _1GB * 8, _1GB * 12, _1GB * 16, _1GB * 24, _1GB * 32, _1GB * 48, _1GB * 64, _1GB * 96, _1GB * 128, _1GB * 256];
     var possibleValues = [0,    1,         2,         3,          6,   10,       11,       12,       13,        14,        15,        16,        17,        18,        19,        20,         25,         30];
     if (realValues.length != possibleValues.length) {
-        alert('error in code: possibleValues and realValues array length do not match up');
+        novaError('error in code: possibleValues and realValues array length do not match up');
     }
 
     var max = possibleValues[possibleValues.length - 1];
