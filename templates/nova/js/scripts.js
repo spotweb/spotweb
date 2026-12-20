@@ -760,7 +760,7 @@ function downloadSabnzbd(id,url, dltype) {
 	// doesn't fill in the found password the user cleared; from a list Spotweb finds it itself
 	var $password = $('input.nzbPassword[data-spotid="' + id + '"]').first();
 	var password = $.trim($password.val() || '');
-	if (password !== '' || ($password.length && dltype != 'client-sabnzbd')) {
+	if (password !== '' || $password.length) {
 		url += '&password=' + encodeURIComponent(password);
 	}
 
