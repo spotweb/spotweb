@@ -6,5 +6,4 @@ $vendorDir = dirname(__DIR__);
 $baseDir = dirname($vendorDir);
 
 return array(
-    'Prowl' => array($vendorDir . '/xenji/prowlphp/src'),
 );

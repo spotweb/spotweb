@@ -12,7 +12,6 @@ namespace PHPUnit\Framework;
 use const LC_ALL;
 use const LC_COLLATE;
 use const LC_CTYPE;
-use const LC_MESSAGES;
 use const LC_MONETARY;
 use const LC_NUMERIC;
 use const LC_TIME;
@@ -23,15 +22,17 @@ use function array_filter;
 use function array_flip;
 use function array_keys;
 use function array_merge;
+use function array_pop;
+use function array_search;
 use function array_unique;
 use function array_values;
-use function assert;
 use function basename;
 use function call_user_func;
 use function chdir;
 use function class_exists;
 use function clearstatcache;
 use function count;
+use function debug_backtrace;
 use function defined;
 use function explode;
 use function get_class;
@@ -41,6 +42,7 @@ use function implode;
 use function in_array;
 use function ini_set;
 use function is_array;
+use function is_callable;
 use function is_int;
 use function is_object;
 use function is_string;
@@ -56,7 +58,6 @@ use function preg_replace;
 use function serialize;
 use function setlocale;
 use function sprintf;
-use function strlen;
 use function strpos;
 use function substr;
 use function sys_get_temp_dir;
@@ -92,11 +93,11 @@ use PHPUnit\Framework\MockObject\Stub\ReturnStub;
 use PHPUnit\Framework\MockObject\Stub\ReturnValueMap as ReturnValueMapStub;
 use PHPUnit\Runner\BaseTestRunner;
 use PHPUnit\Runner\PhptTestCase;
+use PHPUnit\Util\Cloner;
 use PHPUnit\Util\Exception as UtilException;
 use PHPUnit\Util\GlobalState;
 use PHPUnit\Util\PHP\AbstractPhpProcess;
 use PHPUnit\Util\Test as TestUtil;
-use PHPUnit\Util\Type;
 use Prophecy\Exception\Doubler\ClassNotFoundException;
 use Prophecy\Exception\Doubler\DoubleException;
 use Prophecy\Exception\Doubler\InterfaceNotFoundException;
@@ -106,23 +107,24 @@ use Prophecy\Prophecy\ObjectProphecy;
 use Prophecy\Prophet;
 use ReflectionClass;
 use ReflectionException;
-use SebastianBergmann\CodeCoverage\CoveredCodeNotExecutedException;
-use SebastianBergmann\CodeCoverage\MissingCoversAnnotationException;
-use SebastianBergmann\CodeCoverage\RuntimeException;
 use SebastianBergmann\CodeCoverage\UnintentionallyCoveredCodeException;
 use SebastianBergmann\Comparator\Comparator;
 use SebastianBergmann\Comparator\Factory as ComparatorFactory;
 use SebastianBergmann\Diff\Differ;
 use SebastianBergmann\Exporter\Exporter;
-use SebastianBergmann\GlobalState\Blacklist;
+use SebastianBergmann\GlobalState\ExcludeList;
 use SebastianBergmann\GlobalState\Restorer;
 use SebastianBergmann\GlobalState\Snapshot;
 use SebastianBergmann\ObjectEnumerator\Enumerator;
 use SebastianBergmann\RecursionContext\InvalidArgumentException;
-use Text_Template;
+use SebastianBergmann\Template\Template;
+use SoapClient;
 use Throwable;
 
-abstract class TestCase extends Assert implements SelfDescribing, Test
+/**
+ * @no-named-arguments Parameter names are not covered by the backward compatibility promise for PHPUnit
+ */
+abstract class TestCase extends Assert implements Reorderable, SelfDescribing, Test
 {
     private const LOCALE_CATEGORIES = [LC_ALL, LC_COLLATE, LC_CTYPE, LC_MONETARY, LC_NUMERIC, LC_TIME];
 
@@ -134,6 +136,13 @@ abstract class TestCase extends Assert implements SelfDescribing, Test
     /**
      * @var string[]
      */
+    protected $backupGlobalsExcludeList = [];
+
+    /**
+     * @var string[]
+     *
+     * @deprecated Use $backupGlobalsExcludeList instead
+     */
     protected $backupGlobalsBlacklist = [];
 
     /**
@@ -143,6 +152,13 @@ abstract class TestCase extends Assert implements SelfDescribing, Test
 
     /**
      * @var array<string,array<int,string>>
+     */
+    protected $backupStaticAttributesExcludeList = [];
+
+    /**
+     * @var array<string,array<int,string>>
+     *
+     * @deprecated Use $backupStaticAttributesExcludeList instead
      */
     protected $backupStaticAttributesBlacklist = [];
 
@@ -155,6 +171,11 @@ abstract class TestCase extends Assert implements SelfDescribing, Test
      * @var bool
      */
     protected $preserveGlobalState = true;
+
+    /**
+     * @var list<ExecutionOrderDependency>
+     */
+    protected $providedTests = [];
 
     /**
      * @var ?bool
@@ -172,22 +193,22 @@ abstract class TestCase extends Assert implements SelfDescribing, Test
     private $data;
 
     /**
-     * @var string
+     * @var int|string
      */
     private $dataName;
 
     /**
-     * @var ?string
+     * @var null|string
      */
     private $expectedException;
 
     /**
-     * @var ?string
+     * @var null|string
      */
     private $expectedExceptionMessage;
 
     /**
-     * @var ?string
+     * @var null|string
      */
     private $expectedExceptionMessageRegExp;
 
@@ -202,7 +223,7 @@ abstract class TestCase extends Assert implements SelfDescribing, Test
     private $name = '';
 
     /**
-     * @var string[]
+     * @var list<ExecutionOrderDependency>
      */
     private $dependencies = [];
 
@@ -262,12 +283,12 @@ abstract class TestCase extends Assert implements SelfDescribing, Test
     private $output = '';
 
     /**
-     * @var string
+     * @var ?string
      */
     private $outputExpectedRegex;
 
     /**
-     * @var string
+     * @var ?string
      */
     private $outputExpectedString;
 
@@ -292,7 +313,7 @@ abstract class TestCase extends Assert implements SelfDescribing, Test
     private $outputRetrievedForAssertion = false;
 
     /**
-     * @var Snapshot
+     * @var ?Snapshot
      */
     private $snapshot;
 
@@ -337,11 +358,6 @@ abstract class TestCase extends Assert implements SelfDescribing, Test
     private $doubledTypes = [];
 
     /**
-     * @var bool
-     */
-    private $deprecatedExpectExceptionMessageRegExpUsed = false;
-
-    /**
      * Returns a matcher that matches when the method is executed
      * zero or more times.
      */
@@ -365,7 +381,7 @@ abstract class TestCase extends Assert implements SelfDescribing, Test
     public static function atLeast(int $requiredInvocations): InvokedAtLeastCountMatcher
     {
         return new InvokedAtLeastCountMatcher(
-            $requiredInvocations
+            $requiredInvocations,
         );
     }
 
@@ -406,9 +422,27 @@ abstract class TestCase extends Assert implements SelfDescribing, Test
     /**
      * Returns a matcher that matches when the method is executed
      * at the given index.
+     *
+     * @deprecated https://github.com/sebastianbergmann/phpunit/issues/4297
+     *
+     * @codeCoverageIgnore
      */
     public static function at(int $index): InvokedAtIndexMatcher
     {
+        $stack = debug_backtrace();
+
+        while (!empty($stack)) {
+            $frame = array_pop($stack);
+
+            if (isset($frame['object']) && $frame['object'] instanceof self) {
+                $frame['object']->addWarning(
+                    'The at() matcher has been deprecated. It will be removed in PHPUnit 10. Please refactor your test to not rely on the order in which methods are invoked.',
+                );
+
+                break;
+            }
+        }
+
         return new InvokedAtIndexMatcher($index);
     }
 
@@ -453,12 +487,11 @@ abstract class TestCase extends Assert implements SelfDescribing, Test
     }
 
     /**
-     * @param string $name
-     * @param string $dataName
+     * @param int|string $dataName
      *
      * @internal This method is not covered by the backward compatibility promise for PHPUnit
      */
-    public function __construct($name = null, array $data = [], $dataName = '')
+    public function __construct(?string $name = null, array $data = [], $dataName = '')
     {
         if ($name !== null) {
             $this->setName($name);
@@ -529,7 +562,7 @@ abstract class TestCase extends Assert implements SelfDescribing, Test
             throw new Exception(
                 $e->getMessage(),
                 $e->getCode(),
-                $e
+                $e,
             );
         }
         // @codeCoverageIgnoreEnd
@@ -537,7 +570,7 @@ abstract class TestCase extends Assert implements SelfDescribing, Test
         $buffer = sprintf(
             '%s::%s',
             $class->name,
-            $this->getName(false)
+            $this->getName(false),
         );
 
         return $buffer . $this->getDataSetAsString();
@@ -570,6 +603,30 @@ abstract class TestCase extends Assert implements SelfDescribing, Test
      */
     public function expectException(string $exception): void
     {
+        // @codeCoverageIgnoreStart
+        switch ($exception) {
+            case Deprecated::class:
+                $this->addWarning('Expecting E_DEPRECATED and E_USER_DEPRECATED is deprecated and will no longer be possible in PHPUnit 10.');
+
+                break;
+
+            case Error::class:
+                $this->addWarning('Expecting E_ERROR and E_USER_ERROR is deprecated and will no longer be possible in PHPUnit 10.');
+
+                break;
+
+            case Notice::class:
+                $this->addWarning('Expecting E_STRICT, E_NOTICE, and E_USER_NOTICE is deprecated and will no longer be possible in PHPUnit 10.');
+
+                break;
+
+            case WarningError::class:
+                $this->addWarning('Expecting E_WARNING and E_USER_WARNING is deprecated and will no longer be possible in PHPUnit 10.');
+
+                break;
+        }
+        // @codeCoverageIgnoreEnd
+
         $this->expectedException = $exception;
     }
 
@@ -592,16 +649,6 @@ abstract class TestCase extends Assert implements SelfDescribing, Test
     }
 
     /**
-     * @deprecated Use expectExceptionMessageMatches() instead
-     */
-    public function expectExceptionMessageRegExp(string $regularExpression): void
-    {
-        $this->deprecatedExpectExceptionMessageRegExpUsed = true;
-
-        $this->expectExceptionMessageMatches($regularExpression);
-    }
-
-    /**
      * Sets up an expectation for an exception to be raised by the code under test.
      * Information for expected exception class, expected exception message, and
      * expected exception code are retrieved from a given Exception object.
@@ -618,63 +665,123 @@ abstract class TestCase extends Assert implements SelfDescribing, Test
         $this->doesNotPerformAssertions = true;
     }
 
+    /**
+     * @deprecated https://github.com/sebastianbergmann/phpunit/issues/5062
+     */
     public function expectDeprecation(): void
     {
-        $this->expectException(Deprecated::class);
+        $this->addWarning('Expecting E_DEPRECATED and E_USER_DEPRECATED is deprecated and will no longer be possible in PHPUnit 10.');
+
+        $this->expectedException = Deprecated::class;
     }
 
+    /**
+     * @deprecated https://github.com/sebastianbergmann/phpunit/issues/5062
+     */
     public function expectDeprecationMessage(string $message): void
     {
+        $this->addWarning('Expecting E_DEPRECATED and E_USER_DEPRECATED is deprecated and will no longer be possible in PHPUnit 10.');
+
         $this->expectExceptionMessage($message);
     }
 
+    /**
+     * @deprecated https://github.com/sebastianbergmann/phpunit/issues/5062
+     */
     public function expectDeprecationMessageMatches(string $regularExpression): void
     {
+        $this->addWarning('Expecting E_DEPRECATED and E_USER_DEPRECATED is deprecated and will no longer be possible in PHPUnit 10.');
+
         $this->expectExceptionMessageMatches($regularExpression);
     }
 
+    /**
+     * @deprecated https://github.com/sebastianbergmann/phpunit/issues/5062
+     */
     public function expectNotice(): void
     {
-        $this->expectException(Notice::class);
+        $this->addWarning('Expecting E_STRICT, E_NOTICE, and E_USER_NOTICE is deprecated and will no longer be possible in PHPUnit 10.');
+
+        $this->expectedException = Notice::class;
     }
 
+    /**
+     * @deprecated https://github.com/sebastianbergmann/phpunit/issues/5062
+     */
     public function expectNoticeMessage(string $message): void
     {
+        $this->addWarning('Expecting E_STRICT, E_NOTICE, and E_USER_NOTICE is deprecated and will no longer be possible in PHPUnit 10.');
+
         $this->expectExceptionMessage($message);
     }
 
+    /**
+     * @deprecated https://github.com/sebastianbergmann/phpunit/issues/5062
+     */
     public function expectNoticeMessageMatches(string $regularExpression): void
     {
+        $this->addWarning('Expecting E_STRICT, E_NOTICE, and E_USER_NOTICE is deprecated and will no longer be possible in PHPUnit 10.');
+
         $this->expectExceptionMessageMatches($regularExpression);
     }
 
+    /**
+     * @deprecated https://github.com/sebastianbergmann/phpunit/issues/5062
+     */
     public function expectWarning(): void
     {
-        $this->expectException(WarningError::class);
+        $this->addWarning('Expecting E_WARNING and E_USER_WARNING is deprecated and will no longer be possible in PHPUnit 10.');
+
+        $this->expectedException = WarningError::class;
     }
 
+    /**
+     * @deprecated https://github.com/sebastianbergmann/phpunit/issues/5062
+     */
     public function expectWarningMessage(string $message): void
     {
+        $this->addWarning('Expecting E_WARNING and E_USER_WARNING is deprecated and will no longer be possible in PHPUnit 10.');
+
         $this->expectExceptionMessage($message);
     }
 
+    /**
+     * @deprecated https://github.com/sebastianbergmann/phpunit/issues/5062
+     */
     public function expectWarningMessageMatches(string $regularExpression): void
     {
+        $this->addWarning('Expecting E_WARNING and E_USER_WARNING is deprecated and will no longer be possible in PHPUnit 10.');
+
         $this->expectExceptionMessageMatches($regularExpression);
     }
 
+    /**
+     * @deprecated https://github.com/sebastianbergmann/phpunit/issues/5062
+     */
     public function expectError(): void
     {
-        $this->expectException(Error::class);
+        $this->addWarning('Expecting E_ERROR and E_USER_ERROR is deprecated and will no longer be possible in PHPUnit 10.');
+
+        $this->expectedException = Error::class;
     }
 
+    /**
+     * @deprecated https://github.com/sebastianbergmann/phpunit/issues/5062
+     */
     public function expectErrorMessage(string $message): void
     {
+        $this->addWarning('Expecting E_ERROR and E_USER_ERROR is deprecated and will no longer be possible in PHPUnit 10.');
+
         $this->expectExceptionMessage($message);
     }
 
+    /**
+     * @deprecated https://github.com/sebastianbergmann/phpunit/issues/5062
+     */
     public function expectErrorMessageMatches(string $regularExpression): void
     {
+        $this->addWarning('Expecting E_ERROR and E_USER_ERROR is deprecated and will no longer be possible in PHPUnit 10.');
+
         $this->expectExceptionMessageMatches($regularExpression);
     }
 
@@ -706,10 +813,7 @@ abstract class TestCase extends Assert implements SelfDescribing, Test
      *
      * @throws \SebastianBergmann\CodeCoverage\InvalidArgumentException
      * @throws CodeCoverageException
-     * @throws CoveredCodeNotExecutedException
      * @throws InvalidArgumentException
-     * @throws MissingCoversAnnotationException
-     * @throws RuntimeException
      * @throws UnintentionallyCoveredCodeException
      * @throws UtilException
      */
@@ -719,11 +823,12 @@ abstract class TestCase extends Assert implements SelfDescribing, Test
             $result = $this->createResult();
         }
 
-        if (!$this instanceof WarningTestCase) {
+        if (!$this instanceof ErrorTestCase && !$this instanceof WarningTestCase) {
             $this->setTestResultObject($result);
         }
 
-        if (!$this instanceof WarningTestCase &&
+        if (!$this instanceof ErrorTestCase &&
+            !$this instanceof WarningTestCase &&
             !$this instanceof SkippedTestCase &&
             !$this->handleDependencies()) {
             return $result;
@@ -739,18 +844,18 @@ abstract class TestCase extends Assert implements SelfDescribing, Test
                 throw new Exception(
                     $e->getMessage(),
                     $e->getCode(),
-                    $e
+                    $e,
                 );
             }
             // @codeCoverageIgnoreEnd
 
             if ($runEntireClass) {
-                $template = new Text_Template(
-                    __DIR__ . '/../Util/PHP/Template/TestCaseClass.tpl'
+                $template = new Template(
+                    __DIR__ . '/../Util/PHP/Template/TestCaseClass.tpl',
                 );
             } else {
-                $template = new Text_Template(
-                    __DIR__ . '/../Util/PHP/Template/TestCaseMethod.tpl'
+                $template = new Template(
+                    __DIR__ . '/../Util/PHP/Template/TestCaseMethod.tpl',
                 );
             }
 
@@ -791,24 +896,39 @@ abstract class TestCase extends Assert implements SelfDescribing, Test
                 $phar = '\'\'';
             }
 
-            if ($result->getCodeCoverage()) {
-                $codeCoverageFilter = $result->getCodeCoverage()->filter();
-            } else {
-                $codeCoverageFilter = null;
+            $codeCoverage               = $result->getCodeCoverage();
+            $codeCoverageFilter         = null;
+            $cachesStaticAnalysis       = 'false';
+            $codeCoverageCacheDirectory = null;
+            $driverMethod               = 'forLineCoverage';
+
+            if ($codeCoverage) {
+                $codeCoverageFilter = $codeCoverage->filter();
+
+                if ($codeCoverage->collectsBranchAndPathCoverage()) {
+                    $driverMethod = 'forLineAndPathCoverage';
+                }
+
+                if ($codeCoverage->cachesStaticAnalysis()) {
+                    $cachesStaticAnalysis       = 'true';
+                    $codeCoverageCacheDirectory = $codeCoverage->cacheDirectory();
+                }
             }
 
-            $data               = var_export(serialize($this->data), true);
-            $dataName           = var_export($this->dataName, true);
-            $dependencyInput    = var_export(serialize($this->dependencyInput), true);
-            $includePath        = var_export(get_include_path(), true);
-            $codeCoverageFilter = var_export(serialize($codeCoverageFilter), true);
+            $data                       = var_export(serialize($this->data), true);
+            $dataName                   = var_export($this->dataName, true);
+            $dependencyInput            = var_export(serialize($this->dependencyInput), true);
+            $includePath                = var_export(get_include_path(), true);
+            $codeCoverageFilter         = var_export(serialize($codeCoverageFilter), true);
+            $codeCoverageCacheDirectory = var_export(serialize($codeCoverageCacheDirectory), true);
             // must do these fixes because TestCaseMethod.tpl has unserialize('{data}') in it, and we can't break BC
             // the lines above used to use addcslashes() rather than var_export(), which breaks null byte escape sequences
-            $data               = "'." . $data . ".'";
-            $dataName           = "'.(" . $dataName . ").'";
-            $dependencyInput    = "'." . $dependencyInput . ".'";
-            $includePath        = "'." . $includePath . ".'";
-            $codeCoverageFilter = "'." . $codeCoverageFilter . ".'";
+            $data                       = "'." . $data . ".'";
+            $dataName                   = "'.(" . $dataName . ").'";
+            $dependencyInput            = "'." . $dependencyInput . ".'";
+            $includePath                = "'." . $includePath . ".'";
+            $codeCoverageFilter         = "'." . $codeCoverageFilter . ".'";
+            $codeCoverageCacheDirectory = "'." . $codeCoverageCacheDirectory . ".'";
 
             $configurationFilePath = $GLOBALS['__PHPUNIT_CONFIGURATION_FILE'] ?? '';
             $processResultFile     = tempnam(sys_get_temp_dir(), 'phpunit_');
@@ -819,6 +939,9 @@ abstract class TestCase extends Assert implements SelfDescribing, Test
                 'filename'                                   => $class->getFileName(),
                 'className'                                  => $class->getName(),
                 'collectCodeCoverageInformation'             => $coverage,
+                'cachesStaticAnalysis'                       => $cachesStaticAnalysis,
+                'codeCoverageCacheDirectory'                 => $codeCoverageCacheDirectory,
+                'driverMethod'                               => $driverMethod,
                 'data'                                       => $data,
                 'dataName'                                   => $dataName,
                 'dependencyInput'                            => $dependencyInput,
@@ -858,20 +981,14 @@ abstract class TestCase extends Assert implements SelfDescribing, Test
     /**
      * Returns a builder object to create mock objects using a fluent interface.
      *
-     * @param string|string[] $className
-     *
      * @psalm-template RealInstanceType of object
      *
-     * @psalm-param class-string<RealInstanceType>|string[] $className
+     * @psalm-param class-string<RealInstanceType> $className
      *
      * @psalm-return MockBuilder<RealInstanceType>
      */
-    public function getMockBuilder($className): MockBuilder
+    public function getMockBuilder(string $className): MockBuilder
     {
-        if (!is_string($className)) {
-            $this->addWarning('Passing an array of interface names to getMockBuilder() for creating a test double that implements multiple interfaces is deprecated and will no longer be supported in PHPUnit 9.');
-        }
-
         $this->recordDoubledType($className);
 
         return new MockBuilder($this, $className);
@@ -882,15 +999,6 @@ abstract class TestCase extends Assert implements SelfDescribing, Test
         ComparatorFactory::getInstance()->register($comparator);
 
         $this->customComparators[] = $comparator;
-    }
-
-    /**
-     * @internal This method is not covered by the backward compatibility promise for PHPUnit
-     *
-     * @deprecated Invoking this method has no effect; it will be removed in PHPUnit 9
-     */
-    public function setUseErrorHandler(bool $useErrorHandler): void
-    {
     }
 
     /**
@@ -920,17 +1028,6 @@ abstract class TestCase extends Assert implements SelfDescribing, Test
     }
 
     /**
-     * @internal This method is not covered by the backward compatibility promise for PHPUnit
-     */
-    public function getAnnotations(): array
-    {
-        return TestUtil::parseTestMethodAnnotations(
-            static::class,
-            $this->name
-        );
-    }
-
-    /**
      * @throws InvalidArgumentException
      *
      * @internal This method is not covered by the backward compatibility promise for PHPUnit
@@ -955,7 +1052,7 @@ abstract class TestCase extends Assert implements SelfDescribing, Test
     {
         return TestUtil::getSize(
             static::class,
-            $this->getName(false)
+            $this->getName(false),
         );
     }
 
@@ -1113,24 +1210,29 @@ abstract class TestCase extends Assert implements SelfDescribing, Test
                 }
             }
 
-            $this->setExpectedExceptionFromAnnotation();
             $this->setDoesNotPerformAssertionsFromAnnotation();
 
             foreach ($hookMethods['before'] as $method) {
                 $this->{$method}();
             }
 
-            $this->assertPreConditions();
+            foreach ($hookMethods['preCondition'] as $method) {
+                $this->{$method}();
+            }
+
             $this->testResult = $this->runTest();
             $this->verifyMockObjects();
-            $this->assertPostConditions();
+
+            foreach ($hookMethods['postCondition'] as $method) {
+                $this->{$method}();
+            }
 
             if (!empty($this->warnings)) {
                 throw new Warning(
                     implode(
                         "\n",
-                        array_unique($this->warnings)
-                    )
+                        array_unique($this->warnings),
+                    ),
                 );
             }
 
@@ -1204,7 +1306,7 @@ abstract class TestCase extends Assert implements SelfDescribing, Test
         if (!isset($e)) {
             try {
                 if ($this->outputExpectedRegex !== null) {
-                    $this->assertRegExp($this->outputExpectedRegex, $this->output);
+                    $this->assertMatchesRegularExpression($this->outputExpectedRegex, $this->output);
                 } elseif ($this->outputExpectedString !== null) {
                     $this->assertEquals($this->outputExpectedString, $this->output);
                 }
@@ -1229,10 +1331,14 @@ abstract class TestCase extends Assert implements SelfDescribing, Test
     public function setName(string $name): void
     {
         $this->name = $name;
+
+        if (is_callable($this->sortId(), true)) {
+            $this->providedTests = [new ExecutionOrderDependency($this->sortId())];
+        }
     }
 
     /**
-     * @param string[] $dependencies
+     * @param list<ExecutionOrderDependency> $dependencies
      *
      * @internal This method is not covered by the backward compatibility promise for PHPUnit
      */
@@ -1244,33 +1350,9 @@ abstract class TestCase extends Assert implements SelfDescribing, Test
     /**
      * @internal This method is not covered by the backward compatibility promise for PHPUnit
      */
-    public function getDependencies(): array
-    {
-        return $this->dependencies;
-    }
-
-    /**
-     * @internal This method is not covered by the backward compatibility promise for PHPUnit
-     */
-    public function hasDependencies(): bool
-    {
-        return count($this->dependencies) > 0;
-    }
-
-    /**
-     * @internal This method is not covered by the backward compatibility promise for PHPUnit
-     */
     public function setDependencyInput(array $dependencyInput): void
     {
         $this->dependencyInput = $dependencyInput;
-    }
-
-    /**
-     * @internal This method is not covered by the backward compatibility promise for PHPUnit
-     */
-    public function getDependencyInput(): array
-    {
-        return $this->dependencyInput;
     }
 
     /**
@@ -1420,14 +1502,6 @@ abstract class TestCase extends Assert implements SelfDescribing, Test
     }
 
     /**
-     * @internal This method is not covered by the backward compatibility promise for PHPUnit
-     */
-    public function dataDescription(): string
-    {
-        return is_string($this->dataName) ? $this->dataName : '';
-    }
-
-    /**
      * @return int|string
      *
      * @internal This method is not covered by the backward compatibility promise for PHPUnit
@@ -1479,6 +1553,45 @@ abstract class TestCase extends Assert implements SelfDescribing, Test
         $this->warnings[] = $warning;
     }
 
+    public function sortId(): string
+    {
+        $id = $this->name;
+
+        if (strpos($id, '::') === false) {
+            $id = static::class . '::' . $id;
+        }
+
+        if ($this->usesDataProvider()) {
+            $id .= $this->getDataSetAsString(false);
+        }
+
+        return $id;
+    }
+
+    /**
+     * Returns the normalized test name as class::method.
+     *
+     * @return list<ExecutionOrderDependency>
+     */
+    public function provides(): array
+    {
+        return $this->providedTests;
+    }
+
+    /**
+     * Returns a list of normalized dependency names, class::method.
+     *
+     * This list can differ from the raw dependencies as the resolver has
+     * no need for the [!][shallow]clone prefix that is filtered out
+     * during normalization.
+     *
+     * @return list<ExecutionOrderDependency>
+     */
+    public function requires(): array
+    {
+        return $this->dependencies;
+    }
+
     /**
      * Override to run the test and assert its state.
      *
@@ -1492,7 +1605,7 @@ abstract class TestCase extends Assert implements SelfDescribing, Test
     {
         if (trim($this->name) === '') {
             throw new Exception(
-                'PHPUnit\Framework\TestCase::$name must be a non-blank string.'
+                'PHPUnit\Framework\TestCase::$name must be a non-blank string.',
             );
         }
 
@@ -1513,15 +1626,15 @@ abstract class TestCase extends Assert implements SelfDescribing, Test
                         $exception,
                         LogicalOr::fromConstraints(
                             new ExceptionConstraint(Error::class),
-                            new ExceptionConstraint(\Error::class)
-                        )
+                            new ExceptionConstraint(\Error::class),
+                        ),
                     );
                 } else {
                     $this->assertThat(
                         $exception,
                         new ExceptionConstraint(
-                            $this->expectedException
-                        )
+                            $this->expectedException,
+                        ),
                     );
                 }
             }
@@ -1530,8 +1643,8 @@ abstract class TestCase extends Assert implements SelfDescribing, Test
                 $this->assertThat(
                     $exception,
                     new ExceptionMessage(
-                        $this->expectedExceptionMessage
-                    )
+                        $this->expectedExceptionMessage,
+                    ),
                 );
             }
 
@@ -1539,8 +1652,8 @@ abstract class TestCase extends Assert implements SelfDescribing, Test
                 $this->assertThat(
                     $exception,
                     new ExceptionMessageRegularExpression(
-                        $this->expectedExceptionMessageRegExp
-                    )
+                        $this->expectedExceptionMessageRegExp,
+                    ),
                 );
             }
 
@@ -1548,13 +1661,9 @@ abstract class TestCase extends Assert implements SelfDescribing, Test
                 $this->assertThat(
                     $exception,
                     new ExceptionCode(
-                        $this->expectedExceptionCode
-                    )
+                        $this->expectedExceptionCode,
+                    ),
                 );
-            }
-
-            if ($this->deprecatedExpectExceptionMessageRegExpUsed) {
-                $this->addWarning('expectExceptionMessageRegExp() is deprecated in PHPUnit 8 and will be removed in PHPUnit 9. Use expectExceptionMessageMatches() instead.');
             }
 
             return;
@@ -1564,8 +1673,8 @@ abstract class TestCase extends Assert implements SelfDescribing, Test
             $this->assertThat(
                 null,
                 new ExceptionConstraint(
-                    $this->expectedException
-                )
+                    $this->expectedException,
+                ),
             );
         } elseif ($this->expectedExceptionMessage !== null) {
             $this->numAssertions++;
@@ -1573,8 +1682,8 @@ abstract class TestCase extends Assert implements SelfDescribing, Test
             throw new AssertionFailedError(
                 sprintf(
                     'Failed asserting that exception with message "%s" is thrown',
-                    $this->expectedExceptionMessage
-                )
+                    $this->expectedExceptionMessage,
+                ),
             );
         } elseif ($this->expectedExceptionMessageRegExp !== null) {
             $this->numAssertions++;
@@ -1582,8 +1691,8 @@ abstract class TestCase extends Assert implements SelfDescribing, Test
             throw new AssertionFailedError(
                 sprintf(
                     'Failed asserting that exception with message matching "%s" is thrown',
-                    $this->expectedExceptionMessageRegExp
-                )
+                    $this->expectedExceptionMessageRegExp,
+                ),
             );
         } elseif ($this->expectedExceptionCode !== null) {
             $this->numAssertions++;
@@ -1591,8 +1700,8 @@ abstract class TestCase extends Assert implements SelfDescribing, Test
             throw new AssertionFailedError(
                 sprintf(
                     'Failed asserting that exception with code "%s" is thrown',
-                    $this->expectedExceptionCode
-                )
+                    $this->expectedExceptionCode,
+                ),
             );
         }
 
@@ -1617,8 +1726,8 @@ abstract class TestCase extends Assert implements SelfDescribing, Test
                 sprintf(
                     'INI setting "%s" could not be set to "%s".',
                     $varName,
-                    $newValue
-                )
+                    $newValue,
+                ),
             );
         }
     }
@@ -1637,10 +1746,6 @@ abstract class TestCase extends Assert implements SelfDescribing, Test
 
         [$category, $locale] = $args;
 
-        if (defined('LC_MESSAGES')) {
-            $categories[] = LC_MESSAGES;
-        }
-
         if (!in_array($category, self::LOCALE_CATEGORIES, true)) {
             throw new Exception;
         }
@@ -1657,7 +1762,7 @@ abstract class TestCase extends Assert implements SelfDescribing, Test
             throw new Exception(
                 'The locale functionality is not implemented on your platform, ' .
                 'the specified locale does not exist or the category name is ' .
-                'invalid.'
+                'invalid.',
             );
         }
     }
@@ -1673,48 +1778,35 @@ abstract class TestCase extends Assert implements SelfDescribing, Test
      */
     protected function createStub(string $originalClassName): Stub
     {
-        return $this->createMock($originalClassName);
+        return $this->createMockObject($originalClassName);
     }
 
     /**
      * Returns a mock object for the specified class.
      *
-     * @param string|string[] $originalClassName
-     *
      * @psalm-template RealInstanceType of object
      *
-     * @psalm-param class-string<RealInstanceType>|string[] $originalClassName
+     * @psalm-param class-string<RealInstanceType> $originalClassName
      *
      * @psalm-return MockObject&RealInstanceType
      */
-    protected function createMock($originalClassName): MockObject
+    protected function createMock(string $originalClassName): MockObject
     {
-        if (!is_string($originalClassName)) {
-            $this->addWarning('Passing an array of interface names to createMock() for creating a test double that implements multiple interfaces is deprecated and will no longer be supported in PHPUnit 9.');
-        }
-
-        return $this->getMockBuilder($originalClassName)
-            ->disableOriginalConstructor()
-            ->disableOriginalClone()
-            ->disableArgumentCloning()
-            ->disallowMockingUnknownTypes()
-            ->getMock();
+        return $this->createMockObject($originalClassName);
     }
 
     /**
      * Returns a configured mock object for the specified class.
      *
-     * @param string|string[] $originalClassName
-     *
      * @psalm-template RealInstanceType of object
      *
-     * @psalm-param class-string<RealInstanceType>|string[] $originalClassName
+     * @psalm-param class-string<RealInstanceType> $originalClassName
      *
      * @psalm-return MockObject&RealInstanceType
      */
-    protected function createConfiguredMock($originalClassName, array $configuration): MockObject
+    protected function createConfiguredMock(string $originalClassName, array $configuration): MockObject
     {
-        $o = $this->createMock($originalClassName);
+        $o = $this->createMockObject($originalClassName);
 
         foreach ($configuration as $method => $return) {
             $o->method($method)->willReturn($return);
@@ -1726,43 +1818,44 @@ abstract class TestCase extends Assert implements SelfDescribing, Test
     /**
      * Returns a partial mock object for the specified class.
      *
-     * @param string|string[] $originalClassName
-     * @param string[]        $methods
+     * @param string[] $methods
      *
      * @psalm-template RealInstanceType of object
      *
-     * @psalm-param class-string<RealInstanceType>|string[] $originalClassName
+     * @psalm-param class-string<RealInstanceType> $originalClassName
      *
      * @psalm-return MockObject&RealInstanceType
      */
-    protected function createPartialMock($originalClassName, array $methods): MockObject
+    protected function createPartialMock(string $originalClassName, array $methods): MockObject
     {
-        if (!is_string($originalClassName)) {
-            $this->addWarning('Passing an array of interface names to createPartialMock() for creating a test double that implements multiple interfaces is deprecated and will no longer be supported in PHPUnit 9.');
-        }
-
-        $class_names = is_array($originalClassName) ? $originalClassName : [$originalClassName];
-
-        foreach ($class_names as $class_name) {
-            $reflection = new ReflectionClass($class_name);
-
-            $mockedMethodsThatDontExist = array_filter(
-                $methods,
-                static function (string $method) use ($reflection)
-                {
-                    return !$reflection->hasMethod($method);
-                }
+        try {
+            $reflector = new ReflectionClass($originalClassName);
+            // @codeCoverageIgnoreStart
+        } catch (ReflectionException $e) {
+            throw new Exception(
+                $e->getMessage(),
+                $e->getCode(),
+                $e,
             );
+        }
+        // @codeCoverageIgnoreEnd
 
-            if ($mockedMethodsThatDontExist) {
-                $this->addWarning(
-                    sprintf(
-                        'createPartialMock called with method(s) %s that do not exist in %s. This will not be allowed in future versions of PHPUnit.',
-                        implode(', ', $mockedMethodsThatDontExist),
-                        $class_name
-                    )
-                );
-            }
+        $mockedMethodsThatDontExist = array_filter(
+            $methods,
+            static function (string $method) use ($reflector)
+            {
+                return !$reflector->hasMethod($method);
+            },
+        );
+
+        if ($mockedMethodsThatDontExist) {
+            $this->addWarning(
+                sprintf(
+                    'createPartialMock() called with method(s) %s that do not exist in %s. This will not be allowed in future versions of PHPUnit.',
+                    implode(', ', $mockedMethodsThatDontExist),
+                    $originalClassName,
+                ),
+            );
         }
 
         return $this->getMockBuilder($originalClassName)
@@ -1794,22 +1887,20 @@ abstract class TestCase extends Assert implements SelfDescribing, Test
     /**
      * Mocks the specified class and returns the name of the mocked class.
      *
-     * @param string $originalClassName
-     * @param array  $methods
-     * @param string $mockClassName
-     * @param bool   $callOriginalConstructor
-     * @param bool   $callOriginalClone
-     * @param bool   $callAutoload
-     * @param bool   $cloneArguments
+     * @param null|array $methods $methods
      *
      * @psalm-template RealInstanceType of object
      *
      * @psalm-param class-string<RealInstanceType>|string $originalClassName
      *
      * @psalm-return class-string<MockObject&RealInstanceType>
+     *
+     * @deprecated
      */
-    protected function getMockClass($originalClassName, $methods = [], array $arguments = [], $mockClassName = '', $callOriginalConstructor = false, $callOriginalClone = true, $callAutoload = true, $cloneArguments = false): string
+    protected function getMockClass(string $originalClassName, $methods = [], array $arguments = [], string $mockClassName = '', bool $callOriginalConstructor = false, bool $callOriginalClone = true, bool $callAutoload = true, bool $cloneArguments = false): string
     {
+        $this->addWarning('PHPUnit\Framework\TestCase::getMockClass() is deprecated and will be removed in PHPUnit 10.');
+
         $this->recordDoubledType($originalClassName);
 
         $mock = $this->getMockObjectGenerator()->getMock(
@@ -1820,7 +1911,7 @@ abstract class TestCase extends Assert implements SelfDescribing, Test
             $callOriginalConstructor,
             $callOriginalClone,
             $callAutoload,
-            $cloneArguments
+            $cloneArguments,
         );
 
         return get_class($mock);
@@ -1831,21 +1922,13 @@ abstract class TestCase extends Assert implements SelfDescribing, Test
      * methods of the class mocked. Concrete methods are not mocked by default.
      * To mock concrete methods, use the 7th parameter ($mockedMethods).
      *
-     * @param string $originalClassName
-     * @param string $mockClassName
-     * @param bool   $callOriginalConstructor
-     * @param bool   $callOriginalClone
-     * @param bool   $callAutoload
-     * @param array  $mockedMethods
-     * @param bool   $cloneArguments
-     *
      * @psalm-template RealInstanceType of object
      *
      * @psalm-param class-string<RealInstanceType> $originalClassName
      *
      * @psalm-return MockObject&RealInstanceType
      */
-    protected function getMockForAbstractClass($originalClassName, array $arguments = [], $mockClassName = '', $callOriginalConstructor = true, $callOriginalClone = true, $callAutoload = true, $mockedMethods = [], $cloneArguments = false): MockObject
+    protected function getMockForAbstractClass(string $originalClassName, array $arguments = [], string $mockClassName = '', bool $callOriginalConstructor = true, bool $callOriginalClone = true, bool $callAutoload = true, array $mockedMethods = [], bool $cloneArguments = false): MockObject
     {
         $this->recordDoubledType($originalClassName);
 
@@ -1857,7 +1940,7 @@ abstract class TestCase extends Assert implements SelfDescribing, Test
             $callOriginalClone,
             $callAutoload,
             $mockedMethods,
-            $cloneArguments
+            $cloneArguments,
         );
 
         $this->registerMockObject($mockObject);
@@ -1868,21 +1951,15 @@ abstract class TestCase extends Assert implements SelfDescribing, Test
     /**
      * Returns a mock object based on the given WSDL file.
      *
-     * @param string $wsdlFile
-     * @param string $originalClassName
-     * @param string $mockClassName
-     * @param bool   $callOriginalConstructor
-     * @param array  $options                 An array of options passed to SOAPClient::_construct
-     *
      * @psalm-template RealInstanceType of object
      *
      * @psalm-param class-string<RealInstanceType>|string $originalClassName
      *
      * @psalm-return MockObject&RealInstanceType
      */
-    protected function getMockFromWsdl($wsdlFile, $originalClassName = '', $mockClassName = '', array $methods = [], $callOriginalConstructor = true, array $options = []): MockObject
+    protected function getMockFromWsdl(string $wsdlFile, string $originalClassName = '', string $mockClassName = '', array $methods = [], bool $callOriginalConstructor = true, array $options = []): MockObject
     {
-        $this->recordDoubledType('SoapClient');
+        $this->recordDoubledType(SoapClient::class);
 
         if ($originalClassName === '') {
             $fileName          = pathinfo(basename(parse_url($wsdlFile, PHP_URL_PATH)), PATHINFO_FILENAME);
@@ -1895,7 +1972,7 @@ abstract class TestCase extends Assert implements SelfDescribing, Test
                     $wsdlFile,
                     $originalClassName,
                     $methods,
-                    $options
+                    $options,
                 )
             );
         }
@@ -1907,7 +1984,7 @@ abstract class TestCase extends Assert implements SelfDescribing, Test
             $mockClassName,
             $callOriginalConstructor,
             false,
-            false
+            false,
         );
 
         $this->registerMockObject($mockObject);
@@ -1920,15 +1997,9 @@ abstract class TestCase extends Assert implements SelfDescribing, Test
      * of the trait mocked. Concrete methods to mock can be specified with the
      * `$mockedMethods` parameter.
      *
-     * @param string $traitName
-     * @param string $mockClassName
-     * @param bool   $callOriginalConstructor
-     * @param bool   $callOriginalClone
-     * @param bool   $callAutoload
-     * @param array  $mockedMethods
-     * @param bool   $cloneArguments
+     * @psalm-param trait-string $traitName
      */
-    protected function getMockForTrait($traitName, array $arguments = [], $mockClassName = '', $callOriginalConstructor = true, $callOriginalClone = true, $callAutoload = true, $mockedMethods = [], $cloneArguments = false): MockObject
+    protected function getMockForTrait(string $traitName, array $arguments = [], string $mockClassName = '', bool $callOriginalConstructor = true, bool $callOriginalClone = true, bool $callAutoload = true, array $mockedMethods = [], bool $cloneArguments = false): MockObject
     {
         $this->recordDoubledType($traitName);
 
@@ -1940,7 +2011,7 @@ abstract class TestCase extends Assert implements SelfDescribing, Test
             $callOriginalClone,
             $callAutoload,
             $mockedMethods,
-            $cloneArguments
+            $cloneArguments,
         );
 
         $this->registerMockObject($mockObject);
@@ -1951,15 +2022,9 @@ abstract class TestCase extends Assert implements SelfDescribing, Test
     /**
      * Returns an object for the specified trait.
      *
-     * @param string $traitName
-     * @param string $traitClassName
-     * @param bool   $callOriginalConstructor
-     * @param bool   $callOriginalClone
-     * @param bool   $callAutoload
-     *
-     * @return object
+     * @psalm-param trait-string $traitName
      */
-    protected function getObjectForTrait($traitName, array $arguments = [], $traitClassName = '', $callOriginalConstructor = true, $callOriginalClone = true, $callAutoload = true)/* : object */
+    protected function getObjectForTrait(string $traitName, array $arguments = [], string $traitClassName = '', bool $callOriginalConstructor = true, bool $callOriginalClone = true, bool $callAutoload = true): object
     {
         $this->recordDoubledType($traitName);
 
@@ -1968,24 +2033,26 @@ abstract class TestCase extends Assert implements SelfDescribing, Test
             $traitClassName,
             $callAutoload,
             $callOriginalConstructor,
-            $arguments
+            $arguments,
         );
     }
 
     /**
-     * @param ?string $classOrInterface
-     *
      * @psalm-param class-string|null $classOrInterface
      *
      * @throws ClassNotFoundException
      * @throws DoubleException
      * @throws InterfaceNotFoundException
+     *
+     * @deprecated https://github.com/sebastianbergmann/phpunit/issues/4141
      */
-    protected function prophesize($classOrInterface = null): ObjectProphecy
+    protected function prophesize(?string $classOrInterface = null): ObjectProphecy
     {
         if (!class_exists(Prophet::class)) {
             throw new Exception('This test uses TestCase::prophesize(), but phpspec/prophecy is not installed. Please run "composer require --dev phpspec/prophecy".');
         }
+
+        $this->addWarning('PHPUnit\Framework\TestCase::prophesize() is deprecated and will be removed in PHPUnit 10. Please use the trait provided by phpspec/prophecy-phpunit.');
 
         if (is_string($classOrInterface)) {
             $this->recordDoubledType($classOrInterface);
@@ -2014,34 +2081,39 @@ abstract class TestCase extends Assert implements SelfDescribing, Test
         throw $t;
     }
 
-    private function setExpectedExceptionFromAnnotation(): void
+    protected function recordDoubledType(string $originalClassName): void
     {
-        if ($this->name === null) {
-            return;
+        $this->doubledTypes[] = $originalClassName;
+    }
+
+    /**
+     * @throws Throwable
+     */
+    private function verifyMockObjects(): void
+    {
+        foreach ($this->mockObjects as $mockObject) {
+            if ($mockObject->__phpunit_hasMatchers()) {
+                $this->numAssertions++;
+            }
+
+            $mockObject->__phpunit_verify(
+                $this->shouldInvocationMockerBeReset($mockObject),
+            );
         }
 
-        try {
-            $expectedException = TestUtil::getExpectedException(
-                static::class,
-                $this->name
-            );
-
-            if ($expectedException !== false) {
-                $this->addWarning('The @expectedException, @expectedExceptionCode, @expectedExceptionMessage, and @expectedExceptionMessageRegExp annotations are deprecated. They will be removed in PHPUnit 9. Refactor your test to use expectException(), expectExceptionCode(), expectExceptionMessage(), or expectExceptionMessageMatches() instead.');
-
-                $this->expectException($expectedException['class']);
-
-                if ($expectedException['code'] !== null) {
-                    $this->expectExceptionCode($expectedException['code']);
-                }
-
-                if ($expectedException['message'] !== '') {
-                    $this->expectExceptionMessage($expectedException['message']);
-                } elseif ($expectedException['message_regex'] !== '') {
-                    $this->expectExceptionMessageMatches($expectedException['message_regex']);
+        if ($this->prophet !== null) {
+            try {
+                $this->prophet->checkPredictions();
+            } finally {
+                foreach ($this->prophet->getProphecies() as $objectProphecy) {
+                    foreach ($objectProphecy->getMethodProphecies() as $methodProphecies) {
+                        foreach ($methodProphecies as $methodProphecy) {
+                            /* @var MethodProphecy $methodProphecy */
+                            $this->numAssertions += count($methodProphecy->getCheckedPredictions());
+                        }
+                    }
                 }
             }
-        } catch (UtilException $e) {
         }
     }
 
@@ -2058,7 +2130,7 @@ abstract class TestCase extends Assert implements SelfDescribing, Test
 
         $missingRequirements = TestUtil::getMissingRequirements(
             static::class,
-            $this->name
+            $this->name,
         );
 
         if (!empty($missingRequirements)) {
@@ -2066,122 +2138,85 @@ abstract class TestCase extends Assert implements SelfDescribing, Test
         }
     }
 
-    /**
-     * @throws Throwable
-     */
-    private function verifyMockObjects(): void
-    {
-        foreach ($this->mockObjects as $mockObject) {
-            if ($mockObject->__phpunit_hasMatchers()) {
-                $this->numAssertions++;
-            }
-
-            $mockObject->__phpunit_verify(
-                $this->shouldInvocationMockerBeReset($mockObject)
-            );
-        }
-
-        if ($this->prophet !== null) {
-            try {
-                $this->prophet->checkPredictions();
-            } finally {
-                foreach ($this->prophet->getProphecies() as $objectProphecy) {
-                    foreach ($objectProphecy->getMethodProphecies() as $methodProphecies) {
-                        foreach ($methodProphecies as $methodProphecy) {
-                            assert($methodProphecy instanceof MethodProphecy);
-
-                            $this->numAssertions += count($methodProphecy->getCheckedPredictions());
-                        }
-                    }
-                }
-            }
-        }
-    }
-
     private function handleDependencies(): bool
     {
-        if (!empty($this->dependencies) && !$this->inIsolation) {
-            $passed     = $this->result->passed();
-            $passedKeys = array_keys($passed);
+        if ([] === $this->dependencies || $this->inIsolation) {
+            return true;
+        }
 
-            foreach ($passedKeys as $key => $value) {
-                $pos = strpos($value, ' with data set');
+        $passed     = $this->result->passed();
+        $passedKeys = array_keys($passed);
+        $numKeys    = count($passedKeys);
 
-                if ($pos !== false) {
-                    $passedKeys[$key] = substr($value, 0, $pos);
-                }
+        for ($i = 0; $i < $numKeys; $i++) {
+            $pos = strpos($passedKeys[$i], ' with data set');
+
+            if ($pos !== false) {
+                $passedKeys[$i] = substr($passedKeys[$i], 0, $pos);
+            }
+        }
+
+        $passedKeys = array_flip(array_unique($passedKeys));
+
+        foreach ($this->dependencies as $dependency) {
+            if (!$dependency->isValid()) {
+                $this->markSkippedForNotSpecifyingDependency();
+
+                return false;
             }
 
-            $passedKeys = array_flip(array_unique($passedKeys));
+            if ($dependency->targetIsClass()) {
+                $dependencyClassName = $dependency->getTargetClassName();
 
-            foreach ($this->dependencies as $dependency) {
-                $deepClone    = false;
-                $shallowClone = false;
-
-                if (empty($dependency)) {
-                    $this->markSkippedForNotSpecifyingDependency();
+                if (array_search($dependencyClassName, $this->result->passedClasses(), true) === false) {
+                    $this->markSkippedForMissingDependency($dependency);
 
                     return false;
                 }
 
-                if (strpos($dependency, 'clone ') === 0) {
-                    $deepClone  = true;
-                    $dependency = substr($dependency, strlen('clone '));
-                } elseif (strpos($dependency, '!clone ') === 0) {
-                    $deepClone  = false;
-                    $dependency = substr($dependency, strlen('!clone '));
-                }
+                continue;
+            }
 
-                if (strpos($dependency, 'shallowClone ') === 0) {
-                    $shallowClone = true;
-                    $dependency   = substr($dependency, strlen('shallowClone '));
-                } elseif (strpos($dependency, '!shallowClone ') === 0) {
-                    $shallowClone = false;
-                    $dependency   = substr($dependency, strlen('!shallowClone '));
-                }
+            $dependencyTarget = $dependency->getTarget();
 
-                if (strpos($dependency, '::') === false) {
-                    $dependency = static::class . '::' . $dependency;
-                }
-
-                if (!isset($passedKeys[$dependency])) {
-                    if (!$this->isCallableTestMethod($dependency)) {
-                        $this->warnAboutDependencyThatDoesNotExist($dependency);
-                    } else {
-                        $this->markSkippedForMissingDependency($dependency);
-                    }
-
-                    return false;
-                }
-
-                if (isset($passed[$dependency])) {
-                    if ($passed[$dependency]['size'] !== TestUtil::UNKNOWN &&
-                        $this->getSize() !== TestUtil::UNKNOWN &&
-                        $passed[$dependency]['size'] > $this->getSize()) {
-                        $this->result->addError(
-                            $this,
-                            new SkippedTestError(
-                                'This test depends on a test that is larger than itself.'
-                            ),
-                            0
-                        );
-
-                        return false;
-                    }
-
-                    if ($deepClone) {
-                        $deepCopy = new DeepCopy;
-                        $deepCopy->skipUncloneable(false);
-
-                        $this->dependencyInput[$dependency] = $deepCopy->copy($passed[$dependency]['result']);
-                    } elseif ($shallowClone) {
-                        $this->dependencyInput[$dependency] = clone $passed[$dependency]['result'];
-                    } else {
-                        $this->dependencyInput[$dependency] = $passed[$dependency]['result'];
-                    }
+            if (!isset($passedKeys[$dependencyTarget])) {
+                if (!$this->isCallableTestMethod($dependencyTarget)) {
+                    $this->markWarningForUncallableDependency($dependency);
                 } else {
-                    $this->dependencyInput[$dependency] = null;
+                    $this->markSkippedForMissingDependency($dependency);
                 }
+
+                return false;
+            }
+
+            if (isset($passed[$dependencyTarget])) {
+                if ($passed[$dependencyTarget]['size'] != TestUtil::UNKNOWN &&
+                    $this->getSize() != TestUtil::UNKNOWN &&
+                    $passed[$dependencyTarget]['size'] > $this->getSize()) {
+                    $this->result->addError(
+                        $this,
+                        new SkippedTestError(
+                            'This test depends on a test that is larger than itself.',
+                        ),
+                        0,
+                    );
+
+                    return false;
+                }
+
+                if ($dependency->useDeepClone()) {
+                    $deepCopy = new DeepCopy;
+                    $deepCopy->skipUncloneable(false);
+
+                    // The diagnostics are suppressed because myclabs/deep-copy uses spl_object_hash(), which is deprecated since PHP 8.6
+                    $this->dependencyInput[$dependencyTarget] = @$deepCopy->copy($passed[$dependencyTarget]['result']);
+                } elseif ($dependency->useShallowClone()) {
+                    $this->dependencyInput[$dependencyTarget] = clone $passed[$dependencyTarget]['result'];
+                } else {
+                    $this->dependencyInput[$dependencyTarget] = $passed[$dependencyTarget]['result'];
+                }
+            } else {
+                $this->dependencyInput[$dependencyTarget] = null;
             }
         }
 
@@ -2197,15 +2232,15 @@ abstract class TestCase extends Assert implements SelfDescribing, Test
         $this->result->addError(
             $this,
             new SkippedTestError(
-                'This method has an invalid @depends annotation.'
+                'This method has an invalid @depends annotation.',
             ),
-            0
+            0,
         );
 
         $this->result->endTest($this, 0);
     }
 
-    private function markSkippedForMissingDependency(string $dependency): void
+    private function markSkippedForMissingDependency(ExecutionOrderDependency $dependency): void
     {
         $this->status = BaseTestRunner::STATUS_SKIPPED;
 
@@ -2216,16 +2251,16 @@ abstract class TestCase extends Assert implements SelfDescribing, Test
             new SkippedTestError(
                 sprintf(
                     'This test depends on "%s" to pass.',
-                    $dependency
-                )
+                    $dependency->getTarget(),
+                ),
             ),
-            0
+            0,
         );
 
         $this->result->endTest($this, 0);
     }
 
-    private function warnAboutDependencyThatDoesNotExist(string $dependency): void
+    private function markWarningForUncallableDependency(ExecutionOrderDependency $dependency): void
     {
         $this->status = BaseTestRunner::STATUS_WARNING;
 
@@ -2236,10 +2271,10 @@ abstract class TestCase extends Assert implements SelfDescribing, Test
             new Warning(
                 sprintf(
                     'This test depends on "%s" which does not exist.',
-                    $dependency
-                )
+                    $dependency->getTarget(),
+                ),
             ),
-            0
+            0,
         );
 
         $this->result->endTest($this, 0);
@@ -2276,7 +2311,7 @@ abstract class TestCase extends Assert implements SelfDescribing, Test
             }
 
             throw new RiskyTestError(
-                'Test code or tested code did not (only) close its own output buffers'
+                'Test code or tested code did not (only) close its own output buffers',
             );
         }
 
@@ -2316,7 +2351,7 @@ abstract class TestCase extends Assert implements SelfDescribing, Test
             try {
                 $this->compareGlobalStateSnapshots(
                     $this->snapshot,
-                    $this->createGlobalStateSnapshot($this->backupGlobals === true)
+                    $this->createGlobalStateSnapshot($this->backupGlobals === true),
                 );
             } catch (RiskyTestError $rte) {
                 // Intentionally left empty
@@ -2342,33 +2377,50 @@ abstract class TestCase extends Assert implements SelfDescribing, Test
 
     private function createGlobalStateSnapshot(bool $backupGlobals): Snapshot
     {
-        $blacklist = new Blacklist;
+        $excludeList = new ExcludeList;
 
-        foreach ($this->backupGlobalsBlacklist as $globalVariable) {
-            $blacklist->addGlobalVariable($globalVariable);
+        foreach ($this->backupGlobalsExcludeList as $globalVariable) {
+            $excludeList->addGlobalVariable($globalVariable);
+        }
+
+        if (!empty($this->backupGlobalsBlacklist)) {
+            $this->addWarning('PHPUnit\Framework\TestCase::$backupGlobalsBlacklist is deprecated and will be removed in PHPUnit 10. Please use PHPUnit\Framework\TestCase::$backupGlobalsExcludeList instead.');
+
+            foreach ($this->backupGlobalsBlacklist as $globalVariable) {
+                $excludeList->addGlobalVariable($globalVariable);
+            }
         }
 
         if (!defined('PHPUNIT_TESTSUITE')) {
-            $blacklist->addClassNamePrefix('PHPUnit');
-            $blacklist->addClassNamePrefix('SebastianBergmann\CodeCoverage');
-            $blacklist->addClassNamePrefix('SebastianBergmann\FileIterator');
-            $blacklist->addClassNamePrefix('SebastianBergmann\Invoker');
-            $blacklist->addClassNamePrefix('SebastianBergmann\Timer');
-            $blacklist->addClassNamePrefix('PHP_Token');
-            $blacklist->addClassNamePrefix('Text_Template');
-            $blacklist->addClassNamePrefix('Doctrine\Instantiator');
-            $blacklist->addClassNamePrefix('Prophecy');
-            $blacklist->addStaticAttribute(ComparatorFactory::class, 'instance');
+            $excludeList->addClassNamePrefix('PHPUnit');
+            $excludeList->addClassNamePrefix('SebastianBergmann\CodeCoverage');
+            $excludeList->addClassNamePrefix('SebastianBergmann\FileIterator');
+            $excludeList->addClassNamePrefix('SebastianBergmann\Invoker');
+            $excludeList->addClassNamePrefix('SebastianBergmann\Template');
+            $excludeList->addClassNamePrefix('SebastianBergmann\Timer');
+            $excludeList->addClassNamePrefix('Doctrine\Instantiator');
+            $excludeList->addClassNamePrefix('Prophecy');
+            $excludeList->addStaticAttribute(ComparatorFactory::class, 'instance');
 
-            foreach ($this->backupStaticAttributesBlacklist as $class => $attributes) {
+            foreach ($this->backupStaticAttributesExcludeList as $class => $attributes) {
                 foreach ($attributes as $attribute) {
-                    $blacklist->addStaticAttribute($class, $attribute);
+                    $excludeList->addStaticAttribute($class, $attribute);
+                }
+            }
+
+            if (!empty($this->backupStaticAttributesBlacklist)) {
+                $this->addWarning('PHPUnit\Framework\TestCase::$backupStaticAttributesBlacklist is deprecated and will be removed in PHPUnit 10. Please use PHPUnit\Framework\TestCase::$backupStaticAttributesExcludeList instead.');
+
+                foreach ($this->backupStaticAttributesBlacklist as $class => $attributes) {
+                    foreach ($attributes as $attribute) {
+                        $excludeList->addStaticAttribute($class, $attribute);
+                    }
                 }
             }
         }
 
         return new Snapshot(
-            $blacklist,
+            $excludeList,
             $backupGlobals,
             (bool) $this->backupStaticAttributes,
             false,
@@ -2377,7 +2429,7 @@ abstract class TestCase extends Assert implements SelfDescribing, Test
             false,
             false,
             false,
-            false
+            false,
         );
     }
 
@@ -2393,13 +2445,13 @@ abstract class TestCase extends Assert implements SelfDescribing, Test
             $this->compareGlobalStateSnapshotPart(
                 $before->globalVariables(),
                 $after->globalVariables(),
-                "--- Global variables before the test\n+++ Global variables after the test\n"
+                "--- Global variables before the test\n+++ Global variables after the test\n",
             );
 
             $this->compareGlobalStateSnapshotPart(
                 $before->superGlobalVariables(),
                 $after->superGlobalVariables(),
-                "--- Super-global variables before the test\n+++ Super-global variables after the test\n"
+                "--- Super-global variables before the test\n+++ Super-global variables after the test\n",
             );
         }
 
@@ -2407,7 +2459,7 @@ abstract class TestCase extends Assert implements SelfDescribing, Test
             $this->compareGlobalStateSnapshotPart(
                 $before->staticAttributes(),
                 $after->staticAttributes(),
-                "--- Static attributes before the test\n+++ Static attributes after the test\n"
+                "--- Static attributes before the test\n+++ Static attributes after the test\n",
             );
         }
     }
@@ -2423,11 +2475,11 @@ abstract class TestCase extends Assert implements SelfDescribing, Test
 
             $diff = $differ->diff(
                 $exporter->export($before),
-                $exporter->export($after)
+                $exporter->export($after),
             );
 
             throw new RiskyTestError(
-                $diff
+                $diff,
             );
         }
     }
@@ -2477,9 +2529,7 @@ abstract class TestCase extends Assert implements SelfDescribing, Test
         } else {
             foreach ($testArguments as $testArgument) {
                 if ($testArgument instanceof MockObject) {
-                    if (Type::isCloneable($testArgument)) {
-                        $testArgument = clone $testArgument;
-                    }
+                    $testArgument = Cloner::clone($testArgument);
 
                     $this->registerMockObject($testArgument);
                 } elseif (is_array($testArgument) && !in_array($testArgument, $visited, true)) {
@@ -2487,7 +2537,7 @@ abstract class TestCase extends Assert implements SelfDescribing, Test
 
                     $this->registerMockObjectsFromTestArguments(
                         $testArgument,
-                        $visited
+                        $visited,
                     );
                 }
             }
@@ -2496,7 +2546,10 @@ abstract class TestCase extends Assert implements SelfDescribing, Test
 
     private function setDoesNotPerformAssertionsFromAnnotation(): void
     {
-        $annotations = $this->getAnnotations();
+        $annotations = TestUtil::parseTestMethodAnnotations(
+            static::class,
+            $this->name,
+        );
 
         if (isset($annotations['method']['doesNotPerformAssertions'])) {
             $this->doesNotPerformAssertions = true;
@@ -2555,7 +2608,7 @@ abstract class TestCase extends Assert implements SelfDescribing, Test
                 throw new Exception(
                     $e->getMessage(),
                     $e->getCode(),
-                    $e
+                    $e,
                 );
             }
             // @codeCoverageIgnoreEnd
@@ -2574,24 +2627,6 @@ abstract class TestCase extends Assert implements SelfDescribing, Test
     {
         return ($this->runTestInSeparateProcess || $this->runClassInSeparateProcess) &&
             !$this->inIsolation && !$this instanceof PhptTestCase;
-    }
-
-    /**
-     * @param string|string[] $originalClassName
-     */
-    private function recordDoubledType($originalClassName): void
-    {
-        if (is_string($originalClassName)) {
-            $this->doubledTypes[] = $originalClassName;
-        }
-
-        if (is_array($originalClassName)) {
-            foreach ($originalClassName as $_originalClassName) {
-                if (is_string($_originalClassName)) {
-                    $this->doubledTypes[] = $_originalClassName;
-                }
-            }
-        }
     }
 
     private function isCallableTestMethod(string $dependency): bool
@@ -2623,5 +2658,22 @@ abstract class TestCase extends Assert implements SelfDescribing, Test
         }
 
         return TestUtil::isTestMethod($method);
+    }
+
+    /**
+     * @psalm-template RealInstanceType of object
+     *
+     * @psalm-param class-string<RealInstanceType> $originalClassName
+     *
+     * @psalm-return MockObject&RealInstanceType
+     */
+    private function createMockObject(string $originalClassName): MockObject
+    {
+        return $this->getMockBuilder($originalClassName)
+            ->disableOriginalConstructor()
+            ->disableOriginalClone()
+            ->disableArgumentCloning()
+            ->disallowMockingUnknownTypes()
+            ->getMock();
     }
 }
