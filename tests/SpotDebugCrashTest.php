@@ -41,8 +41,12 @@ class SpotDebugCrashTest extends TestCase
         $this->assertStringContainsString('Spot &lt;apikey-1234&gt; is not in our database', $html);
         $this->assertStringContainsString('Exception in tests'.DIRECTORY_SEPARATOR.'SpotDebugCrashTest.php:', $html);
         $this->assertStringContainsString('SpotDebugCrashTest-&gt;failWith()', $html);
-        // Only the message has the value; the call path has no arguments
-        $this->assertSame(1, substr_count($html, 'apikey-1234'));
+        // The call path has no arguments; the full dump, closed by default, has everything
+        list($beforeDump, $dump) = explode('<details', $html, 2);
+        $this->assertSame(1, substr_count($beforeDump, 'apikey-1234'));
+        $this->assertStringContainsString('Full exception dump', $dump);
+        $this->assertStringContainsString('apikey-1234', $dump);
+        $this->assertStringNotContainsString('<details open', $html);
     }
 
     public function testWithoutTraceOnlyTheMessage()
@@ -53,6 +57,7 @@ class SpotDebugCrashTest extends TestCase
         $this->assertStringContainsString('crashed', $html);
         $this->assertStringNotContainsString('failWith', $html);
         $this->assertStringNotContainsString('<pre', $html);
+        $this->assertStringNotContainsString('<details', $html);
     }
 
     public function testPhpErrorsAreRenderedToo()

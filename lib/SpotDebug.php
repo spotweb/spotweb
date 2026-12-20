@@ -69,8 +69,8 @@ class SpotDebug
     // msg
 
     /*
-     * The crash page: the message, and with stacktrace enabled the place and the
-     * call path. Without arguments, so a trace never shows passwords or keys.
+     * The crash page: the message, and with stacktrace enabled the place, the
+     * call path (without arguments, so it stays readable) and a closed full dump.
      */
     public static function renderCrash(Throwable $x, $withTrace)
     {
@@ -114,6 +114,13 @@ class SpotDebug
         if ($withTrace) {
             echo '<div style="margin:12px 0 6px;font:13px/1.4 ui-monospace,Consolas,monospace;">'.$e($place).'</div>';
             echo '<pre style="margin:0;padding:10px 12px;overflow:auto;border-radius:6px;background:#FFF;font:12px/1.5 ui-monospace,Consolas,monospace;white-space:pre;">'.$e(implode(PHP_EOL, $trace)).'</pre>';
+
+            // Everything, arguments included; closed, as it is long (the setting warns it may be sensitive)
+            ob_start();
+            var_dump($x);
+            $dump = ob_get_clean();
+            echo '<details style="margin-top:10px;"><summary style="cursor:pointer;font-size:13px;">Full exception dump</summary>';
+            echo '<pre style="margin:6px 0 0;padding:10px 12px;max-height:50vh;overflow:auto;border-radius:6px;background:#FFF;font:12px/1.5 ui-monospace,Consolas,monospace;white-space:pre;">'.$e($dump).'</pre></details>';
         } // if
         echo '</div>';
     }
