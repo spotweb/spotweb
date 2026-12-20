@@ -29,9 +29,11 @@
 
       if (shouldScrollToComments) {
         var tries = 0;
+        // Stop when another spot is opened meanwhile (j/k)
+        var seq = window.spotLoadSeq;
         var timer = setInterval(function () {
           tries += 1;
-          if (scrollToComments() || tries > 20) {
+          if (window.spotLoadSeq !== seq || scrollToComments() || tries > 20) {
             clearInterval(timer);
           }
         }, 200);

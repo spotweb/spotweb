@@ -97,6 +97,38 @@ class SpotTemplateHelper_Nova extends SpotTemplateHelper
 
     // getThemeHeaderJsFiles
 
+    // Markers after a spot title, the same in cards and table: moderated, spam reports, stars
+    public function spotModeratedMarker(array $spot)
+    {
+        return $this->isModerated($spot) ? '<span class="markSpot" title="'._('This spot is moderated').'">!</span>' : '';
+    }
+
+    // spotModeratedMarker
+
+    public function spotSpamMarker(array $spot, $show, $minimum)
+    {
+        $count = (int) $spot['reportcount'];
+        if (!$show || $count <= 0 || $count < $minimum) {
+            return '';
+        } // if
+        $class = $count >= 6 ? ' red' : ($count >= 4 ? ' darkorange' : ($count >= 2 ? ' orange' : ' grey'));
+
+        return '<span class="reportedSpam'.$class.'" title="'.sprintf(ngettext('There is %d spamreport found for this spot', 'There are %d spamreports found for this spot', $count), $count).'"><span>'.$count.'</span></span>';
+    }
+
+    // spotSpamMarker
+
+    public function spotRatingMarker(array $spot)
+    {
+        if ($spot['rating'] <= 0) {
+            return '';
+        } // if
+
+        return '<span class="rating" title="'.sprintf(ngettext('This spot has %d star', 'This spot has %d stars', $spot['rating']), $spot['rating']).'"><span style="width:'.$spot['rating'] * 10 .'%;"></span></span>';
+    }
+
+    // spotRatingMarker
+
     // Decimal and thousands separator for the user's language
     public function getNumberSeparators()
     {

@@ -47,7 +47,15 @@
     var tmp = document.createElement('div');
     tmp.innerHTML = html;
     var items = qsa(cfg.items, tmp);
+    var fetched = items.length;
     var list = qs(cfg.list);
+    // New spots shift the pages: skip ones already in the list
+    var shown = {};
+    qsa('a.spotlink', list).forEach(function (l) { shown[(l.getAttribute('href') || '').split('#')[0]] = true; });
+    items = items.filter(function (n) {
+      var l = n.querySelector('a.spotlink');
+      return !l || !shown[(l.getAttribute('href') || '').split('#')[0]];
+    });
     items.forEach(function (n) { list.appendChild(n); });
     // The first page gets its image tooltips in initSpotwebJs()
     if (window.jQuery && window.applyTipTip) { jQuery(items).find('.showTipTip a.spotlink').each(window.applyTipTip); }
@@ -55,7 +63,7 @@
     // The fetched page knows whether there is yet another page
     var npEl = tmp.querySelector('#nextPage');
     var cur = qs('#nextPage');
-    if (cur) { cur.value = (npEl && items.length > 0) ? npEl.value : '0'; }
+    if (cur) { cur.value = (npEl && fetched > 0) ? npEl.value : '0'; }
   }
 
   function updatePager() {

@@ -33,7 +33,7 @@
 						<li><a href="<?php echo $tplHelper->makeEditUserUrl($currentSession['user']['userid'], 'edit'); ?>" onclick="return openDialog('editdialogdiv', '<?php echo _('Change user'); ?>', '?page=edituser&userid=<?php echo $currentSession['user']['userid'] ?>', null, 'autoclose',  function() { window.location.reload(); }, null);"><?php echo _('Change user'); ?></a></li>
 <?php } ?>
 <?php if ($tplHelper->allowed(SpotSecurity::spotsec_perform_logout, '')) { ?>
-						<li><a href="#" onclick="userLogout()"><?php echo _('Log out'); ?></a></li>
+						<li><a href="#" onclick="userLogout(); return false;"><?php echo _('Log out'); ?></a></li>
 <?php } ?>
 					</ul></li>
 				</ul></div>
@@ -94,10 +94,9 @@
     } ?>
 
 <?php if ($tplHelper->allowed(SpotSecurity::spotsec_post_spot, '') && $currentSession['user']['userid'] > SPOTWEB_ADMIN_USERID) { ?>
-				<div class="toolbarButton addspot"><p><a onclick="return openDialog('editdialogdiv', '<?php echo _('Add spot'); ?>', '<?php echo $tplHelper->getPageUrl('postspot'); ?>', function() { new SpotPosting().postNewSpot(this.form, postSpotUiStart, postSpotUiDone); return false; }, 'autoclose', null, null);" title='<?php echo _('Add spot'); ?>'><?php echo _('Add spot'); ?></a></p></div>
+				<div class="toolbarButton addspot"><p><a role="button" tabindex="0" onclick="return openDialog('editdialogdiv', '<?php echo _('Add spot'); ?>', '<?php echo $tplHelper->getPageUrl('postspot'); ?>', function() { new SpotPosting().postNewSpot(this.form, postSpotUiStart, postSpotUiDone); return false; }, 'autoclose', null, null);" title='<?php echo _('Add spot'); ?>'><?php echo _('Add spot'); ?></a></p></div>
 <?php } ?>
 
-			<span class="scroll"><input type="checkbox" name="filterscroll" id="filterscroll" value="Scroll" title="<?php echo _('Switch between static or scrolling sidebar'); ?>"><label>&nbsp;</label></span>
 
 <?php if ($tplHelper->allowed(SpotSecurity::spotsec_perform_search, '')) { ?>
 				<form id="filterform" action="<?php echo $tplHelper->makeSelfUrl('')?>" onsubmit="return submitFilterBtn(this)">
@@ -149,9 +148,9 @@
 
 
 <script type='text/javascript'>
-    var sliderMinFileSize = <?php echo (isset($minFilesize)) ? $minFilesize : '0'; ?>;
-    var sliderMaxFileSize = <?php echo (isset($maxFilesize)) ? $maxFilesize : (1024 * 1024 * 1024) * 512; ?>;
-    var sliderMaxReportCount = <?php echo (isset($maxReportCount)) ? $maxReportCount : '21'; ?>;
+    var sliderMinFileSize = <?php echo (isset($minFilesize) && is_numeric($minFilesize)) ? $minFilesize : '0'; ?>;
+    var sliderMaxFileSize = <?php echo (isset($maxFilesize) && is_numeric($maxFilesize)) ? $maxFilesize : (1024 * 1024 * 1024) * 512; ?>;
+    var sliderMaxReportCount = <?php echo (isset($maxReportCount) && is_numeric($maxReportCount)) ? $maxReportCount : '21'; ?>;
 </script>
 
 				<div><input type="hidden" id="search-tree" name="search[tree]" value="<?php echo $tplHelper->categoryListToDynatree(); ?>"></div>
@@ -159,12 +158,12 @@
 					<div class="search"><input class='searchbox' type="text" name="search[text]" autocomplete="off" data-history-remove="<?php echo htmlspecialchars(_('Remove from search history'), ENT_QUOTES); ?>" value="<?php echo htmlspecialchars($searchText); ?>" placeholder="<?php echo _('Search spots'); ?>" aria-label="<?php echo _('Search spots'); ?>"><input type='submit' class="filtersubmit" value='<?php echo _('Within filter'); ?>' onclick='$("#searchfilter-includeprevfilter-toggle").val("true");' title='<?php echo _('Search within current filters'); ?>'><input type='submit' class="filtersubmit default" onclick='$("#searchfilter-includeprevfilter-toggle").val(""); return true;' value='<?php echo _('Search'); ?>' title='<?php echo _('Search'); ?>'></div>
 
 					<div class="sidebarPanel advancedSearch">
-					<h4><a class="toggle" onclick="toggleSidebarPanel('.advancedSearch')" title="<?php echo _("Close 'Advanced Search'"); ?>">[x]</a><?php echo _('Search on:'); ?></h4>
+					<h4><a role="button" tabindex="0" class="toggle" onclick="toggleSidebarPanel('.advancedSearch')" title="<?php echo _("Close 'Advanced Search'"); ?>">[x]</a><?php echo _('Search on:'); ?></h4>
 						<ul class="search <?php echo ' fourcol'; ?>">
-							<li> <input type="radio" name="search[type]" value="Title" <?php echo $searchType == 'Title' ? 'checked="checked"' : '' ?> ><label><?php echo _('Title'); ?></label></li>
-							<li> <input type="radio" name="search[type]" value="Poster" <?php echo $searchType == 'Poster' ? 'checked="checked"' : '' ?> ><label><?php echo _('Poster'); ?></label></li>
-							<li> <input type="radio" name="search[type]" value="Tag" <?php echo $searchType == 'Tag' ? 'checked="checked"' : '' ?> ><label><?php echo _('Tag'); ?></label></li>
-							<li> <input type="radio" name="search[type]" value="SpotterID" <?php echo $searchType == 'SpotterID' ? 'checked="checked"' : '' ?> ><label><?php echo _('SpotterID'); ?></label></li>
+							<li> <input type="radio" name="search[type]" value="Title" id="searchtype-Title" <?php echo $searchType == 'Title' ? 'checked="checked"' : '' ?> ><label for="searchtype-Title"><?php echo _('Title'); ?></label></li>
+							<li> <input type="radio" name="search[type]" value="Poster" id="searchtype-Poster" <?php echo $searchType == 'Poster' ? 'checked="checked"' : '' ?> ><label for="searchtype-Poster"><?php echo _('Poster'); ?></label></li>
+							<li> <input type="radio" name="search[type]" value="Tag" id="searchtype-Tag" <?php echo $searchType == 'Tag' ? 'checked="checked"' : '' ?> ><label for="searchtype-Tag"><?php echo _('Tag'); ?></label></li>
+							<li> <input type="radio" name="search[type]" value="SpotterID" id="searchtype-SpotterID" <?php echo $searchType == 'SpotterID' ? 'checked="checked"' : '' ?> ><label for="searchtype-SpotterID"><?php echo _('SpotterID'); ?></label></li>
 						</ul>
 
 <?php
@@ -192,12 +191,12 @@
     echo 'ASC';
 } ?>">
 						<ul class="search sorting threecol">
-							<li> <input type="radio" name="sortby" value="" <?php echo $sortType == '' ? 'checked="checked"' : '' ?>><label><?php echo _('Relevance'); ?></label> </li>
-							<li> <input type="radio" name="sortby" value="title" <?php echo $sortType == 'title' ? 'checked="checked"' : '' ?>><label><?php echo _('Title'); ?></label> </li>
-							<li> <input type="radio" name="sortby" value="poster" <?php echo $sortType == 'poster' ? 'checked="checked"' : '' ?>><label><?php echo _('Poster'); ?></label> </li>
-							<li> <input type="radio" name="sortby" value="stamp" <?php echo $sortType == 'stamp' ? 'checked="checked"' : '' ?>><label><?php echo _('Date'); ?></label> </li>
-							<li> <input type="radio" name="sortby" value="commentcount" <?php echo $sortType == 'commentcount' ? 'checked="checked"' : '' ?>><label><?php echo _('Comments'); ?></label> </li>
-							<li> <input type="radio" name="sortby" value="spotrating" <?php echo $sortType == 'spotrating' ? 'checked="checked"' : '' ?>><label><?php echo _('Rating'); ?></label> </li>
+							<li> <input type="radio" name="sortby" value="" id="sortby-relevance" <?php echo $sortType == '' ? 'checked="checked"' : '' ?>><label for="sortby-relevance"><?php echo _('Relevance'); ?></label> </li>
+							<li> <input type="radio" name="sortby" value="title" id="sortby-title" <?php echo $sortType == 'title' ? 'checked="checked"' : '' ?>><label for="sortby-title"><?php echo _('Title'); ?></label> </li>
+							<li> <input type="radio" name="sortby" value="poster" id="sortby-poster" <?php echo $sortType == 'poster' ? 'checked="checked"' : '' ?>><label for="sortby-poster"><?php echo _('Poster'); ?></label> </li>
+							<li> <input type="radio" name="sortby" value="stamp" id="sortby-stamp" <?php echo $sortType == 'stamp' ? 'checked="checked"' : '' ?>><label for="sortby-stamp"><?php echo _('Date'); ?></label> </li>
+							<li> <input type="radio" name="sortby" value="commentcount" id="sortby-commentcount" <?php echo $sortType == 'commentcount' ? 'checked="checked"' : '' ?>><label for="sortby-commentcount"><?php echo _('Comments'); ?></label> </li>
+							<li> <input type="radio" name="sortby" value="spotrating" id="sortby-spotrating" <?php echo $sortType == 'spotrating' ? 'checked="checked"' : '' ?>><label for="sortby-spotrating"><?php echo _('Rating'); ?></label> </li>
 						</ul>
 
 						<h4><?php echo _('Limit age'); ?></h4>
@@ -208,8 +207,8 @@
 							<li><select name="search[value][]">
 								<option value=""><?php echo _('Show all'); ?></option>
 								<option value="date:>:DEF:-1 day" <?php echo $ageFilter == '>-1 day' ? 'selected="selected"' : '' ?>><?php echo _('1 day'); ?></option>
-								<option value="date:>:DEF:-3 days" <?php echo $ageFilter == '>-3 days' ? 'selected="selected""' : '' ?>><?php echo _('3 days'); ?></option>
-								<option value="date:>:DEF:-1 week" <?php echo $ageFilter == '>-1 week' ? 'selected="selected""' : '' ?>><?php echo _('1 week'); ?></option>
+								<option value="date:>:DEF:-3 days" <?php echo $ageFilter == '>-3 days' ? 'selected="selected"' : '' ?>><?php echo _('3 days'); ?></option>
+								<option value="date:>:DEF:-1 week" <?php echo $ageFilter == '>-1 week' ? 'selected="selected"' : '' ?>><?php echo _('1 week'); ?></option>
 								<option value="date:>:DEF:-2 weeks" <?php echo $ageFilter == '>-2 weeks' ? 'selected="selected"' : '' ?>><?php echo _('2 weeks'); ?></option>
 								<option value="date:>:DEF:-1 month" <?php echo $ageFilter == '>-1 month' ? 'selected="selected"' : '' ?>><?php echo _('1 month'); ?></option>
 								<option value="date:>:DEF:-3 months" <?php echo $ageFilter == '>-3 months' ? 'selected="selected"' : '' ?>><?php echo _('3 months'); ?></option>
@@ -227,9 +226,9 @@
 						<h4><?php echo _('Categories'); ?></h4>
 						<div id="tree"></div>
 						<ul class="search clearCategories onecol">
-							<li> <input type="checkbox" name="search[unfiltered]" value="true" <?php echo $parsedsearch['unfiltered'] == 'true' ? 'checked="checked"' : '' ?>>
+							<li> <input type="checkbox" name="search[unfiltered]" value="true" id="search-unfiltered" <?php echo $parsedsearch['unfiltered'] == 'true' ? 'checked="checked"' : '' ?>>
 							
-							<label><?php echo _("Don't use categories"); ?></label> </li>
+							<label for="search-unfiltered"><?php echo _("Don't use categories"); ?></label> </li>
 						</ul>
 
 <?php if ($settings->get('retrieve_reports')) { ?>
@@ -240,7 +239,7 @@
 <?php } ?>
 <?php if ($tplHelper->allowed(SpotSecurity::spotsec_keep_own_filters, '')) { ?>
 						<h4><?php echo _('Filters'); ?></h4>
-						<a onclick="return openDialog('editdialogdiv', '<?php echo _('Add a filter'); ?>', '?page=render&amp;tplname=editfilter&amp;data[isnew]=true<?php echo addcslashes($tplHelper->convertTreeFilterToQueryParams().$tplHelper->convertTextFilterToQueryParams().$tplHelper->convertSortToQueryParams(), "\\\'\"&\n\r<>"); ?>', null, 'autoclose', null, null); " class="greyButton addFilter"><?php echo _('Save search as filter'); ?></a>
+						<a role="button" tabindex="0" onclick="return openDialog('editdialogdiv', '<?php echo _('Add a filter'); ?>', '?page=render&amp;tplname=editfilter&amp;data[isnew]=true<?php echo addcslashes($tplHelper->convertTreeFilterToQueryParams().$tplHelper->convertTextFilterToQueryParams().$tplHelper->convertSortToQueryParams(), "\\\'\"&\n\r<>"); ?>', null, 'autoclose', null, null); " class="greyButton addFilter"><?php echo _('Save search as filter'); ?></a>
 <?php } ?>
 				</div>
 			</form>
@@ -282,7 +281,7 @@ if ($showSabBar) {
 			<script>window.SpotwebTheme && SpotwebTheme.early();</script>
 
 			<div id="filter" class="filter">
-				<a class="viewState" onclick="toggleSidebarItem(this)"><h4><?php echo _('Quick Links'); ?><span></span></h4></a>
+				<a role="button" tabindex="0" class="viewState" onclick="toggleSidebarItem(this)"><h4><?php echo _('Quick Links'); ?><span></span></h4></a>
 				<ul class="filterlist quicklinks">
 <?php
     // A quick link is active when the current page shows the same search; the
@@ -325,7 +324,7 @@ if ($showSabBar) {
       } ?>
 					</ul>
 
-					<a class="viewState" onclick="toggleSidebarItem(this)"><h4><?php echo _('Filters'); ?><span></span></h4></a>
+					<a role="button" tabindex="0" class="viewState" onclick="toggleSidebarItem(this)"><h4><?php echo _('Filters'); ?><span></span></h4></a>
 					<ul class="filterlist filters">
 
 <?php
@@ -360,14 +359,14 @@ if ($showSabBar) {
             echo '" href="'.$strFilter.'">';
             echo '<span class="spoticon spoticon-'.str_replace('.png', '', $filter['icon']).'">&nbsp;</span>'.$filter['title'];
             if ($newCount > 0) {
-                echo "<span onclick=\"gotoNew('".$strFilter."')\" class='newspots' title='".sprintf(_('Show new spots in filter &quot;%s&quot;'), $filter['title'])."'>$newCount</span>";
+                echo "<span onclick=\"return gotoNew('".$strFilter."', event)\" class='newspots' title='".sprintf(_('Show new spots in filter &quot;%s&quot;'), $filter['title'])."'>$newCount</span>";
             } // if
 
             if (!empty($filter['children'])) {
                 echo '<span class="toggle" title="'._('Collapse filter').'" onclick="toggleFilter(this)">&nbsp;</span>';
             } // if
 
-            echo '<span onclick="gotoFilteredCategory(\''.$strFilterInclusive.'\')" class="inclusive" title="'._('Include current search terms').'">+</span>';
+            echo '<span onclick="return gotoFilteredCategory(\''.$strFilterInclusive.'\', event)" class="inclusive" title="'._('Include current search terms').'">+</span>';
 
             echo '</a>';
 
@@ -385,7 +384,7 @@ if ($showSabBar) {
 ?>
 					</ul>
 
-					<a class="viewState" onclick="toggleSidebarItem(this)"><h4><?php echo _('Maintenance'); ?><span></span></h4></a>
+					<a role="button" tabindex="0" class="viewState" onclick="toggleSidebarItem(this)"><h4><?php echo _('Maintenance'); ?><span></span></h4></a>
 					<ul class="filterlist maintenancebox">
 <?php if ($tplHelper->allowed(SpotSecurity::spotsec_view_spotcount_total, '')) { ?>
 						<li class="info"> <?php echo _('Last update:'); ?> <?php echo $tplHelper->formatDate($tplHelper->getLastSpotUpdates(), 'lastupdate'); ?> </li>

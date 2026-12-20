@@ -2805,3 +2805,15 @@ msgstr "Reactie"
 
 msgid "Show movie and series information (TMDB)"
 msgstr "Film- en serie-informatie tonen (TMDB)"
+
+msgid "Cast"
+msgstr "Rolverdeling"
+
+msgid "Idle"
+msgstr "Inactief"
+
+msgid "Select for download"
+msgstr "Selecteren om te downloaden"
+
+msgid "Select all for download"
+msgstr "Alles selecteren om te downloaden"

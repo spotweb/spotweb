@@ -36,7 +36,7 @@
             echo _('Remove spotter from blacklist');
         } else {
             echo _('Remove spotter from whitelist');
-        } ?>', '?page=render&tplname=editspotterblacklistdelete&data[spotterid]=<?php echo $bannedspotter['spotterid']; ?>', null, 'autoclose', function() { refreshTab('edituserpreferencetabs')}, null); " class="greyButton danger listRemove"><?php echo _('Remove'); ?></a></td>
+        } ?>', '?page=render&tplname=editspotterblacklistdelete&data[spotterid]=<?php echo htmlspecialchars(urlencode($bannedspotter['spotterid']), ENT_QUOTES, 'UTF-8'); ?>', null, 'autoclose', function() { refreshTab('edituserpreferencetabs')}, null); " class="greyButton danger listRemove"><?php echo _('Remove'); ?></a></td>
 			</tr>
 <?php
     }

@@ -74,23 +74,12 @@
             }
 
             // Same markers as the table: moderated, spam reports
-            $markers = '';
-            if ($tplHelper->isModerated($spot)) {
-                $markers .= '<span class="markSpot" title="'._('This spot is moderated').'">!</span>';
-            }
-            if ($show_spamreports && $spot['reportcount'] > 0 && $spot['reportcount'] >= $minimum_spamreports) {
-                $reportClass = $spot['reportcount'] >= 6 ? ' red' : ($spot['reportcount'] >= 4 ? ' darkorange' : ($spot['reportcount'] >= 2 ? ' orange' : ' grey'));
-                $markers .= '<span class="reportedSpam'.$reportClass.'" title="'.sprintf(ngettext('There is %d spamreport found for this spot', 'There are %d spamreports found for this spot', $spot['reportcount']), $spot['reportcount']).'"><span>'.(int) $spot['reportcount'].'</span></span>';
-            }
-
-            $rating = '';
-            if ($spot['rating'] > 0) {
-                $rating = '<span class="rating" title="'.sprintf(ngettext('This spot has %d star', 'This spot has %d stars', $spot['rating']), $spot['rating']).'"><span style="width:'.$spot['rating'] * 10 .'%;"></span></span>';
-            }
+            $markers = $tplHelper->spotModeratedMarker($spot).$tplHelper->spotSpamMarker($spot, $show_spamreports, $minimum_spamreports);
+            $rating = $tplHelper->spotRatingMarker($spot);
 
             echo '<div class="spotCard '.$categoryCss.$newSpotClass.'">';
             if (!empty($thumbUrl)) {
-                echo '  <div class="thumb"><a onclick="openSpot(this,\''.$spotUrl.'\')" class="spotlink" href="'.$spotUrl.'">'
+                echo '  <div class="thumb"><a tabindex="-1" aria-hidden="true" onclick="openSpot(this,\''.$spotUrl.'\')" class="spotlink" href="'.$spotUrl.'">'
                     .'<img loading="lazy" src="'.$thumbUrl.'" alt="" /></a></div>';
             }
             $badge = isset($spot['formatname']) ? $spot['formatname'] : SpotCategories::Cat2ShortDesc($spot['category'], $spot['subcata']);
@@ -122,7 +111,7 @@
             if ($show_send && !empty($spot['sabnzbdurl'])) {
                 $sabTitle = $spot['hasbeendownloaded'] ? _('Add NZB to SABnzbd queue (you already downloaded this spot) (s)') : _('Add NZB to SABnzbd queue (s)');
                 $sabClass = 'sab_'.$spot['id'].' sabnzbd-button'.($spot['hasbeendownloaded'] ? ' succes' : '');
-                echo '    <a onclick="downloadSabnzbd(\''.$spot['id'].'\',\''.$spot['sabnzbdurl'].'\',\''.$spot['nzbhandlertype'].'\')" class="'.$sabClass.'" title="'.$sabTitle.'"> </a>';
+                echo '    <a role="button" tabindex="0" onclick="downloadSabnzbd(\''.$spot['id'].'\',\''.$spot['sabnzbdurl'].'\',\''.$spot['nzbhandlertype'].'\')" class="'.$sabClass.'" title="'.$sabTitle.'"> </a>';
             } elseif ($show_send && $prefsUrl !== '') {
                 $configureTitle = _('Configure NZB handling before sending this spot to a download client');
                 $configureTitle = htmlspecialchars($configureTitle, ENT_QUOTES);
@@ -134,13 +123,13 @@
                 $displayAdd = ($spot['isbeingwatched']) ? ' style=\'display:none;\'' : '';
                 $displayRemove = ($spot['isbeingwatched']) ? '' : ' style=\'display:none;\'';
                 echo '    <span class="watch">';
-                echo '      <a class="add watchadd_'.$spot['id'].'"'.$displayAdd.' onclick="'.$addOnclick.'" title="'._('Add to watchlist (w)').'">&#9734;</a>';
-                echo '      <a class="remove watchremove_'.$spot['id'].'"'.$displayRemove.' onclick="'.$removeOnclick.'" title="'._('Delete from watchlist (w)').'">&#9733;</a>';
+                echo '      <a role="button" tabindex="0" class="add watchadd_'.$spot['id'].'"'.$displayAdd.' onclick="'.$addOnclick.'" title="'._('Add to watchlist (w)').'">&#9734;</a>';
+                echo '      <a role="button" tabindex="0" class="remove watchremove_'.$spot['id'].'"'.$displayRemove.' onclick="'.$removeOnclick.'" title="'._('Delete from watchlist (w)').'">&#9733;</a>';
                 echo '    </span>';
             }
             if ($show_multinzb_checkbox && $hasNzb) {
                 $multispotid = htmlspecialchars($spot['messageid']);
-                echo '    <span class="multi"><input onclick="multinzb()" type="checkbox" value="'.$multispotid.'"></span>';
+                echo '    <span class="multi"><input onclick="multinzb()" type="checkbox" value="'.$multispotid.'" aria-label="'.htmlspecialchars(_('Select for download'), ENT_QUOTES).'"></span>';
             }
             echo '  </div>';
 
