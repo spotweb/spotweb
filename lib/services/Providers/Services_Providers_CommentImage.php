@@ -58,12 +58,18 @@ class Services_Providers_CommentImage
         SpotTiming::start(__CLASS__.'::'.__FUNCTION__);
         //$url = 'https://www.gravatar.com/avatar/'.$md5.'?s='.$size.'&d='.$default.'&r='.$rating.'&t='.time();
         $url = 'https://www.gravatar.com/avatar/'.$md5.'?s='.$size.'&d='.$default.'&r='.$rating;
-        sleep(1);
         SpotDebug::msg(SpotDebug::DEBUG, __CLASS__.'-> GetAvatarImage, url='.$url);
 
         list($return_code, $data) = $this->_serviceHttp->performCachedGet($url, true, 3600); //60 * 60
 
-        $dimensions = $this->_svc_ImageUtil->getImageDimensions($data);
+        $dimensions = ($data === false) ? false : $this->_svc_ImageUtil->getImageDimensions($data);
+
+        // Gravatar failed or sent no image: a placeholder; nothing is cached, so the next load tries again
+        if ($dimensions === false) {
+            SpotTiming::stop(__CLASS__.'::'.__FUNCTION__, [$md5, $size, $default, $rating]);
+
+            return $this->createPlaceholderAvatar($size);
+        } // if
 
         $data = ['content' => $data];
         $data['metadata'] = $dimensions;
@@ -74,4 +80,27 @@ class Services_Providers_CommentImage
     }
 
     // getAvatarImage
+
+    /*
+     * A neutral grey silhouette in the requested size
+     */
+    private function createPlaceholderAvatar($size)
+    {
+        $size = (int) $size;
+        $img = imagecreatetruecolor($size, $size);
+        imagefill($img, 0, 0, imagecolorallocate($img, 0xE5, 0xE7, 0xEB));
+        $fg = imagecolorallocate($img, 0x9C, 0xA3, 0xAF);
+        imagefilledellipse($img, (int) ($size / 2), (int) ($size * 0.38), (int) ($size * 0.38), (int) ($size * 0.38), $fg);
+        imagefilledellipse($img, (int) ($size / 2), (int) ($size * 1.02), (int) ($size * 0.8), (int) ($size * 0.66), $fg);
+
+        ob_start();
+        imagepng($img);
+        $png = ob_get_clean();
+
+        return ['content' => $png,
+            'metadata'    => ['width' => $size, 'height' => $size, 'isbmp' => false, 'imagetype' => IMAGETYPE_PNG],
+            'ttl'         => (24 * 7 * 60 * 60), ]; // a ttl makes getimage send no-cache headers
+    }
+
+    // createPlaceholderAvatar
 } // Services_Providers_SpotImage
