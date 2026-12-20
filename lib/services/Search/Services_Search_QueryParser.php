@@ -156,7 +156,7 @@ class Services_Search_QueryParser
                 $newTreeQuery .= $tmpStr;
             } elseif (substr($dynaList[$i], 0, 1) == '!') {
                 // For a not, we just remove / exclude it from the list.
-                $newTreeQuery = str_replace(','.substr($dynaList[$i], 1), '', $newTreeQuery);
+                $newTreeQuery = implode(',', array_diff(explode(',', $newTreeQuery), [substr($dynaList[$i], 1)]));
             } elseif (substr($dynaList[$i], 0, 1) == '~') {
                 /*
                  * For a STRONG NOT, we cannot remove it from the list because want to explicitly
@@ -811,118 +811,43 @@ class Services_Search_QueryParser
         SpotTiming::start(__CLASS__.'::'.__FUNCTION__);
         $compressedList = '';
 
-        /*
-         * We process each category, and the matching subcategories, to make sure all
-         * required elments are set. If so, we remove the individual elements and
-         * add the shorthand for it.
-         */
         foreach (SpotCategories::$_head_categories as $headCatNumber => $headCatValue) {
-            $subcatsMissing = [];
-
-            // match each subcategory
-            if (isset($categoryList['cat'][$headCatNumber])) {
-                $subcatsMissing[$headCatNumber] = [];
-
-                foreach ($categoryList['cat'][$headCatNumber] as $subCatType => $subCatValues) {
-                    $subcatsMissing[$headCatNumber][$subCatType] = [];
-
-                    foreach (SpotCategories::$_categories[$headCatNumber] as $subCat => $subcatValues) {
-                        if ($subCat !== 'z') {
-                            if (isset($categoryList['cat'][$headCatNumber][$subCatType][$subCat])) {
-                                // process all subcategory values to see if any are missing
-                                foreach (SpotCategories::$_categories[$headCatNumber][$subCat] as $subcatValue => $subcatDescription) {
-                                    // Make sure the subcategory is actually avaialble for this type
-                                    if (in_array($subCatType, $subcatDescription[2])) {
-                                        // and if the subcat element is missing, add it to the missing list
-                                        if (array_search($subcatValue, $categoryList['cat'][$headCatNumber][$subCatType][$subCat]) === false) {
-                                            $subcatsMissing[$headCatNumber][$subCatType][$subCat][$subcatValue] = 1;
-                                        } // if
-                                    } // if
-                                } // foreach
-                            } else {
-                                // $subcatsMissing[$headCatNumber][$subCatType][$subCat] = array();
-                            } // if
-                        } // if
-                    } // foreach
-                } // foreach
-                //var_dump($headCatNumber);
-                //var_dump ("categorylist");
-                //var_dump($categoryList);
-                //var_dump ("subcatsMissing");
-                //var_dump($subcatsMissing);
-                //die();
-
-                /*
-                 * If not the complete headcategory has been selected, we have to
-                 * do a tiny bit more work to get the exact match
-                 */
-                if (!empty($subcatsMissing[$headCatNumber])) {
-                    /*
-                     * There are three possible situations:
-                     *
-                     * - the subcategory does not exist at all, we select the complete subcategory
-                     * - the subcategory exists, but is empty. It means we do not want anything out of it
-                     * - the subcategory exists, and is not empty. The items in it, are the items we do not want
-                     */
-                    foreach ($categoryList['cat'][$headCatNumber] as $subType => $subTypeValue) {
-                        /*
-                         * Check wether the complete headcat+subtype (cat0_z0, cat0_z1) is selected
-                         */
-                        if (!empty($subcatsMissing[$headCatNumber][$subType])) {
-                            foreach (SpotCategories::$_subcat_descriptions[$headCatNumber] as $subCatKey => $subCatValue) {
-                                if ($subCatKey !== 'z') {
-                                    if (!isset($subcatsMissing[$headCatNumber][$subType][$subCatKey])) {
-                                        // $compressedList .= 'cat' . $headCatNumber . '_' . $subType . '_' . $subCatKey . ',';
-                                    } elseif (empty($subcatsMissing[$headCatNumber][$subType][$subCatKey])) {
-                                        /*
-                                         * If the subcategory is completely empty, the user doesn't
-                                         * want anything from it
-                                         */
-                                    } else {
-                                        /*
-                                         * The subcategory does exist, but contains only items
-                                         * the user doesn't want or need. We deselected them here.
-                                         *
-                                         * We can either add the whole category, and add a few
-                                         * "NOT"'s (!cat0_z0_a1) or just selected the individual
-                                         * items. We determine this whether the majority is
-                                         * selected or excluded.
-                                         */
-                                        $right1 = (is_array(@SpotCategories::$_categories[$headCatNumber][$subCatKey][$subCatValue])) ? count(@SpotCategories::$_categories[$headCatNumber][$subCatKey][$subCatValue]) : 0;
-                                        $moreFalseThanTrue = (count(@$subcatsMissing[$headCatNumber][$subType][$subCatKey]) > ($right1 / 2));
-                                        foreach (SpotCategories::$_categories[$headCatNumber][$subCatKey] as $subCatValue => $subCatDesc) {
-                                            if (in_array($subType, $subCatDesc[2])) {
-                                                if ($moreFalseThanTrue) {
-                                                    if (!isset($subcatsMissing[$headCatNumber][$subType][$subCatKey][$subCatValue])) {
-                                                        $compressedList .= 'cat'.$headCatNumber.'_'.$subType.'_'.$subCatKey.$subCatValue.',';
-                                                    } // if
-                                                } else {
-                                                    if (isset($subcatsMissing[$headCatNumber][$subType][$subCatKey][$subCatValue])) {
-                                                        /*
-                                                         * We have to make sure the whole category is selected, so we perform an
-                                                         * extra check for it
-                                                         */
-                                                        if (strpos(','.$compressedList.',', ',cat'.$headCatNumber.'_'.$subType.'_'.$subCatKey.',') === false) {
-                                                            $compressedList .= 'cat'.$headCatNumber.'_'.$subType.'_'.$subCatKey.',';
-                                                        } // if
-
-                                                        // and start deselecting the subcategories
-                                                        $compressedList .= '!cat'.$headCatNumber.'_'.$subType.'_'.$subCatKey.$subCatValue.',';
-                                                    } // if
-                                                } // if
-                                            } // if
-                                        } // foreach
-                                    } // else
-                                } // if
-                            } // foreach
-                        } else {
-                            $compressedList .= 'cat'.$headCatNumber.'_'.$subType.',';
-                        } // if
-                    } // foreach
-                } else {
-                    $compressedList .= 'cat'.$headCatNumber.',';
-                } // else
+            if (!isset($categoryList['cat'][$headCatNumber])) {
+                continue;
             } // if
+
+            $subtypes = $categoryList['cat'][$headCatNumber];
+            $missingByType = $this->findMissingCategoryValues($headCatNumber, $subtypes);
+
+            if (empty($missingByType)) {
+                $compressedList .= 'cat'.$headCatNumber.',';
+                continue;
+            } // if
+
+            foreach ($subtypes as $subType => $subTypeValue) {
+                if (empty($subTypeValue)) {
+                    $compressedList .= 'cat'.$headCatNumber.'_'.$subType.',';
+                    continue;
+                } // if
+
+                foreach (SpotCategories::$_subcat_descriptions[$headCatNumber] as $subCatKey => $subCatValue) {
+                    if ($subCatKey === 'z' || empty($subTypeValue[$subCatKey])) {
+                        continue;
+                    } // if
+
+                    if (empty($missingByType[$subType][$subCatKey])) {
+                        $compressedList .= 'cat'.$headCatNumber.'_'.$subType.'_'.$subCatKey.',';
+                    } else {
+                        $this->appendCompressedCategoryValues(
+                            $compressedList,
+                            $headCatNumber,
+                            $subType,
+                            $subCatKey,
+                            $missingByType[$subType][$subCatKey]
+                        );
+                    } // if
+                } // foreach
+            } // foreach
         } // foreach
 
         // and of course, add the strong not list
@@ -940,6 +865,69 @@ class Services_Search_QueryParser
     }
 
     // compressCategorySelection
+
+    /**
+     * @param int|string $headCatNumber
+     * @param array<int|string, array<int|string, array<int|string, int|string>>> $subtypes
+     *
+     * @return array<int|string, array<int|string, array<int|string, int>>>
+     */
+    private function findMissingCategoryValues($headCatNumber, $subtypes)
+    {
+        $missingByType = [];
+
+        foreach ($subtypes as $subType => $selectedSubcategories) {
+            $missingByType[$subType] = [];
+            foreach (SpotCategories::$_categories[$headCatNumber] as $subCat => $values) {
+                if ($subCat === 'z' || !isset($selectedSubcategories[$subCat])) {
+                    continue;
+                } // if
+
+                foreach ($values as $value => $description) {
+                    if (in_array($subType, $description[2])
+                        && array_search($value, $selectedSubcategories[$subCat]) === false) {
+                        $missingByType[$subType][$subCat][$value] = 1;
+                    } // if
+                } // foreach
+            } // foreach
+        } // foreach
+
+        return $missingByType;
+    }
+
+    /**
+     * @param string $compressedList
+     * @param int|string $headCatNumber
+     * @param int|string $subType
+     * @param int|string $subCatKey
+     * @param array<int|string, int> $missing
+     *
+     * @return void
+     */
+    private function appendCompressedCategoryValues(&$compressedList, $headCatNumber, $subType, $subCatKey, $missing)
+    {
+        // Preserve the legacy threshold calculation, including missing description keys.
+        $subCatDescription = SpotCategories::$_subcat_descriptions[$headCatNumber][$subCatKey];
+        $countedValues = @SpotCategories::$_categories[$headCatNumber][$subCatKey][$subCatDescription];
+        $countedValues = is_array($countedValues) ? count($countedValues) : 0;
+        $moreFalseThanTrue = count($missing) > ($countedValues / 2);
+        $prefix = 'cat'.$headCatNumber.'_'.$subType.'_'.$subCatKey;
+
+        foreach (SpotCategories::$_categories[$headCatNumber][$subCatKey] as $value => $description) {
+            if (!in_array($subType, $description[2])) {
+                continue;
+            } // if
+
+            if ($moreFalseThanTrue && !isset($missing[$value])) {
+                $compressedList .= $prefix.$value.',';
+            } elseif (!$moreFalseThanTrue && isset($missing[$value])) {
+                if (strpos(','.$compressedList.',', ','.$prefix.',') === false) {
+                    $compressedList .= $prefix.',';
+                } // if
+                $compressedList .= '!'.$prefix.$value.',';
+            } // if
+        } // foreach
+    }
 
     /*
      * Converts an array with search terms (tree, type, valus) to an SQL statement
