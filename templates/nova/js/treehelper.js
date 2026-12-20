@@ -78,3 +78,7 @@
             return true;
         });
     } // initializeCategoryTree
+
+// Ring on the focused category only while the keyboard is used
+$(document).on('keydown', 'ul.dynatree-container', function () { $(this).addClass('keyNav'); })
+    .on('mousedown', 'ul.dynatree-container', function () { $(this).removeClass('keyNav'); });

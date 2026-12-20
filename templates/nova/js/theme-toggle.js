@@ -18,7 +18,7 @@
     { id: 'graphite', name: 'Graphite', hint: t('Neutral grey, one blue accent'), colors: ['#111317', '#F4F5F7', '#2457D6', '#6E9BFF'] },
     { id: 'retro', name: 'Terminal', hint: t('Monospace, phosphor green'), colors: ['#060A07', '#0F1A12', '#39FF88', '#F2EEDF'] },
     { id: 'cinema', name: 'Cinema', hint: t('Poster cards, sunset gradient'), colors: ['#0B090D', '#FF7A1A', '#FF4A4A', '#FF2E7E'] },
-    { id: 'bold', name: 'Bold', hint: t('Black outlines, hard shadows'), colors: ['#FFE14D', '#0A0A0A', '#D7330F', '#FFFFFF'] }
+    { id: 'bold', name: 'Minimal', hint: t('Black and white, few accents'), colors: ['#FFFFFF', '#E6E6E6', '#111111', '#000000'] }
   ];
 
   function read(key, fallback) { try { return localStorage.getItem(key) || fallback; } catch (e) { return fallback; } }
