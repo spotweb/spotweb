@@ -116,9 +116,21 @@ class SpotDebug
             echo '<pre style="margin:0;padding:10px 12px;overflow:auto;border-radius:6px;background:#FFF;font:12px/1.5 ui-monospace,Consolas,monospace;white-space:pre;">'.$e(implode(PHP_EOL, $trace)).'</pre>';
 
             // Everything, arguments included; closed, as it is long (the setting warns it may be sensitive)
-            ob_start();
+            // Taken in chunks and cut at 1 MB: big objects in the call path could exhaust the memory
+            $dump = '';
+            $limit = 1048576;
+            ob_start(function ($chunk) use (&$dump, $limit) {
+                if (strlen($dump) < $limit) {
+                    $dump .= substr($chunk, 0, $limit - strlen($dump));
+                }
+
+                return '';
+            }, 65536);
             var_dump($x);
-            $dump = ob_get_clean();
+            ob_end_clean();
+            if (strlen($dump) >= $limit) {
+                $dump .= PHP_EOL.'… (cut off at 1 MB)';
+            }
             echo '<details style="margin-top:10px;"><summary style="cursor:pointer;font-size:13px;">Full exception dump</summary>';
             echo '<pre style="margin:6px 0 0;padding:10px 12px;max-height:50vh;overflow:auto;border-radius:6px;background:#FFF;font:12px/1.5 ui-monospace,Consolas,monospace;white-space:pre;">'.$e($dump).'</pre></details>';
         } // if

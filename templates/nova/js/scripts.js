@@ -2,10 +2,11 @@ $.address.init(function() {
 	$('.spotlink').address();
 }).externalChange(
 		function(event) {
-			basePATH = location.href.replace('#' + $.address.value(), '');
+			var basePATH = location.href.replace('#' + $.address.value(), '');
 			if ($.address.value() == '/' && basePATH.indexOf('/?page=getspot') < 0 && basePATH.indexOf('/details/') < 0) {
-				if ($("body").hasClass("spotinfo")) { restoreListPosition(); }
-			} else if ($.address.value() != '/') openSpot(activeSpot().find('a.spotlink').first(), $.address.value());
+				// Also while the spot is still loading
+				if ($("body").hasClass("spotinfo") || $("html").hasClass("spot-panel-open")) { restoreListPosition(); }
+			} else if ($.address.value() != '/') openSpot(spotLinkForAddress($.address.value()), $.address.value());
 		});
 
 var BaseURL = createBaseURL();
@@ -15,14 +16,14 @@ var themeAssetBaseAbsolute = BaseURL + themeAssetBase + '/';
 var loading = '<img src="' + themeAssetBaseAbsolute + 'img/loading.gif" height="16" width="16" />';
 
 function initSpotwebJs(BetweenText, AndText) {
-	$("a.spotlink").click(function(e) { e.preventDefault(); });
-	if(navigator.userAgent.toLowerCase().indexOf('chrome')>-1)$('a.spotlink').mouseup(function(e){if(e.which==2||(e.metaKey||e.ctrlKey)&&e.which==1){$(this).attr('rel','address:');}});
+	// Delegated, so spots added later (infinite scroll) behave the same; Ctrl/middle click opens a new window
+	$(document).off('.spotlink').on('click.spotlink', 'a.spotlink', function(e) { e.preventDefault(); })
+		.on('mouseup.spotlink', 'a.spotlink', function(e) { if (e.which == 2 || ((e.metaKey || e.ctrlKey) && e.which == 1)) { $(this).attr('rel', 'address:'); } });
 	$("a[href^='http']").attr('target','_blank');
 
     $('.showTipTip a.spotlink').each(applyTipTip);
 
     attachKeyBindings();
-    attachSidebarBehaviour();
     attachSidebarVisibility();
     attachAdvancedSearchBehaviour(BetweenText, AndText);
     attachFilterVisibility();
@@ -37,18 +38,6 @@ function createBaseURL() {
 		var baseURL = window.location.protocol + '//' + window.location.hostname+':'+window.location.port+window.location.pathname;
 	}
 	return baseURL;
-}
-
-function detectScrollbar() {
-	var $divDetails = $("div#details"); 
-		
-	if (($divDetails) && ($divDetails.offset() != null)) {
-		if(($divDetails.outerHeight() + $divDetails.offset().top <= $(window).height())) {
-			$divDetails.addClass("noscroll");
-		} else {
-			$divDetails.removeClass("noscroll");
-		}
-	}
 }
 
 // A spot opens in a panel that slides over the blurred list
@@ -103,7 +92,7 @@ function openSpot(id,url) {
 	// Chrome ctrl/middle click (rel set on mouseup): open in a new window
 	if ($(id).attr('rel') ) {
 		openNewWindow(id);
-		setTimeout("$('a.spotlink').removeAttr('rel');",1);   
+		setTimeout(function () { $('a.spotlink').removeAttr('rel'); }, 1);
 		return false;
 	}
 	
@@ -133,7 +122,7 @@ function openSpot(id,url) {
 		$("#overlay").scrollTop(0);
 		keepActiveSpotInView();
 
-		if($("#overlay").children().size() == 0) {
+		if($("#overlay").children().length == 0) {
 			novaError("<t>Error while loading this page, you will be returned automaticly to the mainview</t>");
 			// Back to the list like the close button; history.back() could reopen the previous spot
 			$.address.value("");
@@ -174,6 +163,13 @@ function openNewWindow(link) {
 	if (href) { window.open(href); }
 }
 
+// Back/Forward: the link of the spot in the address, so that one becomes active
+function spotLinkForAddress(value) {
+	var path = value.split('#')[0];
+	var $link = $('a.spotlink').filter(function () { return (this.getAttribute('href') || '').split('#')[0] === path; }).first();
+	return $link.length ? $link : activeSpot().find('a.spotlink').first();
+}
+
 function activeSpot() {
 	return $('.spotCard.active, table.spots tbody tr.active').first();
 }
@@ -181,7 +177,6 @@ function activeSpot() {
 function closeOverlay() {
 	$('#imageLightbox').remove();
 	$('html').removeClass('lightbox-open');
-	$("div.container").removeClass("hidden").addClass("visible");
 	$("#overlay").hide();
 	$("#details").remove();
 }
@@ -245,7 +240,7 @@ function loadComments(messageid,perpage,pagenr,seq) {
 	$.get('?page=render&tplname=comment&messageid='+messageid+'&pagenr='+pagenr+'&perpage='+perpage, function(html) {
 		// The spot page itself passes no seq; only the side panel can go stale
 		if (seq !== undefined && seq !== spotLoadSeq) { return; }
-		count = $(html+' > li').length / 2;
+		var count = $('<ul></ul>').append($.parseHTML(html)).children('li').length;
         if (count == 0 && pagenr == 0) {
 			$("#commentslist").append("<li class='nocomments'><t>No (verified) comments found.</t></li>");
 		}
@@ -256,16 +251,12 @@ function loadComments(messageid,perpage,pagenr,seq) {
 		$("#commentslist").append(html);
 		// Counted after appending, so the number is right as soon as the comments show
 		if (count > 0) {
-			$("span.commentcount").html('# '+$("#commentslist").children().not(".addComment").size());
+			$("span.commentcount").html('# '+$("#commentslist").children().not(".addComment").length);
 		}
-		$("#commentslist > li:nth-child(even)").addClass('even');
-		$("#commentslist > li.addComment").next().addClass('firstComment');
 
         pagenr++;
-		if (count >= 1) { 
+		if (count >= 1) {
 			loadComments(messageid,perpage,pagenr,seq);
-		} else {
-			detectScrollbar();
 		}
 	});
 
@@ -297,7 +288,7 @@ function whitelistSpotterId(spotterId) {
 
 function postBlacklistForm() {
 	$("form.blacklistspotterform").submit(function(){ 
-		formdata = $(this).serialize();
+		var formdata = $(this).serialize();
 		
 		$.ajax({
 			type: "POST",
@@ -315,19 +306,15 @@ function postBlacklistForm() {
 function postCommentsForm() {
 	$("li.addComment a.togglePostComment").click(function(){
 		if($("li.addComment div").is(":hidden")) {
-			$("li.addComment div").slideDown(function(){
-				detectScrollbar();
-			});
+			$("li.addComment div").slideDown();
 			$("li.addComment a.togglePostComment span").addClass("up").parent().attr("title", "<t>Add comment (hide)</t>");
 		} else {
-			$("li.addComment div").slideUp(function(){
-				detectScrollbar();
-			});
+			$("li.addComment div").slideUp();
 			$("li.addComment a.togglePostComment span").removeClass("up").parent().attr("title", "<t>Add comment (show)</t>");
 		}
 	});
 
-	for (i=1; i<=10; i++) {
+	for (var i=1; i<=10; i++) {
 		$("li.addComment dd.rating").append("<span id='ster"+i+"'></span>");
 		sterStatus(i, 0);
 	}
@@ -347,7 +334,7 @@ function postCommentsForm() {
 	});
 
 	function sterStatus(id, rating) {
-		if (id == 1) { ster = '<t>star</t>'; } else { ster = '<t>stars</t>'; }
+		var ster = (id == 1) ? '<t>star</t>' : '<t>stars</t>';
 
 		if (id < rating) {
 			$("span#ster"+id).addClass("active").attr('title', '<t>Rate spot</t> '+id+' '+ster);
@@ -392,18 +379,17 @@ function loadSpotImage() {
 	$('img.spotinfoimage').hide();
 	$('a.postimage').addClass('loading');
 
-	$('img.spotinfoimage').load(function() {
+	$('img.spotinfoimage').on('load', function() {
 		$('a.postimage').removeClass('loading');
 		$(this).show();
 		$('a.postimage').attr('title', '<t>Click on this image to show real size (i)</t>');
 		// Cinema style blurs the artwork behind the spot ("url" + "(" so the statics bundler leaves it alone)
 		var overlay = document.getElementById('overlay');
 		if (overlay && this.src) { overlay.style.setProperty('--spot-backdrop', 'url' + '("' + this.src.replace(/"/g, '%22') + '")'); }
-		detectScrollbar();
 	})
 	.each(function() {
 		// Cached images may not fire load
-		if (this.complete || (jQuery.browser.msie && parseInt(jQuery.browser.version) == 6)) {
+		if (this.complete) {
 			$(this).trigger("load");
 		}
 	});
@@ -456,7 +442,7 @@ function attachKeyBindings() {
 	// jquery.hotkeys only skips text and password fields, not e.g. type=search
 	var $document = {
 		bind: function (type, key, fn) {
-			$(document).bind(type, key, function (e) {
+			$(document).on(type, null, key, function (e) {
 				if ($(e.target).is('input, textarea, select, [contenteditable]')) { return; }
 				// While a search loads, keys belong to the next page (Enter must not open a spot)
 				if (document.documentElement.classList.contains('searching')) { return false; }
@@ -479,7 +465,7 @@ function attachKeyBindings() {
 			location.href = $nzb.attr('href');
 		}
 	});
-	$document.bind('keydown', 'w', function(){if($("#overlay").is(':visible') || $('#details').hasClass("external")) {$("#details .watch a:visible").click()} else if($("div.spots").hasClass("watchlist")) {var href = $("tr.active td.watch a").attr('href'); if (href) {location.href = href}} else {activeSpot().find(".watch a:visible").click()}});
+	$document.bind('keydown', 'w', function(){if($("#overlay").is(':visible') || $('#details').hasClass("external")) {$("#details .watch a:visible").click()} else {activeSpot().find(".watch a:visible").click()}});
 	$document.bind('keydown', 't', function(){openNewWindow()});
 	$document.bind('keydown', 'h', function(){location.href = '?search[tree]=&search[unfiltered]=true'});
 	$document.bind('keydown', 'm', function(){downloadMultiNZB(spotweb_nzbhandler_type)});
@@ -570,7 +556,7 @@ function testNntpServer(button, key) {
 function initializeUserPreferencesScreen() {
 	$("#edituserpreferencetabs").tabs({ selected: novaInitialTab() });
 
-	$('#edituserpreferencetabs').bind('tabsload', function(event, ui) {
+	$('#edituserpreferencetabs').on('tabsload', function(event, ui) {
 		bindSelectedSortableFilter();
 	});	
 
@@ -587,22 +573,6 @@ function initializeUserPreferencesScreen() {
 
 	attachEnablerBehaviour();
 
-	$('#twitter_request_auth').click(function(){
-		$('#twitter_result').html(loading);
-		$.get(BaseURL+"?page=twitteroauth", function (data){window.open(data)}).complete(function() {
-			$('#twitter_result').html('<t><b>Step 2</b?:<br />Please fill below your PIN-number that twitter has given you and validate this.</t><br /><input type="text" name="twitter_pin" id="twitter_pin" />');
-		});
-		$(this).replaceWith('<input type="button" id="twitter_verify_pin" value="<t>Validate PIN</t>">');
-	});
-	$('#twitter_verify_pin').live('click', function(){
-		var pin = $("#twitter_pin").val();
-		$('#twitter_result').html(loading);
-		$.get(BaseURL+"?page=twitteroauth", {'action':'verify', 'pin':pin}, function(data){ $('#twitter_result').html(data); });
-	});
-	$('#twitter_remove').click(function(){
-		$('#twitter_result').html(loading);
-		$.get(BaseURL+"?page=twitteroauth", {'action': 'remove'}, function(data){ $('#twitter_result').html(data); });
-	});
 }
 
 function attachEnablerBehaviour() {
@@ -619,28 +589,6 @@ function attachEnablerBehaviour() {
 	});	
 }
 
-function attachSidebarBehaviour() {
-	$('#filterscroll').bind('change', function() {
-		var scrolling = $(this).is(':checked');
-		$.cookie('scrolling', scrolling, { path: '', expires: $COOKIE_EXPIRES, domain: '$COOKIE_HOST' });
-
-		toggleScrolling(scrolling);
-	});
-
-	var scrolling = $.cookie("scrolling");
-	toggleScrolling(scrolling);
-}
-
-function toggleScrolling(state) {
-	if (state == true || state == 'true') {
-		$('#filterscroll').attr({checked:'checked', title:'<t>Do not always make the sidebar visible</t>'});
-		$('body').addClass('fixed');
-	} else {
-		$('#filterscroll').attr({title:'<t>Make sidebar always visible</t>'});
-		$('body').removeClass('fixed');
-	}
-}
-
 function getSidebarState() {
 	var data = new Array();
 	$("div#filter > a.viewState").each(function(index) {
@@ -651,10 +599,10 @@ function getSidebarState() {
 }
 
 function attachSidebarVisibility() {
-	var data = jQuery.parseJSON($.cookie("sidebarVisibility"));
+	var data = parseCookieJson("sidebarVisibility");
 	if(data == null) {
 		getSidebarState();
-		var data = jQuery.parseJSON($.cookie("sidebarVisibility"));
+		var data = parseCookieJson("sidebarVisibility");
 	}
 	$.each(data, function(i, value) {
 		// Only restore open/closed; the layout mode belongs to the stylesheet
@@ -763,11 +711,9 @@ $(document).on('click', function (e) {
 	}
 });
 
-// Labels in the search panel have no "for"; let them toggle their input
-$(document).on('click', '.sidebarPanel ul.search li > label', function () {
-	var $input = $(this).siblings('input[type=radio], input[type=checkbox]').first();
-	// Native click: jQuery 1.8's trigger runs the handlers before a checkbox changes
-	if ($input.length) { $input[0].click(); }
+// Click-only links (role=button, no href) work with Enter and Space too
+$(document).on('keydown', 'a[role=button]:not([href])', function (e) {
+	if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); e.stopImmediatePropagation(); this.click(); }
 });
 
 $(document).on('keydown', 'input.nzbPassword', function (e) {
@@ -864,14 +810,17 @@ $(document).on('click', 'a.nzb', function(e) {
 	}
 });
 
-function gotoNew(url) {
-	$("a").click(function(){ return false; });
-	window.location = url+'&search[value][]=New:0';
+// Badges inside a filter link: go elsewhere than the link itself
+function gotoNew(url, e) {
+	return gotoFilteredCategory(url + '&search[value][]=New:0', e);
 }
 
-function gotoFilteredCategory(url) {
-	$("a").click(function(){ return false; });
+function gotoFilteredCategory(url, e) {
+	if (e) {
+		e.preventDefault();
+	}
 	window.location = url;
+	return false;
 }
 
 function toggleWatchSpot(spot,action,spot_id) {
@@ -900,24 +849,21 @@ function uncheckMultiNZB() {
     multinzb();
 }
 
+// Hotkey c: (un)tick the active spot, in the table and in cards
 function checkMultiNZB() {
-	if($("tr.active td.multinzb input[type=checkbox]").is(":checked")) {
-		$("tr.active td.multinzb input[type=checkbox]").attr('checked', false);
-		multinzb()
-	} else {
-		$("tr.active td.multinzb input[type=checkbox]").attr('checked', true);
-		multinzb()
-	}
+	var $box = activeSpot().find('td.multinzb input[type=checkbox], span.multi input[type=checkbox]');
+	$box.prop('checked', !$box.is(':checked'));
+	multinzb();
 }
 
 function toggleAllMultiNzb() {
-    var val = $('th.multinzb input[type=checkbox]').attr('checked');
+    var val = $('th.multinzb input[type=checkbox]').prop('checked');
     if (typeof val == "undefined") {
         val = false;
     }
 
     $('td.multinzb input[type=checkbox]').each(function() {
-        $(this).attr('checked', val);
+        $(this).prop('checked', val);
     });
     multinzb();
 }
@@ -987,35 +933,33 @@ function promptNzbHandlerSetup(event, preferencesUrl) {
 }
 
 function attachFilterVisibility() {
-	var data = jQuery.parseJSON($.cookie("filterVisiblity"));
+	var data = parseCookieJson("filterVisiblity");
 	if(data != null) {
 		$.each(data, function(i, value) {
-			$("ul.subfilterlist").parent().eq(value.count).children("ul").css("display", value.state);
-			if(value.state == "block") {
-				$("ul.subfilterlist").parent().eq(value.count).children("a").children("span.toggle").css("background-position", "-77px -98px");
-				$("ul.subfilterlist").parent().eq(value.count).children("a").children("span.toggle").attr("title", "<t>Collapse filter</t>");
-			} else {
-				$("ul.subfilterlist").parent().eq(value.count).children("a").children("span.toggle").css("background-position", "-90px -98px");
-				$("ul.subfilterlist").parent().eq(value.count).children("a").children("span.toggle").attr("title", "<t>Expand filter</t>");
-
-			}
+			var $item = $("ul.subfilterlist").parent().eq(value.count);
+			$item.children("ul").css("display", value.state);
+			setFilterToggle($item.children("a").children("span.toggle"), value.state != "block");
 		});
 	}
+}
+
+// The chevron of a filter with sub-filters: the class turns it
+function setFilterToggle($toggle, collapsed) {
+	$toggle.toggleClass('collapsed', collapsed).attr('title', collapsed ? "<t>Expand filter</t>" : "<t>Collapse filter</t>");
+}
+
+// A JSON cookie, or null when missing or broken
+function parseCookieJson(name) {
+	try { return JSON.parse($.cookie(name)); } catch (e) { return null; }
 }
 
 function toggleFilter(id) {
 	$(id).parent().one('click', function(){ return false; });
 
 	var ul = $(id).parent().next();
-	if($(ul).is(":visible")) {
-		ul.hide();
-		ul.prev().children("span.toggle").css("background-position", "-90px -98px");
-		ul.prev().children("span.toggle").attr("title", "<t>Expand filter</t>");
-	} else {
-		ul.show();
-		ul.prev().children("span.toggle").css("background-position", "-77px -98px");
-		ul.prev().children("span.toggle").attr("title", "<t>Collapse filter</t>");
-	}
+	var collapse = ul.is(":visible");
+	ul.toggle(!collapse);
+	setFilterToggle(ul.prev().children("span.toggle"), collapse);
 
 	var data = new Array();
 	$("ul.subfilterlist").each(function(index) {
@@ -1216,7 +1160,7 @@ function markAsRead() {
 }
 
 function ajaxSubmitFormWithCb(url, tbutton, cb) {
-	var formdata = $(tbutton).attr("name") + "=" + $(tbutton).val();  
+	var formdata = encodeURIComponent($(tbutton).attr("name")) + "=" + encodeURIComponent($(tbutton).val());
 	formdata = $(tbutton.form).serialize() + "&" + formdata;
 	
 	$.ajax({
@@ -1240,7 +1184,6 @@ function userLogout() {
     $.ajax({
         type: "GET",
         url: url,
-		async: false,
         dataType: "json",
         success: function(msg) {
 			window.location.reload();
@@ -1437,7 +1380,10 @@ function bindSelectedSortableFilter() {
 	}
 }
 
-function loadCategoryIntoSelectbox(selectId, titleElm, data, async, doClear) {
+// subcategory: the values to select (editing a spot); done: called once the list is filled
+function loadCategoryIntoSelectbox(selectId, titleElm, data, doClear, subcategory, done) {
+	if (typeof subcategory == "undefined") { subcategory = new Array(); }
+
 	var $selectbox = $("#" + selectId);
 	if (titleElm) {
 		var $titleElm = $("#" + titleElm);
@@ -1445,19 +1391,19 @@ function loadCategoryIntoSelectbox(selectId, titleElm, data, async, doClear) {
 		var $titleElm = null;
 	}
 	if ($selectbox.data('fromurl') == $.toJSON(data)) {
+		if (done) { done(); }
 		return ;
 	}
-	
-    $.ajax({
-        type: "GET",
-        url: "?page=catsjson",
-        data: data,
-		async: async,
-        dataType: "json",
-        success: function(msg) {
+
+	$.ajax(
+		{type: "GET",
+		url: "?page=catsjson",
+		data: data,
+		dataType: "json",
+		success: function(msg) {
 			$selectbox.data('fromurl', $.toJSON(data));
 			var htmlData = '';
-			
+
 			if ($titleElm) {
 				$titleElm.text(msg.title);
 			} else {
@@ -1467,16 +1413,26 @@ function loadCategoryIntoSelectbox(selectId, titleElm, data, async, doClear) {
 			if (doClear) {
 				$selectbox.empty();
 			}
-            $.each(msg.items, function(index, item) {
-				htmlData += '<option value="' + index + '">' + item + '</option>';
-            });
+
+			$.each(msg.items, function(index, item) {
+				var selected = "";
+				for (var i=0; i < subcategory.length; i++) {
+					if (subcategory[i] == index) {
+						selected = " selected=\"selected\"";
+						break;
+					}
+				}
+
+				htmlData += '<option' + selected + ' value="' + index + '">' + item + '</option>';
+			});
+
 			if (!$titleElm) {
 				htmlData += '</optgroup>';
 			}
 
 			$selectbox.append(htmlData);
-            $selectbox[0].selected = 0;
-			
+			$selectbox[0].selected = 0;
+
 			if ($selectbox[0].options.length < 2) {
 				if ($titleElm) { $titleElm.hide(); }
 				$selectbox.hide();
@@ -1484,23 +1440,28 @@ function loadCategoryIntoSelectbox(selectId, titleElm, data, async, doClear) {
 				if ($titleElm) { $titleElm.show(); }
 				$selectbox.show();
 			}
-        },
-        error: function(xhr) {
-            novaError(responseErrorText(xhr));
-        }
-    });
+			if (done) { done(); }
+		},error: function(xhr) {
+			novaError(responseErrorText(xhr));
+		}
+	});
 }
+
+// Bumped on every change, so the lists of an older choice that answer late are skipped
+var categorySelectSeq = 0;
 
 function categorySelectChanged() {
 	var itm = $("#spotcategoryselectbox")[0];
+	var seq = ++categorySelectSeq;
 
-	loadCategoryIntoSelectbox('subcatzselectbox', 'txtsubcatz', {category: itm.value, subcatz: 0, rendertype: 'subcatz'}, false, true);
-	var subcatzValue = $("#subcatzselectbox")[0].value;
-	
-	loadCategoryIntoSelectbox('subcataselectbox', 'txtsubcata', {category: itm.value, subcatz: subcatzValue, rendertype: 'subcata'}, true, true);
-	loadCategoryIntoSelectbox('subcatbselectbox', 'txtsubcatb', {category: itm.value, subcatz: subcatzValue, rendertype: 'subcatb'}, true, true);
-	loadCategoryIntoSelectbox('subcatcselectbox', 'txtsubcatc', {category: itm.value, subcatz: subcatzValue, rendertype: 'subcatc'}, true, true);
-	loadCategoryIntoSelectbox('subcatdselectbox', 'txtsubcatd', {category: itm.value, subcatz: subcatzValue, rendertype: 'subcatd'}, true, true);
+	// The other lists depend on the chosen type, so they load after it
+	loadCategoryIntoSelectbox('subcatzselectbox', 'txtsubcatz', {category: itm.value, subcatz: 0, rendertype: 'subcatz'}, true, [], function() {
+		if (seq !== categorySelectSeq) { return; }
+		var subcatzValue = $("#subcatzselectbox")[0].value;
+		$.each(['a', 'b', 'c', 'd'], function(i, x) {
+			loadCategoryIntoSelectbox('subcat' + x + 'selectbox', 'txtsubcat' + x, {category: itm.value, subcatz: subcatzValue, rendertype: 'subcat' + x}, true);
+		});
+	});
 }
 
 // Add spot form: checkbox lists for the multi-selects (they stay as the hidden form fields), title counter, file names
@@ -1544,70 +1505,6 @@ function enhancePostForm(form) {
 	});
 }
 
-function spotEditLoadCategoryIntoSelectbox(selectId, titleElm, data, async, doClear, subcategory) {
-	if (typeof subcategory == "undefined") { subcategory = new Array(); }
-
-	var $selectbox = $("#" + selectId);
-	if (titleElm) {
-		var $titleElm = $("#" + titleElm);
-	} else {
-		var $titleElm = null;
-	}
-	if ($selectbox.data('fromurl') == $.toJSON(data)) {
-		return ;
-	}
-
-	$.ajax(
-		{type: "GET",
-		url: "?page=catsjson",
-		data: data,
-		async: async,
-		dataType: "json",
-		success: function(msg) {
-			$selectbox.data('fromurl', $.toJSON(data));
-			var htmlData = '';
-
-			if ($titleElm) {
-				$titleElm.text(msg.title);
-			} else {
-				htmlData += '<optgroup label="' + msg.title + '">';
-			}
-
-			if (doClear) {
-				$selectbox.empty();
-			}
-
-			$.each(msg.items, function(index, item) {
-				var selected = "";
-				for (var i=0; i < subcategory.length; i++) {
-					if (subcategory[i] == index) {
-						selected = " selected=\"selected\"";
-						break;
-					}
-				}
-
-				htmlData += '<option' + selected + ' value="' + index + '">' + item + '</option>';
-			});
-
-			if (!$titleElm) {
-				htmlData += '</optgroup>';
-			}
-
-			$selectbox.append(htmlData);
-			$selectbox[0].selected = 0;
-
-			if ($selectbox[0].options.length < 2) {
-				if ($titleElm) { $titleElm.hide(); }
-				$selectbox.hide();
-			} else {
-				if ($titleElm) { $titleElm.show(); }
-				$selectbox.show();
-			}
-		},error: function(xhr) {
-			novaError(responseErrorText(xhr));
-		}
-	});
-}
 
 function spotEditCategorySelectChanged(category, subcata, subcatb, subcatc, subcatd, subcatz) {
 	var itm = $("#spotcategoryselectbox")[0];
@@ -1617,11 +1514,20 @@ function spotEditCategorySelectChanged(category, subcata, subcatb, subcatc, subc
 		subcatz = subcatz.slice(1,-1);
 	}
 
-	spotEditLoadCategoryIntoSelectbox('subcatzselectbox', 'txtsubcatz', {category: itm.value, subcatz: subcatz, rendertype: 'subcatz'}, false, true, new Array(subcatz));
+	var seq = ++categorySelectSeq;
+
+	// The other lists depend on the chosen type, so they load after it
+	loadCategoryIntoSelectbox('subcatzselectbox', 'txtsubcatz', {category: itm.value, subcatz: subcatz, rendertype: 'subcatz'}, true, new Array(subcatz), function() {
+		if (seq !== categorySelectSeq) { return; }
+		spotEditLoadSubcategories(itm, category, subcata, subcatb, subcatc, subcatd, subcatz);
+	});
+}
+
+function spotEditLoadSubcategories(itm, category, subcata, subcatb, subcatc, subcatd, subcatz) {
 	var subcatzValue = $("#subcatzselectbox")[0].value;
 
-	var subcataValue = $("#subcataselectbox")[0].value;
-	subcataArray = makeSubcategoryArray(category, subcatzValue, subcata);
+	var subcataArray = makeSubcategoryArray(category, subcatzValue, subcata);
+	var subcatbArray, subcatcArray;
 	// don't select items in category b and c when switching to or from type Book.
 	if ((category == 0) && (subcatz == "2" || subcatzValue == 2)) { 
 		subcatbArray = makeSubcategoryArray(category, subcatz, subcatb);
@@ -1632,12 +1538,12 @@ function spotEditCategorySelectChanged(category, subcata, subcatb, subcatc, subc
 		subcatbArray = makeSubcategoryArray(category, subcatzValue, subcatb);
 		subcatcArray = makeSubcategoryArray(category, subcatzValue, subcatc);
 	}
-	subcatdArray = makeSubcategoryArray(category, subcatzValue, subcatd);
+	var subcatdArray = makeSubcategoryArray(category, subcatzValue, subcatd);
 
-	spotEditLoadCategoryIntoSelectbox('subcataselectbox', 'txtsubcata', {category: itm.value, subcatz: subcatzValue, rendertype: 'subcata_old'}, true, true, subcataArray);
-	spotEditLoadCategoryIntoSelectbox('subcatbselectbox', 'txtsubcatb', {category: itm.value, subcatz: subcatzValue, rendertype: 'subcatb_old'}, true, true, subcatbArray);
-	spotEditLoadCategoryIntoSelectbox('subcatcselectbox', 'txtsubcatc', {category: itm.value, subcatz: subcatzValue, rendertype: 'subcatc_old'}, true, true, subcatcArray);
-	spotEditLoadCategoryIntoSelectbox('subcatdselectbox', 'txtsubcatd', {category: itm.value, subcatz: subcatzValue, rendertype: 'subcatd_old'}, true, true, subcatdArray);
+	loadCategoryIntoSelectbox('subcataselectbox', 'txtsubcata', {category: itm.value, subcatz: subcatzValue, rendertype: 'subcata_old'}, true, subcataArray);
+	loadCategoryIntoSelectbox('subcatbselectbox', 'txtsubcatb', {category: itm.value, subcatz: subcatzValue, rendertype: 'subcatb_old'}, true, subcatbArray);
+	loadCategoryIntoSelectbox('subcatcselectbox', 'txtsubcatc', {category: itm.value, subcatz: subcatzValue, rendertype: 'subcatc_old'}, true, subcatcArray);
+	loadCategoryIntoSelectbox('subcatdselectbox', 'txtsubcatd', {category: itm.value, subcatz: subcatzValue, rendertype: 'subcatd_old'}, true, subcatdArray);
 }
 
 function makeSubcategoryArray(category, subcatz, subcat)
@@ -1658,7 +1564,7 @@ function addSpotFilter(xsrf, filterType, filterValue, filterName, addElementClas
 	formData += '&editfilterform[valuelist]=' + escape(filterType) + ":=:DEF:" + escape(filterValue);
 	formData += '&editfilterform[sorton]=date';
 	formData += '&editfilterform[sortorder]=desc';
-	formData += '&editfilterform[title]=' + escape(filterName);
+	formData += '&editfilterform[title]=' + encodeURIComponent(filterName);
 	formData += '&editfilterform[icon]=application';
 	formData += '&editfilterform[submitaddfilter]=add';
 			
@@ -1898,7 +1804,7 @@ function cancelForm(el) {
 	var KEY = 'spotweb_searchhistory', MAX = 10;
 
 	function load() {
-		try { var list = JSON.parse(localStorage.getItem(KEY) || '[]'); return $.isArray(list) ? list : []; } catch (e) { return []; }
+		try { var list = JSON.parse(localStorage.getItem(KEY) || '[]'); return Array.isArray(list) ? list : []; } catch (e) { return []; }
 	}
 	function save(list) {
 		try { localStorage.setItem(KEY, JSON.stringify(list.slice(0, MAX))); } catch (e) {}

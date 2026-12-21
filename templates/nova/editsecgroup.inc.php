@@ -10,7 +10,7 @@
             return '<input type="hidden" name="editsecgroupform[permissionid]" value="'.$perm['permissionid'].'">'
                 .'<input type="hidden" name="editsecgroupform[objectid]" value="'.htmlspecialchars($perm['objectid'], ENT_QUOTES).'">'
                 .'<input type="hidden" name="editsecgroupform[xsrfid]" value="'.$tplHelper->generateXsrfCookie('editsecgroupform').'">'
-                .'<input type="hidden" name="editsecgroupform[http_referer]" value="'.$http_referer.'">'
+                .'<input type="hidden" name="editsecgroupform[http_referer]" value="'.htmlspecialchars((string) $http_referer, ENT_QUOTES, 'UTF-8').'">'
                 .'<input type="hidden" name="groupid" value="'.$securitygroup['id'].'">';
         }; ?>
 	<div class="permDialog">
@@ -46,7 +46,7 @@
 <?php if ($editable) { ?>
 		<form class="editsecgroupform permAdd" name="editsecgroupform" action="<?php echo $tplHelper->makeEditSecGroupAction(); ?>" method="post">
 			<input type="hidden" name="editsecgroupform[xsrfid]" value="<?php echo $tplHelper->generateXsrfCookie('editsecgroupform'); ?>">
-			<input type="hidden" name="editsecgroupform[http_referer]" value="<?php echo $http_referer; ?>">
+			<input type="hidden" name="editsecgroupform[http_referer]" value="<?php echo htmlspecialchars((string) $http_referer, ENT_QUOTES, 'UTF-8'); ?>">
 			<input type="hidden" name="groupid" value="<?php echo $securitygroup['id']; ?>">
 			<p class="permAddTitle"><?php echo _('Add the following rights'); ?></p>
 			<div class="permAddRow">

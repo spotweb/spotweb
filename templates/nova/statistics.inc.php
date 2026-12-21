@@ -30,7 +30,7 @@
     }
 
     // One head category (drill-down) or all of them
-    $headCats = SpotCategories::$_head_categories;
+    $headCats = SpotCategories::$_head_categories; // already translated at startup
     $statCat = (isset($statcategory) && $statcategory !== '' && isset($headCats[(int) $statcategory])) ? (int) $statcategory : null;
 
     $charts = $tplHelper->getStatisticsChartData($limit);
@@ -119,7 +119,7 @@
 				<div class="statsHead">
 					<h1><?php if ($statCat === null) {
         echo _('Statistics');
-    } else { ?><a href="<?php echo $statsUrl($limit, null); ?>"><?php echo _('Statistics'); ?></a> <span class="crumbSep">/</span> <?php echo htmlspecialchars(_($headCats[$statCat]));
+    } else { ?><a href="<?php echo $statsUrl($limit, null); ?>"><?php echo _('Statistics'); ?></a> <span class="crumbSep">/</span> <?php echo htmlspecialchars($headCats[$statCat]);
     } ?></h1>
 					<div class="statsControls">
 						<nav class="segmented statsPeriod" aria-label="<?php echo _('Period'); ?>">
@@ -143,7 +143,7 @@
 				<nav class="statsCats" aria-label="<?php echo _('Category'); ?>">
 					<a href="<?php echo $statsUrl($limit, null); ?>" aria-pressed="<?php echo ($statCat === null) ? 'true' : 'false'; ?>"><?php echo _('All categories'); ?></a>
 <?php foreach ($headCats as $catNr => $catName) { ?>
-					<a href="<?php echo $statsUrl($limit, $catNr); ?>" class="spotcat<?php echo $catNr; ?>" aria-pressed="<?php echo ($statCat === $catNr) ? 'true' : 'false'; ?>"><?php echo htmlspecialchars(_($catName)); ?></a>
+					<a href="<?php echo $statsUrl($limit, $catNr); ?>" class="spotcat<?php echo $catNr; ?>" aria-pressed="<?php echo ($statCat === $catNr) ? 'true' : 'false'; ?>"><?php echo htmlspecialchars($catName); ?></a>
 <?php } ?>
 				</nav>
 

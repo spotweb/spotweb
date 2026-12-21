@@ -22,7 +22,7 @@
 		<fieldset>
 		<dl>
 			<dt><label for="editsecgroupform[name]"><?php echo _('Name'); ?></label></dt>
-			<dd><input type="text" name="editsecgroupform[name]" value="<?php echo htmlspecialchars($securitygroup['name']); ?>"></dd>
+			<dd><input id="editsecgroupform[name]" type="text" name="editsecgroupform[name]" value="<?php echo htmlspecialchars($securitygroup['name']); ?>"></dd>
 
 			<dd class="formActions dialogActions">
 <?php if ($isNew) { ?>

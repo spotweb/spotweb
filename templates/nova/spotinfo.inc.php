@@ -45,7 +45,7 @@
 			</form>
 
 			<div class="spotheader">
-				<a class="closeDetails" title="<?php echo _('Back to mainview (ESC / U)'); ?>"><span class="lblBack"><?php echo _('Back'); ?></span><span class="lblClose"><?php echo _('Close'); ?></span></a>
+				<a role="button" tabindex="0" class="closeDetails" title="<?php echo _('Back to mainview (ESC / U)'); ?>"><span class="lblBack"><?php echo _('Back'); ?></span><span class="lblClose"><?php echo _('Close'); ?></span></a>
 				<span class="badge"><?php echo $spot['formatname']; ?></span>
 				<h1 class="title"><?php echo $spot['title']; ?></h1>
 <?php if ($spot['rating'] > 0) { ?>
@@ -55,7 +55,7 @@
 <?php if ($show_nzb_button) { ?>
 					<a class="nzb<?php echo $spot['hasbeendownloaded'] ? ' downloaded' : ''; ?>" href="<?php echo $tplHelper->makeNzbUrl($spot); ?>" title="<?php echo _('Download NZB'); echo $spot['hasbeendownloaded'] ? ' '._('(this spot has already been downloaded)') : ''; echo ' (n)'; ?>"><?php echo _('Download NZB'); ?></a>
 <?php if (!empty($spot['sabnzbdurl'])) { ?>
-					<a onclick="downloadSabnzbd(<?php echo "'".$spot['id']."','".$spot['sabnzbdurl']."','".$spot['nzbhandlertype']."'"; ?>)" class="sab_<?php echo $spot['id']; ?> sabnzbd-button labeled<?php echo $spot['hasbeendownloaded'] ? ' succes' : ''; ?>" title="<?php echo $spot['hasbeendownloaded'] ? _('Add NZB to SABnzbd queue (you already downloaded this spot) (s)') : _('Add NZB to SABnzbd queue (s)'); ?>"><?php echo _('Send to download client'); ?></a>
+					<a role="button" tabindex="0" onclick="downloadSabnzbd(<?php echo "'".$spot['id']."','".$spot['sabnzbdurl']."','".$spot['nzbhandlertype']."'"; ?>)" class="sab_<?php echo $spot['id']; ?> sabnzbd-button labeled<?php echo $spot['hasbeendownloaded'] ? ' succes' : ''; ?>" title="<?php echo $spot['hasbeendownloaded'] ? _('Add NZB to SABnzbd queue (you already downloaded this spot) (s)') : _('Add NZB to SABnzbd queue (s)'); ?>"><?php echo _('Send to download client'); ?></a>
 <?php if (in_array($spot['nzbhandlertype'], ['push-sabnzbd', 'client-sabnzbd'])) {
     // SABnzbd can unpack with a password; it is often in the post text, so it's filled in when found
     $nzbPasswordHint = $tplHelper->getNzbPasswordHint($spot);
@@ -72,13 +72,13 @@
 					<a class="searchnzb" href="<?php echo $spot['searchurl']; ?>" title="<?php echo _('Find NZB'); ?>" rel="nofollow"><?php echo _('Find NZB'); ?></a>
 <?php if ($show_watchlist_button) { ?>
 					<span class="watch">
-						<a class="remove watchremove_<?php echo $spot['id']; ?>" onclick="toggleWatchSpot('<?php echo $spot['messageid']; ?>','remove',<?php echo $spot['id']; ?>)"<?php echo $spot['isbeingwatched'] ? '' : " style='display: none;'"; ?> title="<?php echo _('Delete from watchlist (w)'); ?>"> </a>
-						<a class="add watchadd_<?php echo $spot['id']; ?>" onclick="toggleWatchSpot('<?php echo $spot['messageid']; ?>','add',<?php echo $spot['id']; ?>)"<?php echo $spot['isbeingwatched'] ? " style='display: none;'" : ''; ?> title="<?php echo _('Place in watchlist (w)'); ?>"> </a>
+						<a role="button" tabindex="0" class="remove watchremove_<?php echo $spot['id']; ?>" onclick="toggleWatchSpot('<?php echo $spot['messageid']; ?>','remove',<?php echo $spot['id']; ?>)"<?php echo $spot['isbeingwatched'] ? '' : " style='display: none;'"; ?> title="<?php echo _('Delete from watchlist (w)'); ?>"> </a>
+						<a role="button" tabindex="0" class="add watchadd_<?php echo $spot['id']; ?>" onclick="toggleWatchSpot('<?php echo $spot['messageid']; ?>','add',<?php echo $spot['id']; ?>)"<?php echo $spot['isbeingwatched'] ? " style='display: none;'" : ''; ?> title="<?php echo _('Place in watchlist (w)'); ?>"> </a>
 					</span>
 <?php } ?>
 <?php if ($tplHelper->allowed(SpotSecurity::spotsec_report_spam, '') && ($currentSession['user']['userid'] > 2)) { ?>
 <?php if (!$tplHelper->isReportPlaced($spot['messageid'])) { ?>
-					<a onclick="openDialog('editdialogdiv', '<?php echo _('Report spam'); ?>', '?page=render&tplname=reportspot&data[messageid]=<?php echo urlencode($spot['messageid']); ?>', postReportForm, 'autoclose', null, null);" class="spamreport-button" title="<?php echo _('Report this spot as spam'); ?>"><?php echo _('Report spam'); ?></a>
+					<a role="button" tabindex="0" onclick="openDialog('editdialogdiv', '<?php echo _('Report spam'); ?>', '?page=render&tplname=reportspot&data[messageid]=<?php echo urlencode($spot['messageid']); ?>', postReportForm, 'autoclose', null, null);" class="spamreport-button" title="<?php echo _('Report this spot as spam'); ?>"><?php echo _('Report spam'); ?></a>
 <?php } else { ?>
 					<a onclick="return false;" class="spamreport-button success" title="<?php echo _('You already reported this spot as spam'); ?>"><?php echo _('Reported'); ?></a>
 <?php } ?>
@@ -88,7 +88,7 @@
 
 			<div class="spotbody">
 				<figure class="img">
-					<a onclick="toggleImageSize()" class="postimage">
+					<a role="button" tabindex="0" onclick="toggleImageSize()" class="postimage">
 						<img class="spotinfoimage" src="<?php echo $tplHelper->makeImageUrl($spot, 260, 260); ?>" alt="<?php echo $spot['title']; ?>">
 					</a>
 				</figure>
@@ -151,10 +151,10 @@
 							<a class="spotterid" href="<?php echo $tplHelper->makeSpotterIdUrl($spot); ?>" title='<?php echo sprintf(_('Find spots from %s'), $spot['spotterid']); ?>'><?php echo $spot['spotterid']; ?></a>
 <?php } ?>
 <?php if ($allow_whiteList) { ?>
-							<a class="whitelist blacklistuserlink_<?php echo htmlspecialchars($spot['spotterid']); ?>" title="<?php echo _('Whitelist this sender'); ?>" onclick="whitelistSpotterId('<?php echo htmlspecialchars($spot['spotterid']); ?>');"><?php echo _('Trust'); ?></a>
+							<a role="button" tabindex="0" class="whitelist blacklistuserlink_<?php echo htmlspecialchars($spot['spotterid']); ?>" title="<?php echo _('Whitelist this sender'); ?>" onclick="whitelistSpotterId('<?php echo htmlspecialchars($spot['spotterid']); ?>');"><?php echo _('Trust'); ?></a>
 <?php } ?>
 <?php if ($allow_blackList) { ?>
-							<a class="delete blacklistuserlink_<?php echo htmlspecialchars($spot['spotterid']); ?>" title="<?php echo _('Blacklist this sender'); ?>" onclick="blacklistSpotterId('<?php echo htmlspecialchars($spot['spotterid']); ?>');"><?php echo _('Blacklist'); ?></a>
+							<a role="button" tabindex="0" class="delete blacklistuserlink_<?php echo htmlspecialchars($spot['spotterid']); ?>" title="<?php echo _('Blacklist this sender'); ?>" onclick="blacklistSpotterId('<?php echo htmlspecialchars($spot['spotterid']); ?>');"><?php echo _('Blacklist'); ?></a>
 <?php } ?>
 <?php if ((!empty($spot['spotterid'])) && ($tplHelper->allowed(SpotSecurity::spotsec_keep_own_filters, ''))) { ?>
 							<a href="" class="addspotterasfilter" title="<?php echo _('Add filter for this spotter'); ?>" onclick="addSpotFilter('<?php echo $tplHelper->generateXsrfCookie('editfilterform'); ?>', 'SpotterID', '<?php echo urlencode($spot['spotterid']); ?>', <?php echo htmlspecialchars(json_encode(sprintf(_('Spots from "%s"'), html_entity_decode($spot['poster'], ENT_QUOTES, 'UTF-8')), JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP), ENT_QUOTES, 'UTF-8'); ?>, 'addspotterasfilter'); return false; "><?php echo _('Add as filter'); ?></a>
@@ -195,7 +195,7 @@
 if ($tplHelper->allowed(SpotSecurity::spotsec_post_comment, '')) {
     if ($currentSession['user']['userid'] > 2) {
         echo "<li class='addComment'>";
-        echo "<a class='togglePostComment' title='"._('Add comment (open/close windows)')."'>"._('Add comment').'<span></span></a><div><div></div>';
+        echo "<a role='button' tabindex='0' class='togglePostComment' title='"._('Add comment (open/close windows)')."'>"._('Add comment').'<span></span></a><div><div></div>';
         require __DIR__.'/postcomment.inc.php';
         echo '</div></li>';
     }
@@ -231,7 +231,4 @@ require_once __DIR__.'/includes/footer.inc.php';
         } // if
     });
 
-    function addText(text,element_id) {
-        document.getElementById(element_id).value += text;
-    }
 </script>

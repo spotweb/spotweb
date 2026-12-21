@@ -14,7 +14,7 @@
         $itemCount++; ?>
 					<li class="<?php if ($itemCount % 2 == 1) {
             echo ' even';
-        } ?>"><strong><?php echo sprintf(_('Posted by %s'), '<span class="user">'.$item['author'].'</span>'); ?>
+        } ?>"><strong><?php echo sprintf(_('Posted by %s'), '<span class="user">'.htmlspecialchars($item['author']).'</span>'); ?>
 					<?php if ($item['is_newer_than_installed']) {
             echo '(!)';
         } ?>

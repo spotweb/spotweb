@@ -32,7 +32,7 @@ if (!$dialogembedded) { ?>
 <form class="edituserprefsform" name="edituserprefsform" action="<?php echo $tplHelper->makeEditUserPrefsAction(); ?>" method="post" enctype="multipart/form-data">
 	<input type="hidden" name="edituserprefsform[xsrfid]" value="<?php echo $tplHelper->generateXsrfCookie('edituserprefsform'); ?>">
 <?php if ($dialogembedded) { ?>
-	<input type="hidden" name="edituserprefsform[http_referer]" value="<?php echo $http_referer; ?>">
+	<input type="hidden" name="edituserprefsform[http_referer]" value="<?php echo htmlspecialchars((string) $http_referer, ENT_QUOTES, 'UTF-8'); ?>">
 <?php } else { ?>
 	<!-- After saving, come back here with a confirmation (Cancel goes to the main view, see back-fix.js) -->
 	<input type="hidden" name="edituserprefsform[http_referer]" value="?page=edituserprefs&amp;userid=<?php echo (int) $spotuser['userid']; ?>&amp;saved=1">
@@ -82,7 +82,7 @@ if (!$dialogembedded) { ?>
 				<dl>
 					<dt><label for="edituserprefsform[user_language]"><?php echo _('Language to use in Spotweb'); ?></label></dt>
 					<dd>
-						<select name="edituserprefsform[user_language]">
+						<select id="edituserprefsform[user_language]" name="edituserprefsform[user_language]">
 							<?php foreach ($tplHelper->getConfiguredLanguages() as $langkey => $langvalue) { ?>
 								<option <?php if ($edituserprefsform['user_language'] == $langkey) {
     echo 'selected="selected"';
@@ -92,7 +92,7 @@ if (!$dialogembedded) { ?>
 					</dd>
 
 					<dt><label for="edituserprefsform[tmdb_api_key]"><?php echo _('TMDB API key'); ?></label></dt>
-					<dd><input type="text" name="edituserprefsform[tmdb_api_key]" value="<?php echo htmlspecialchars($edituserprefsform['tmdb_api_key'] ?? '', ENT_QUOTES); ?>"></dd>
+					<dd><input id="edituserprefsform[tmdb_api_key]" type="text" name="edituserprefsform[tmdb_api_key]" value="<?php echo htmlspecialchars($edituserprefsform['tmdb_api_key'] ?? '', ENT_QUOTES); ?>"></dd>
 
 					<dt><label for="edituserprefsform[show_tmdb_card]"><?php echo _('Show movie and series information (TMDB)'); ?></label></dt>
 					<dd>
@@ -104,7 +104,7 @@ if (!$dialogembedded) { ?>
 					
 					<dt><label for="edituserprefsform[perpage]"><?php echo _('Items per page?'); ?></label></dt>
 					<dd>
-						<select name="edituserprefsform[perpage]">
+						<select id="edituserprefsform[perpage]" name="edituserprefsform[perpage]">
 							<option <?php if ($edituserprefsform['perpage'] == 25) {
     echo 'selected="selected"';
 } ?> value="25">25</option>
@@ -122,7 +122,7 @@ if (!$dialogembedded) { ?>
 
 					<dt><label for="edituserprefsform[defaultsortfield]"><?php echo _('Standard searchorder?'); ?></label></dt>
 					<dd>
-						<select name="edituserprefsform[defaultsortfield]">
+						<select id="edituserprefsform[defaultsortfield]" name="edituserprefsform[defaultsortfield]">
 							<option <?php if ($edituserprefsform['defaultsortfield'] == '') {
     echo 'selected="selected"';
 } ?> value=""><?php echo _('Relevance'); ?></option>
@@ -135,8 +135,8 @@ if (!$dialogembedded) { ?>
 
 					<dt><label for="edituserprefsform[date_formatting]"><?php echo _('Formatting of dates. To use long php_intl should be installed'); ?></label></dt>
 					<dd>
-						<select name="edituserprefsform[date_formatting]">
-							<option <?php if ($edituserprefsform['date_formatting'] == 'human') {echo 'selected="selected"';} ?> value="human" selected><?php echo _('Human'); ?></option>
+						<select id="edituserprefsform[date_formatting]" name="edituserprefsform[date_formatting]">
+							<option <?php if ($edituserprefsform['date_formatting'] == 'human') {echo 'selected="selected"';} ?> value="human"><?php echo _('Human'); ?></option>
 							<option <?php if ($edituserprefsform['date_formatting'] == 'short') {echo 'selected="selected"';} ?> value="short"><?php echo _('Short'); ?></option>
 							<option <?php if (!$tplHelper->longformatAllowed()) {echo "disabled ";} if ($edituserprefsform['date_formatting'] == 'long') {echo 'selected="selected"';}  ?> value="long"><?php echo _('Long'); ?></option>
 						</select>
@@ -145,7 +145,7 @@ if (!$dialogembedded) { ?>
 <?php if ($tplHelper->allowed(SpotSecurity::spotsec_select_template, '')) { ?>					
 					<dt><label for="edituserprefsform[normal_template]"><?php echo _('Template for non-mobile devices'); ?></label></dt>
 					<dd>
-						<select name="edituserprefsform[normal_template]">
+						<select id="edituserprefsform[normal_template]" name="edituserprefsform[normal_template]">
 							<?php foreach ($tplHelper->getConfiguredTemplates() as $tplkey => $tplvalue) { ?>
 								<?php if ($tplHelper->allowed(SpotSecurity::spotsec_select_template, $tplkey)) { ?>					
 									<option <?php if ($edituserprefsform['normal_template'] == $tplkey) {
@@ -158,7 +158,7 @@ if (!$dialogembedded) { ?>
 
 					<dt><label for="edituserprefsform[mobile_template]"><?php echo _('Template for mobiles'); ?></label></dt>
 					<dd>
-						<select name="edituserprefsform[mobile_template]">
+						<select id="edituserprefsform[mobile_template]" name="edituserprefsform[mobile_template]">
 							<?php foreach ($tplHelper->getConfiguredTemplates() as $tplkey => $tplvalue) { ?>
 								<?php if ($tplHelper->allowed(SpotSecurity::spotsec_select_template, $tplkey)) { ?>					
 									<option <?php if ($edituserprefsform['mobile_template'] == $tplkey) {
@@ -171,7 +171,7 @@ if (!$dialogembedded) { ?>
 
 					<dt><label for="edituserprefsform[tablet_template]"><?php echo _('Template for tablets'); ?></label></dt>
 					<dd>
-						<select name="edituserprefsform[tablet_template]">
+						<select id="edituserprefsform[tablet_template]" name="edituserprefsform[tablet_template]">
 							<?php foreach ($tplHelper->getConfiguredTemplates() as $tplkey => $tplvalue) { ?>
 								<?php if ($tplHelper->allowed(SpotSecurity::spotsec_select_template, $tplkey)) { ?>					
 									<option <?php if ($edituserprefsform['tablet_template'] == $tplkey) {
@@ -185,55 +185,55 @@ if (!$dialogembedded) { ?>
 
 <?php if ($tplHelper->allowed(SpotSecurity::spotsec_view_spotcount_filtered, '')) { ?>					
 					<dt><label for="edituserprefsform[count_newspots]"><?php echo _('Count new spots in filter list'); ?></label></dt>
-					<dd><input type="checkbox" name="edituserprefsform[count_newspots]" <?php if ($edituserprefsform['count_newspots']) {
+					<dd><input id="edituserprefsform[count_newspots]" type="checkbox" name="edituserprefsform[count_newspots]" <?php if ($edituserprefsform['count_newspots']) {
     echo 'checked="checked"';
 } ?>></dd>
 <?php } ?>
 
                     <dt><label for="edituserprefsform[mouseover_subcats]"><?php echo _('Show subcats on mouseover in spots list'); ?></label></dt>
-                    <dd><input type="checkbox" name="edituserprefsform[mouseover_subcats]" <?php if ($edituserprefsform['mouseover_subcats']) {
+                    <dd><input id="edituserprefsform[mouseover_subcats]" type="checkbox" name="edituserprefsform[mouseover_subcats]" <?php if ($edituserprefsform['mouseover_subcats']) {
     echo 'checked="checked"';
 } ?>></dd>
 
 <?php if ($tplHelper->allowed(SpotSecurity::spotsec_keep_own_seenlist, '')) { ?>
 					<dt><label for="edituserprefsform[keep_seenlist]"><?php echo _('Track what you\'re watching'); ?></label></dt>
-					<dd><input type="checkbox" name="edituserprefsform[keep_seenlist]" <?php if ($edituserprefsform['keep_seenlist']) {
+					<dd><input id="edituserprefsform[keep_seenlist]" type="checkbox" name="edituserprefsform[keep_seenlist]" <?php if ($edituserprefsform['keep_seenlist']) {
     echo 'checked="checked"';
 } ?>></dd>
 <?php } ?>
 					
 					<dt><label for="edituserprefsform[auto_markasread]"><?php echo _('Automatic mark spots as read after each visit?'); ?></label></dt>
-					<dd><input type="checkbox" name="edituserprefsform[auto_markasread]" <?php if ($edituserprefsform['auto_markasread']) {
+					<dd><input id="edituserprefsform[auto_markasread]" type="checkbox" name="edituserprefsform[auto_markasread]" <?php if ($edituserprefsform['auto_markasread']) {
     echo 'checked="checked"';
 } ?>></dd>
 					
 <?php if ($tplHelper->allowed(SpotSecurity::spotsec_keep_own_downloadlist, '')) { ?>					
 					<dt><label for="edituserprefsform[keep_downloadlist]"><?php echo _('Should we keep track of the downloads that are done?'); ?></label></dt>
-					<dd><input type="checkbox" name="edituserprefsform[keep_downloadlist]" <?php if ($edituserprefsform['keep_downloadlist']) {
+					<dd><input id="edituserprefsform[keep_downloadlist]" type="checkbox" name="edituserprefsform[keep_downloadlist]" <?php if ($edituserprefsform['keep_downloadlist']) {
     echo 'checked="checked"';
 } ?>></dd>
 <?php } ?>
 					
 <?php if ($tplHelper->allowed(SpotSecurity::spotsec_keep_own_watchlist, '')) { ?>
 					<dt><label for="edituserprefsform[keep_watchlist]"><?php echo _('Shall we keep track of a watchlist?'); ?></label></dt>
-					<dd><input type="checkbox" name="edituserprefsform[keep_watchlist]" <?php if ($edituserprefsform['keep_watchlist']) {
+					<dd><input id="edituserprefsform[keep_watchlist]" type="checkbox" name="edituserprefsform[keep_watchlist]" <?php if ($edituserprefsform['keep_watchlist']) {
     echo 'checked="checked"';
 } ?>></dd>
 <?php } ?>
 
 					<dt><label for="edituserprefsform[show_filesize]"><?php echo _('Show filesize in spotoverview?'); ?></label></dt>
-					<dd><input type="checkbox" name="edituserprefsform[show_filesize]" <?php if ($edituserprefsform['show_filesize']) {
+					<dd><input id="edituserprefsform[show_filesize]" type="checkbox" name="edituserprefsform[show_filesize]" <?php if ($edituserprefsform['show_filesize']) {
     echo 'checked="checked"';
 } ?>></dd>
 
 					<dt><label for="edituserprefsform[show_reportcount]"><?php echo _('Show number of spamreports in spotoverview?'); ?></label></dt>
-					<dd><input type="checkbox" name="edituserprefsform[show_reportcount]" <?php if ($edituserprefsform['show_reportcount']) {
+					<dd><input id="edituserprefsform[show_reportcount]" type="checkbox" name="edituserprefsform[show_reportcount]" <?php if ($edituserprefsform['show_reportcount']) {
     echo 'checked="checked"';
 } ?>></dd>
 
 					<dt><label for="edituserprefsform[minimum_reportcount]"><?php echo _('Minimum number of spamreports before showing spamreports icon?'); ?></label></dt>
 					<dd>
-						<select name="edituserprefsform[minimum_reportcount]">
+						<select id="edituserprefsform[minimum_reportcount]" name="edituserprefsform[minimum_reportcount]">
 							<option <?php if ($edituserprefsform['minimum_reportcount'] == 1) {
     echo 'selected="selected"';
 } ?> value="1">1</option>
@@ -269,26 +269,26 @@ if (!$dialogembedded) { ?>
 					
 <?php if ($tplHelper->allowed(SpotSecurity::spotsec_retrieve_nzb, '')) { ?>
 					<dt><label for="edituserprefsform[show_nzbbutton]"><?php echo _('Show NZB button to download file with this browser?'); ?></label></dt>
-					<dd><input type="checkbox" name="edituserprefsform[show_nzbbutton]" <?php if ($edituserprefsform['show_nzbbutton']) {
+					<dd><input id="edituserprefsform[show_nzbbutton]" type="checkbox" name="edituserprefsform[show_nzbbutton]" <?php if ($edituserprefsform['show_nzbbutton']) {
     echo 'checked="checked"';
 } ?>></dd>
 
 					<dt><label for="edituserprefsform[show_multinzb]"><?php echo _('Show a checkbox next to each spot for multiplex NZB file download?'); ?></label></dt>
-					<dd><input type="checkbox" name="edituserprefsform[show_multinzb]" <?php if ($edituserprefsform['show_multinzb']) {
+					<dd><input id="edituserprefsform[show_multinzb]" type="checkbox" name="edituserprefsform[show_multinzb]" <?php if ($edituserprefsform['show_multinzb']) {
     echo 'checked="checked"';
 } ?>></dd>
 <?php } ?>
 
 <?php if ($tplHelper->allowed(SpotSecurity::spotsec_keep_own_filters, '')) { ?>
 					<dt><label for="edituserprefsform[_dummy_prevent_porn]"><?php echo _('Hide erotic spots in index?'); ?></label></dt>
-					<dd><input type="checkbox" name="edituserprefsform[_dummy_prevent_porn]" <?php $tmpIndexFilter = $tplHelper->getIndexFilter(); if (stripos($tmpIndexFilter['tree'], '~cat0_z3') !== false) {
+					<dd><input id="edituserprefsform[_dummy_prevent_porn]" type="checkbox" name="edituserprefsform[_dummy_prevent_porn]" <?php $tmpIndexFilter = $tplHelper->getIndexFilter(); if (stripos($tmpIndexFilter['tree'], '~cat0_z3') !== false) {
     echo 'checked="checked"';
 } ?>></dd>
 <?php } ?>
 					
 					<dt><label for="edituserprefsform[nzb_search_engine]"><?php echo _('What NZB searchengine shall we use?'); ?></label></dt>
 					<dd>
-						<select name="edituserprefsform[nzb_search_engine]">
+						<select id="edituserprefsform[nzb_search_engine]" name="edituserprefsform[nzb_search_engine]">
 							<option <?php if ($edituserprefsform['nzb_search_engine'] == 'binsearch') {
     echo 'selected="selected"';
 } ?> value="binsearch">Binsearch</option>
@@ -300,14 +300,14 @@ if (!$dialogembedded) { ?>
 
 <?php if ($tplHelper->allowed(SpotSecurity::spotsec_view_spotimage, 'avatar')) { ?>
 					<dt><label for="edituserprefsform[show_avatars]"><?php echo _('Show avatars in the comments?'); ?></label></dt>
-					<dd><input type="checkbox" name="edituserprefsform[show_avatars]" <?php if ($edituserprefsform['show_avatars']) {
+					<dd><input id="edituserprefsform[show_avatars]" type="checkbox" name="edituserprefsform[show_avatars]" <?php if ($edituserprefsform['show_avatars']) {
     echo 'checked="checked"';
 } ?>></dd>
 <?php } ?>
 
 					<dt><label for="edituserprefsform[avatar]"><?php echo _('Avatar image to use in posting of comments (maximum 4000 bytes)'); ?></label></dt>
-					<dd><input type="hidden" name="MAX_FILE_SIZE" value="4000" /><input name="edituserprefsform[avatar]" type="file" />
-						<?php if (!empty($spotuser['avatar'])) { ?> <img src='data:image/png;base64,<?php echo $spotuser['avatar']; ?>'> <?php } ?>
+					<dd><input type="hidden" name="MAX_FILE_SIZE" value="4000" /><input id="edituserprefsform[avatar]" name="edituserprefsform[avatar]" type="file" />
+						<?php if (!empty($spotuser['avatar'])) { ?> <img alt="" src='data:image/png;base64,<?php echo $spotuser['avatar']; ?>'> <?php } ?>
 					</dd>
 				</dl>
 			</fieldset>
@@ -319,7 +319,7 @@ if (!$dialogembedded) { ?>
 			<fieldset>
 				<dl>
 					<!-- NZBHANDLING -->
-					<dt><label for="edituserprefsform[nzbhandling][action]"><?php echo _('What shall we do with NZB files?'); ?></label></dt>
+					<dt><label for="nzbhandlingselect"><?php echo _('What shall we do with NZB files?'); ?></label></dt>
 					<dd>
 						<select id="nzbhandlingselect" name="edituserprefsform[nzbhandling][action]">
 							<option data-fields="" <?php if ($edituserprefsform['nzbhandling']['action'] == 'disable') {
@@ -360,7 +360,7 @@ if (!$dialogembedded) { ?>
 
 					<dt><label for="edituserprefsform[nzbhandling][prepare_action]"><?php echo _('What shall we do with multiple NZB files?'); ?></label></dt>
 					<dd>
-						<select name="edituserprefsform[nzbhandling][prepare_action]">
+						<select id="edituserprefsform[nzbhandling][prepare_action]" name="edituserprefsform[nzbhandling][prepare_action]">
 							<option <?php if ($edituserprefsform['nzbhandling']['prepare_action'] == 'merge') {
     echo 'selected="selected"';
 } ?> value="merge"><?php echo _('Merge NZB files'); ?></option>
@@ -373,14 +373,14 @@ if (!$dialogembedded) { ?>
 <?php if ($tplHelper->allowed(SpotSecurity::spotsec_download_integration, 'save') || $tplHelper->allowed(SpotSecurity::spotsec_download_integration, 'runcommand')) { ?>
 					<fieldset id="nzbhandling-fieldset-localdir">
 						<dt><label for="edituserprefsform[nzbhandling][local_dir]"><?php echo _('Where shall we store the file?'); ?></label></dt>
-						<dd><input type="text" name="edituserprefsform[nzbhandling][local_dir]" value="<?php echo htmlspecialchars($edituserprefsform['nzbhandling']['local_dir']); ?>"></dd>
+						<dd><input id="edituserprefsform[nzbhandling][local_dir]" type="text" name="edituserprefsform[nzbhandling][local_dir]" value="<?php echo htmlspecialchars($edituserprefsform['nzbhandling']['local_dir']); ?>"></dd>
 					</fieldset>
 <?php } ?>
 
 <?php if ($tplHelper->allowed(SpotSecurity::spotsec_download_integration, 'runcommand')) { ?>
 					<fieldset id="nzbhandling-fieldset-runcommand">
 						<dt><label for="edituserprefsform[nzbhandling][command]"><?php echo _('What programm should be executed?'); ?></label></dt>
-						<dd><input type="text" name="edituserprefsform[nzbhandling][command]" value="<?php echo htmlspecialchars($edituserprefsform['nzbhandling']['command']); ?>"></dd>
+						<dd><input id="edituserprefsform[nzbhandling][command]" type="text" name="edituserprefsform[nzbhandling][command]" value="<?php echo htmlspecialchars($edituserprefsform['nzbhandling']['command']); ?>"></dd>
 					</fieldset>
 <?php } ?>
 
@@ -388,16 +388,16 @@ if (!$dialogembedded) { ?>
 <?php if ($tplHelper->allowed(SpotSecurity::spotsec_download_integration, 'push-sabnzbd') || $tplHelper->allowed(SpotSecurity::spotsec_download_integration, 'client-sabnzbd')) { ?>
 					<fieldset id="nzbhandling-fieldset-sabnzbd">
 						<dt><label for="edituserprefsform[nzbhandling][sabnzbd][url]"><?php echo _('URL to SABnzbd (HTTP, path and portnumber where SABnzbd is installed)?'); ?></label></dt>
-						<dd><input type="text" name="edituserprefsform[nzbhandling][sabnzbd][url]" value="<?php echo htmlspecialchars($edituserprefsform['nzbhandling']['sabnzbd']['url']); ?>"></dd>
+						<dd><input id="edituserprefsform[nzbhandling][sabnzbd][url]" type="text" name="edituserprefsform[nzbhandling][sabnzbd][url]" value="<?php echo htmlspecialchars($edituserprefsform['nzbhandling']['sabnzbd']['url']); ?>"></dd>
 
 						<dt><label for="edituserprefsform[nzbhandling][sabnzbd][apikey]"><?php echo _('API key for SABnzbd?'); ?></label></dt>
-						<dd><input type="text" name="edituserprefsform[nzbhandling][sabnzbd][apikey]" value="<?php echo htmlspecialchars($edituserprefsform['nzbhandling']['sabnzbd']['apikey']); ?>"></dd>
+						<dd><input id="edituserprefsform[nzbhandling][sabnzbd][apikey]" type="text" name="edituserprefsform[nzbhandling][sabnzbd][apikey]" value="<?php echo htmlspecialchars($edituserprefsform['nzbhandling']['sabnzbd']['apikey']); ?>"></dd>
 
                         <dt><label for="edituserprefsform[nzbhandling][sabnzbd][username]"><?php echo _('Username for sabnzbd? (used for HTTP authentication, usually best be left empty)'); ?></label></dt>
-                        <dd><input type="text" name="edituserprefsform[nzbhandling][sabnzbd][username]" value="<?php echo htmlspecialchars($edituserprefsform['nzbhandling']['sabnzbd']['username']); ?>" /></dd>
+                        <dd><input id="edituserprefsform[nzbhandling][sabnzbd][username]" type="text" name="edituserprefsform[nzbhandling][sabnzbd][username]" value="<?php echo htmlspecialchars($edituserprefsform['nzbhandling']['sabnzbd']['username']); ?>" /></dd>
 
                         <dt><label for="edituserprefsform[nzbhandling][sabnzbd][password]"><?php echo _('Password for sabnzbd?'); ?></label></dt>
-                        <dd><input type="password" name="edituserprefsform[nzbhandling][sabnzbd][password]" value="<?php echo htmlspecialchars($edituserprefsform['nzbhandling']['sabnzbd']['password']); ?>"></dd>
+                        <dd><input id="edituserprefsform[nzbhandling][sabnzbd][password]" type="password" name="edituserprefsform[nzbhandling][sabnzbd][password]" value="<?php echo htmlspecialchars($edituserprefsform['nzbhandling']['sabnzbd']['password']); ?>"></dd>
 					</fieldset>
 <?php } ?>
 
@@ -407,21 +407,21 @@ if (!$dialogembedded) { ?>
 						<input type="hidden" name="edituserprefsform[nzbhandling][nzbget][timeout]" value="30">
 						
 						<dt><label for="edituserprefsform[nzbhandling][nzbget][host]"><?php echo _('Hostname of nzbget?'); ?></label></dt>
-						<dd><input type="text" name="edituserprefsform[nzbhandling][nzbget][host]" value="<?php echo htmlspecialchars($edituserprefsform['nzbhandling']['nzbget']['host']); ?>"></dd>
+						<dd><input id="edituserprefsform[nzbhandling][nzbget][host]" type="text" name="edituserprefsform[nzbhandling][nzbget][host]" value="<?php echo htmlspecialchars($edituserprefsform['nzbhandling']['nzbget']['host']); ?>"></dd>
 
-						<dt><label for="edituserprefsform[nzbhandling][nzbget][ssl]"><?php echo _('Use SSL?'); ?></label></dt>
+						<dt><label for="use_ssl"><?php echo _('Use SSL?'); ?></label></dt>
 						<dd><input type="checkbox" class="enabler" name="edituserprefsform[nzbhandling][nzbget][ssl]" id="use_ssl" <?php if ($edituserprefsform['nzbhandling']['nzbget']['ssl']) {
     echo 'checked="checked"';
 } ?>></dd>
 						
 						<dt><label for="edituserprefsform[nzbhandling][nzbget][port]"><?php echo _('Portnumber of nzbget?'); ?></label></dt>
-						<dd><input type="text" name="edituserprefsform[nzbhandling][nzbget][port]" value="<?php echo htmlspecialchars($edituserprefsform['nzbhandling']['nzbget']['port']); ?>"></dd>
+						<dd><input id="edituserprefsform[nzbhandling][nzbget][port]" type="text" name="edituserprefsform[nzbhandling][nzbget][port]" value="<?php echo htmlspecialchars($edituserprefsform['nzbhandling']['nzbget']['port']); ?>"></dd>
 
 						<dt><label for="edituserprefsform[nzbhandling][nzbget][username]"><?php echo _('Username for nzbget?'); ?></label></dt>
-						<dd><input type="text" name="edituserprefsform[nzbhandling][nzbget][username]" value="<?php echo htmlspecialchars($edituserprefsform['nzbhandling']['nzbget']['username']); ?>"></dd>
+						<dd><input id="edituserprefsform[nzbhandling][nzbget][username]" type="text" name="edituserprefsform[nzbhandling][nzbget][username]" value="<?php echo htmlspecialchars($edituserprefsform['nzbhandling']['nzbget']['username']); ?>"></dd>
 
 						<dt><label for="edituserprefsform[nzbhandling][nzbget][password]"><?php echo _('Password for nzbget?'); ?></label></dt>
-						<dd><input type="password" name="edituserprefsform[nzbhandling][nzbget][password]" value="<?php echo htmlspecialchars($edituserprefsform['nzbhandling']['nzbget']['password']); ?>"></dd>
+						<dd><input id="edituserprefsform[nzbhandling][nzbget][password]" type="password" name="edituserprefsform[nzbhandling][nzbget][password]" value="<?php echo htmlspecialchars($edituserprefsform['nzbhandling']['nzbget']['password']); ?>"></dd>
 					</fieldset>
 <?php } ?>
 
@@ -429,13 +429,13 @@ if (!$dialogembedded) { ?>
 					<fieldset id="nzbhandling-fieldset-nzbvortex">
 						<!-- NZBVortex -->
 						<dt><label for="edituserprefsform[nzbhandling][nzbvortex][host]"><?php echo _('Hostname of NZBVortex?'); ?></label></dt>
-						<dd><input type="text" name="edituserprefsform[nzbhandling][nzbvortex][host]" value="<?php echo htmlspecialchars($edituserprefsform['nzbhandling']['nzbvortex']['host']); ?>"></dd>
+						<dd><input id="edituserprefsform[nzbhandling][nzbvortex][host]" type="text" name="edituserprefsform[nzbhandling][nzbvortex][host]" value="<?php echo htmlspecialchars($edituserprefsform['nzbhandling']['nzbvortex']['host']); ?>"></dd>
 
 						<dt><label for="edituserprefsform[nzbhandling][nzbvortex][port]"><?php echo _('Portnumber of NZBVortex?'); ?></label></dt>
-						<dd><input type="text" name="edituserprefsform[nzbhandling][nzbvortex][port]" value="<?php echo htmlspecialchars($edituserprefsform['nzbhandling']['nzbvortex']['port']); ?>"></dd>
+						<dd><input id="edituserprefsform[nzbhandling][nzbvortex][port]" type="text" name="edituserprefsform[nzbhandling][nzbvortex][port]" value="<?php echo htmlspecialchars($edituserprefsform['nzbhandling']['nzbvortex']['port']); ?>"></dd>
 
 						<dt><label for="edituserprefsform[nzbhandling][nzbvortex][apikey]"><?php echo _('API-Key for NZBVortex?'); ?></label></dt>
-						<dd><input type="text" name="edituserprefsform[nzbhandling][nzbvortex][apikey]" value="<?php echo htmlspecialchars($edituserprefsform['nzbhandling']['nzbvortex']['apikey']); ?>"></dd>
+						<dd><input id="edituserprefsform[nzbhandling][nzbvortex][apikey]" type="text" name="edituserprefsform[nzbhandling][nzbvortex][apikey]" value="<?php echo htmlspecialchars($edituserprefsform['nzbhandling']['nzbvortex']['apikey']); ?>"></dd>
 					</fieldset>
 <?php } ?>
 				</dl>
@@ -450,7 +450,7 @@ if (!$dialogembedded) { ?>
 <?php if ($tplHelper->allowed(SpotSecurity::spotsec_send_notifications_services, 'email')) { ?>
 <!-- E-mail -->
 			<fieldset>
-				<dt><label for="use_email"><?php echo _('Send e-mail to').' '.$spotuser['mail']; ?>?</label></dt>
+				<dt><label for="use_email"><?php echo _('Send e-mail to').' '.htmlspecialchars((string) $spotuser['mail'], ENT_QUOTES, 'UTF-8'); ?>?</label></dt>
 				<dd><input type="checkbox" class="enabler" name="edituserprefsform[notifications][email][enabled]" id="use_email" <?php if ($edituserprefsform['notifications']['email']['enabled']) {
     echo 'checked="checked"';
 } ?>></dd>
@@ -471,18 +471,17 @@ if (!$dialogembedded) { ?>
 
 				<fieldset id="content_use_growl" class="notificationSettings">
 					<dt><label for="edituserprefsform[notifications][growl][host]"><?php echo _('Growl IP-address?'); ?></label></dt>
-					<dd><input type="text" name="edituserprefsform[notifications][growl][host]" value="<?php echo htmlspecialchars($edituserprefsform['notifications']['growl']['host']); ?>"></dd>
+					<dd><input id="edituserprefsform[notifications][growl][host]" type="text" name="edituserprefsform[notifications][growl][host]" value="<?php echo htmlspecialchars($edituserprefsform['notifications']['growl']['host']); ?>"></dd>
 
 					<dt><label for="edituserprefsform[notifications][growl][password]"><?php echo _('Growl password?'); ?></label></dt>
-					<dd><input type="password" name="edituserprefsform[notifications][growl][password]" value="<?php echo htmlspecialchars($edituserprefsform['notifications']['growl']['password']); ?>"></dd>
+					<dd><input id="edituserprefsform[notifications][growl][password]" type="password" name="edituserprefsform[notifications][growl][password]" value="<?php echo htmlspecialchars($edituserprefsform['notifications']['growl']['password']); ?>"></dd>
 
 					<?php showNotificationOptions('growl', $edituserprefsform, $tplHelper); ?>
 				</fieldset>
 			</fieldset>
 <?php } ?>
 
-<?php if (version_compare(PHP_VERSION, '5.3.0') >= 0) { ?>
-	<?php if ($tplHelper->allowed(SpotSecurity::spotsec_send_notifications_services, 'prowl')) { ?>
+<?php if ($tplHelper->allowed(SpotSecurity::spotsec_send_notifications_services, 'prowl')) { ?>
 <!-- Prowl -->
 			<fieldset>
 				<dt><label for="use_prowl"><?php echo _('Use Prowl?'); ?></label></dt>
@@ -492,32 +491,13 @@ if (!$dialogembedded) { ?>
 
 				<fieldset id="content_use_prowl" class="notificationSettings">
 					<dt><label for="edituserprefsform[notifications][prowl][apikey]"><?php echo _('Prowl <a href="https://www.prowlapp.com/api_settings.php">API key'); ?></a>?</label></dt>
-					<dd><input type="text" name="edituserprefsform[notifications][prowl][apikey]" value="<?php echo htmlspecialchars($edituserprefsform['notifications']['prowl']['apikey']); ?>"></dd>
+					<dd><input id="edituserprefsform[notifications][prowl][apikey]" type="text" name="edituserprefsform[notifications][prowl][apikey]" value="<?php echo htmlspecialchars($edituserprefsform['notifications']['prowl']['apikey']); ?>"></dd>
 
 					<?php showNotificationOptions('prowl', $edituserprefsform, $tplHelper); ?>
 				</fieldset>
 			</fieldset>
-	<?php } ?>
 <?php } ?>
 
-<?php if ($tplHelper->allowed(SpotSecurity::spotsec_send_notifications_services, 'twitter')) { ?>
-<!-- Twitter -->
-			<fieldset>
-				<dt><label for="use_twitter"><?php echo _('Use Twitter?'); ?></label></dt>
-				<dd><input type="checkbox" class="enabler" name="edituserprefsform[notifications][twitter][enabled]" id="use_twitter" <?php if ($edituserprefsform['notifications']['twitter']['enabled']) {
-    echo 'checked="checked"';
-} ?>></dd>
-
-				<fieldset id="content_use_twitter" class="notificationSettings">
-					<div class="testNotification" id="twitter_result"><b><?php echo _('Click on "Ask permission". This opens a new page with a PIN number.').'<br />'._('Attention: If nothing happens please check your pop-up blocker'); ?></b></div>
-					<input type="button" value="<?php echo _('Ask permission'); ?>" id="twitter_request_auth" />
-	<?php if (!empty($edituserprefsform['notifications']['twitter']['screen_name'])) { ?>
-					<input type="button" id="twitter_remove" value="<?php echo htmlspecialchars(sprintf(_('Remove account %s'), $edituserprefsform['notifications']['twitter']['screen_name'])); ?>" />
-	<?php } ?>
-					<?php showNotificationOptions('twitter', $edituserprefsform, $tplHelper); ?>
-				</fieldset>
-			</fieldset>
-<?php } ?>
 		</div>
 <?php } ?>
 
@@ -529,7 +509,7 @@ if (!$dialogembedded) { ?>
 					<label for="edituserprefsform[customcss]"><?php echo _('Use custom CSS?'); ?></label>
 				</dt>
 				<dd>
-					<textarea name="edituserprefsform[customcss]" rows="15" cols="120"><?php echo htmlspecialchars($edituserprefsform['customcss']); ?></textarea>
+					<textarea id="edituserprefsform[customcss]" name="edituserprefsform[customcss]" rows="15" cols="120"><?php echo htmlspecialchars($edituserprefsform['customcss']); ?></textarea>
 				</dd>
 			</fieldset>
 		</div>
@@ -543,14 +523,14 @@ if (!$dialogembedded) { ?>
 					<label for="edituserprefsform[newspotdefault_tag]"><?php echo _('Add the following tag'); ?></label>
 				</dt>
 				<dd>
-					<input type="text" name="edituserprefsform[newspotdefault_tag]" maxlength="99" value="<?php echo htmlspecialchars($edituserprefsform['newspotdefault_tag']); ?>">
+					<input id="edituserprefsform[newspotdefault_tag]" type="text" name="edituserprefsform[newspotdefault_tag]" maxlength="99" value="<?php echo htmlspecialchars($edituserprefsform['newspotdefault_tag']); ?>">
 				</dd>
 
 				<dt>
 					<label for="edituserprefsform[newspotdefault_body]"><?php echo _('Use the following standard body'); ?></label>
 				</dt>
 				<dd>
-					<textarea name="edituserprefsform[newspotdefault_body]" rows="15" cols="80"><?php echo htmlspecialchars($edituserprefsform['newspotdefault_body']); ?></textarea>
+					<textarea id="edituserprefsform[newspotdefault_body]" name="edituserprefsform[newspotdefault_body]" rows="15" cols="80"><?php echo htmlspecialchars($edituserprefsform['newspotdefault_body']); ?></textarea>
 				</dd>
 			</fieldset>
 		</div>
@@ -575,7 +555,7 @@ if (!$dialogembedded) { ?>
 
         if ($tplHelper->allowed(SpotSecurity::spotsec_send_notifications_types, 'watchlist_handled') && $tplHelper->allowed(SpotSecurity::spotsec_keep_own_watchlist, '')) {
             echo '<dt><label for="edituserprefsform[notifications]['.$provider.'][events][watchlist_handled]">'._('Send message when a spot is added or deleted from the watchlist?').'</label></dt>'.PHP_EOL;
-            echo '<dd><input type="checkbox" name="edituserprefsform[notifications]['.$provider.'][events][watchlist_handled]"';
+            echo '<dd><input type="checkbox" id="edituserprefsform[notifications]['.$provider.'][events][watchlist_handled]" name="edituserprefsform[notifications]['.$provider.'][events][watchlist_handled]"';
             if ($edituserprefsform['notifications'][$provider]['events']['watchlist_handled']) {
                 echo 'checked="checked"';
             } // if
@@ -584,7 +564,7 @@ if (!$dialogembedded) { ?>
 
         if ($tplHelper->allowed(SpotSecurity::spotsec_send_notifications_types, 'nzb_handled')) {
             echo '<dt><label for="edituserprefsform[notifications]['.$provider.'][events][nzb_handled]">'._("Send message when a NZB file is send? Doesn't work for client-SABnzbd.").'</label></dt>'.PHP_EOL;
-            echo '<dd><input type="checkbox" name="edituserprefsform[notifications]['.$provider.'][events][nzb_handled]"';
+            echo '<dd><input type="checkbox" id="edituserprefsform[notifications]['.$provider.'][events][nzb_handled]" name="edituserprefsform[notifications]['.$provider.'][events][nzb_handled]"';
             if ($edituserprefsform['notifications'][$provider]['events']['nzb_handled']) {
                 echo 'checked="checked"';
             } // if
@@ -593,7 +573,7 @@ if (!$dialogembedded) { ?>
 
         if ($tplHelper->allowed(SpotSecurity::spotsec_send_notifications_types, 'retriever_finished')) {
             echo '<dt><label for="edituserprefsform[notifications]['.$provider.'][events][retriever_finished]">'._('Send message when updating spots is finish?').'</label></dt>'.PHP_EOL;
-            echo '<dd><input type="checkbox" name="edituserprefsform[notifications]['.$provider.'][events][retriever_finished]"';
+            echo '<dd><input type="checkbox" id="edituserprefsform[notifications]['.$provider.'][events][retriever_finished]" name="edituserprefsform[notifications]['.$provider.'][events][retriever_finished]"';
             if ($edituserprefsform['notifications'][$provider]['events']['retriever_finished']) {
                 echo 'checked="checked"';
             } // if
@@ -602,7 +582,7 @@ if (!$dialogembedded) { ?>
 
         if ($tplHelper->allowed(SpotSecurity::spotsec_send_notifications_types, 'report_posted') && $tplHelper->allowed(SpotSecurity::spotsec_report_spam, '')) {
             echo '<dt><label for="edituserprefsform[notifications]['.$provider.'][events][report_posted]">'._('Send message when Spam Reports has been send?').'</label></dt>'.PHP_EOL;
-            echo '<dd><input type="checkbox" name="edituserprefsform[notifications]['.$provider.'][events][report_posted]"';
+            echo '<dd><input type="checkbox" id="edituserprefsform[notifications]['.$provider.'][events][report_posted]" name="edituserprefsform[notifications]['.$provider.'][events][report_posted]"';
             if ($edituserprefsform['notifications'][$provider]['events']['report_posted']) {
                 echo 'checked="checked"';
             } // if
@@ -611,7 +591,7 @@ if (!$dialogembedded) { ?>
 
         if ($tplHelper->allowed(SpotSecurity::spotsec_send_notifications_types, 'spot_posted') && $tplHelper->allowed(SpotSecurity::spotsec_post_spot, '')) {
             echo '<dt><label for="edituserprefsform[notifications]['.$provider.'][events][spot_posted]">'._('Send message when posting a spot has finished?').'</label></dt>'.PHP_EOL;
-            echo '<dd><input type="checkbox" name="edituserprefsform[notifications]['.$provider.'][events][spot_posted]"';
+            echo '<dd><input type="checkbox" id="edituserprefsform[notifications]['.$provider.'][events][spot_posted]" name="edituserprefsform[notifications]['.$provider.'][events][spot_posted]"';
             if ($edituserprefsform['notifications'][$provider]['events']['spot_posted']) {
                 echo 'checked="checked"';
             } // if
@@ -620,7 +600,7 @@ if (!$dialogembedded) { ?>
 
         if ($tplHelper->allowed(SpotSecurity::spotsec_send_notifications_types, 'user_added')) {
             echo '<dt><label for="edituserprefsform[notifications]['.$provider.'][events][user_added]">'._('Send message when a user has been added?').'</label></dt>'.PHP_EOL;
-            echo '<dd><input type="checkbox" name="edituserprefsform[notifications]['.$provider.'][events][user_added]"';
+            echo '<dd><input type="checkbox" id="edituserprefsform[notifications]['.$provider.'][events][user_added]" name="edituserprefsform[notifications]['.$provider.'][events][user_added]"';
             if ($edituserprefsform['notifications'][$provider]['events']['user_added']) {
                 echo 'checked="checked"';
             } // if
@@ -629,7 +609,7 @@ if (!$dialogembedded) { ?>
 
         if ($tplHelper->allowed(SpotSecurity::spotsec_send_notifications_types, 'newspots_for_filter')) {
             echo '<dt><label for="edituserprefsform[notifications]['.$provider.'][events][newspots_for_filter]">'._('Send message when an enabled filter has new spots available?').'</label></dt>'.PHP_EOL;
-            echo '<dd><input type="checkbox" name="edituserprefsform[notifications]['.$provider.'][events][newspots_for_filter]"';
+            echo '<dd><input type="checkbox" id="edituserprefsform[notifications]['.$provider.'][events][newspots_for_filter]" name="edituserprefsform[notifications]['.$provider.'][events][newspots_for_filter]"';
             if ($edituserprefsform['notifications'][$provider]['events']['newspots_for_filter']) {
                 echo 'checked="checked"';
             } // if

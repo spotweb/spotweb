@@ -64,7 +64,7 @@ function initFilterEditor($form) {
         if (countRequest) {
             countRequest.abort();
         }
-        $count.addClass('busy').text("<t>Counting spots…</t>");
+        $count.addClass('busy').text((window.spotwebText && spotwebText['Counting spots…']) || 'Counting spots…');
 
         countRequest = $.ajax({
             type: 'POST',
@@ -80,7 +80,7 @@ function initFilterEditor($form) {
                 $count.removeClass('busy');
                 if (data && data.result === 'success') {
                     var n = data.data.count;
-                    $count.text((n === 1 ? "<t>Matches 1 spot</t>" : "<t>Matches %d spots</t>").replace('%d', novaFormatNumber(n)));
+                    $count.text((n === 1 ? "<t>Matches 1 spot</t>" : "<t>Matches %d spots</t>").replace('%d', formatNumber(n)));
                 } else {
                     $count.text('');
                 }
@@ -157,11 +157,6 @@ function openFilterEditor(filterId, parentId) {
 
     openDialog('editfilterdialogdiv', title, url, null, 'autoclose', function() { refreshTab('edituserpreferencetabs'); }, null);
     return false;
-}
-
-function novaFormatNumber(n) {
-    var sep = (window.spotwebText && spotwebText.thousandsSeparator) || ',';
-    return String(n).replace(/\B(?=(\d{3})+(?!\d))/g, sep);
 }
 
 // Preferences > Filters: copy a filter (with its sub-filters) to right after itself

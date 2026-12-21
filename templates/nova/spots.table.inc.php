@@ -71,9 +71,9 @@
 <?php if ($show_nzb_button) { ?>
 							<th class='nzb'> <?php echo _('NZB'); ?> </th>
 <?php } ?>
-<?php if ($show_multinzb_checkbox && !count($spots) == 0) { ?>
+<?php if ($show_multinzb_checkbox && count($spots) > 0) { ?>
 							<th class='multinzb'> 
-								<input type='checkbox' name='checkall' onclick='toggleAllMultiNzb();'>
+								<input type='checkbox' name='checkall' onclick='toggleAllMultiNzb();' aria-label='<?php echo htmlspecialchars(_('Select all for download'), ENT_QUOTES); ?>'>
 							</th>
 <?php } ?>						
 <?php $nzbHandlingTmp = $currentSession['user']['prefs']['nzbhandling'];
@@ -117,36 +117,13 @@ if ($nzbHandlerPrefsUrl !== '' && (!$tplHelper->allowed(SpotSecurity::spotsec_do
         } // foreach
 
         if ($settings->get('imageover_subcats') > 0) {
-            $catMap['image'] = '<center><br><img src="?page=getimage&messageid='.$spot['messageid'].'&image[height]=260&image[width]=130" height="175px" width="auto"></center>';
+            $catMap['image'] = '<center><br><img src="?page=getimage&messageid='.urlencode($spot['messageid']).'&image[height]=260&image[width]=130" height="175px" width="auto"></center>';
         }
-        $catData = json_encode($catMap);
+        $catData = json_encode($catMap, JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_TAG | JSON_HEX_AMP);
 
-        if ($spot['rating'] == 0) {
-            $rating = '';
-        } elseif ($spot['rating'] > 0) {
-            $rating = '<span class="rating" title="'.sprintf(ngettext('This spot has %d star', 'This spot has %d stars', $spot['rating']), $spot['rating']).'"><span style="width:'.$spot['rating'] * 10 .'%;"></span></span>';
-        }
-
-        if ($tplHelper->isModerated($spot)) {
-            $markSpot = '<span class="markSpot" title="'._('This spot is moderated').'">!</span>';
-        } else {
-            $markSpot = '';
-        }
-
-        $reportSpam = '';
-        if ($show_spamreports && $spot['reportcount'] > 0 && $spot['reportcount'] >= $minimum_spamreports) {
-            if ($spot['reportcount'] == 1) {
-                $reportSpamClass = ' grey';
-            } elseif ($spot['reportcount'] >= 2 && $spot['reportcount'] < 4) {
-                $reportSpamClass = ' orange';
-            } elseif ($spot['reportcount'] >= 4 && $spot['reportcount'] < 6) {
-                $reportSpamClass = ' darkorange';
-            } elseif ($spot['reportcount'] >= 6) {
-                $reportSpamClass = ' red';
-            }
-
-            $reportSpam = '<span class="reportedSpam'.$reportSpamClass.'" title="'.sprintf(ngettext('There is %d spamreport found for this spot', 'There are %d spamreports found for this spot', $spot['reportcount']), $spot['reportcount']).'"><span>'.$spot['reportcount'].'</span></span>';
-        }
+        $rating = $tplHelper->spotRatingMarker($spot);
+        $markSpot = $tplHelper->spotModeratedMarker($spot);
+        $reportSpam = $tplHelper->spotSpamMarker($spot, $show_spamreports, $minimum_spamreports);
 
         echo "\t\t\t\t\t\t\t";
         echo "<tr class='".$tplHelper->cat2CssClass($spot);
@@ -165,181 +142,97 @@ if ($nzbHandlerPrefsUrl !== '' && (!$tplHelper->allowed(SpotSecurity::spotsec_do
         } // if
         echo "'>";
 
-        if ($settings->get('highlight') > 0 and $spot['commentcount'] >= $settings->get('highcount')) {
-            echo "<td class='category'><a href='".$spot['caturl']."' title=\"".sprintf(_("Go to category '%s'"), $spot['catshortdesc']).'">'.$spot['catshortdesc'].'</a></td>'.
-        "<td class='title ".'hg1'.' '.$newSpotClass.' '.$tipTipClass."'><a data-cats='".$catData."' onclick='openSpot(this,\"".$spot['spoturl']."\")' href='".$spot['spoturl']."' title=\"".$spot['title']."\" class='spotlink'>".'<span class="t">'.$spot['title'].'</span>'.$reportSpam.$markSpot.$rating.'</a></td>';
+        // Spots with many comments: highlighted cells (hg1)
+        $highlight = ($settings->get('highlight') > 0 && $spot['commentcount'] >= $settings->get('highcount'));
+        $hg = $highlight ? ' hg1' : '';
+        $hgFull = $highlight ? ' hg1 '.$newSpotClass.' '.$tipTipClass : '';
 
-            if ($show_editspot_button) {
-                echo "<td class='editspot ".'hg1'.' '.$newSpotClass.' '.$tipTipClass."'>";
-                echo "<a href='".$tplHelper->makeEditSpotUrl($spot, 'edit')."' onclick=\"return openDialog('editdialogdiv', '"._('Edit spot')."', '?page=editspot&amp;messageid=".urlencode($spot['messageid'])."', null, 'autoclose', function() { window.location.reload(); }, null);\" title='"._('Edit spot')."'><span class='ui-icon ui-icon-pencil'></span></a>";
-                echo '</td>';
-            } // if
+        echo "<td class='category'><a href='".$spot['caturl']."' title=\"".sprintf(_("Go to category '%s'"), $spot['catshortdesc']).'">'.$spot['catshortdesc'].'</a></td>'.
+    "<td class='title".$hg.' '.$newSpotClass.' '.$tipTipClass."'><a data-cats='".$catData."' onclick='openSpot(this,\"".$spot['spoturl']."\")' href='".$spot['spoturl']."' title=\"".$spot['title']."\" class='spotlink'>".'<span class="t">'.$spot['title'].'</span>'.$reportSpam.$markSpot.$rating.'</a></td>';
 
-            if ($show_watchlist_button) {
-                echo "<td class='watch ".'hg1'.' '.$newSpotClass.' '.$tipTipClass."'>";
-                echo "<a class='remove watchremove_".$spot['id']."' onclick=\"toggleWatchSpot('".$spot['messageid']."','remove',".$spot['id'].')"';
-                if (!$spot['isbeingwatched']) {
-                    echo " style='display: none;'";
-                }
-                echo " title='"._('Delete from watchlist (w)')."'> </a>";
-                echo "<a class='add watchadd_".$spot['id']."' onclick=\"toggleWatchSpot('".$spot['messageid']."','add',".$spot['id'].')"';
-                if ($spot['isbeingwatched']) {
-                    echo " style='display: none;'";
-                }
-                echo " title='"._('Add to watchlist (w)')."'> </a>";
-                echo '</td>';
+        if ($show_editspot_button) {
+            echo "<td class='editspot".$hgFull."'>";
+            echo "<a href='".$tplHelper->makeEditSpotUrl($spot, 'edit')."' onclick=\"return openDialog('editdialogdiv', '"._('Edit spot')."', '?page=editspot&amp;messageid=".urlencode($spot['messageid'])."', null, 'autoclose', function() { window.location.reload(); }, null);\" title='"._('Edit spot')."'><span class='ui-icon ui-icon-pencil'></span></a>";
+            echo '</td>';
+        } // if
+
+        if ($show_watchlist_button) {
+            echo "<td class='watch".$hgFull."'>";
+            echo "<a role='button' tabindex='0' class='remove watchremove_".$spot['id']."' onclick=\"toggleWatchSpot('".$spot['messageid']."','remove',".$spot['id'].')"';
+            if (!$spot['isbeingwatched']) {
+                echo " style='display: none;'";
             }
-
-            if ($show_comments) {
-                echo "<td class='comments ".'hg1'.' '.$newSpotClass.' '.$tipTipClass."'><a onclick='openSpot(this,\"".$spot['spoturl']."#comments\")' class='spotlink' href='".$spot['spoturl']."#comments' title=\"".sprintf(_("%d comments on '%s'"), $spot['commentcount'], $spot['title']).'">'.$commentCountValue.'</a></td>';
-            } // if
-
-            if ($spot['idtype'] == 2) {
-                $markSpot = '<span class="markGreen" title="'._('Whitelisted spotter').'">W</span>';
+            echo " title='"._('Delete from watchlist (w)')."'> </a>";
+            echo "<a role='button' tabindex='0' class='add watchadd_".$spot['id']."' onclick=\"toggleWatchSpot('".$spot['messageid']."','add',".$spot['id'].')"';
+            if ($spot['isbeingwatched']) {
+                echo " style='display: none;'";
             }
-
-            if ($spot['idtype'] == 1) {
-                $markSpot = '<span class="markSpot" title="'._('Blacklisted spotter').'">B</span>';
-            }
-            echo "<td class='genre ".'hg1'."'><a href='".$spot['subcaturl']."' title='".sprintf(_('Search spot in category %s'), $spot['catdesc'])."'>".$spot['catdesc'].'</a></td>'.
-             "<td class='poster ".'hg1'."'><a href='".$spot['posterurl']."' title='".sprintf(_('Search spot from %s'), $spot['poster'])."'>".$markSpot.$spot['poster'].'</a></td>'.
-             "<td class='date ".'hg1'."' title='".$dateTitleText."'>".$tplHelper->formatDate($spot['stamp'], 'spotlist').'</td>';
-
-            if ($show_filesize) {
-                echo "<td class='filesize ".'hg1'."'>".$tplHelper->format_size($spot['filesize']).'</td>';
-            }
-
-            // only display the NZB button from 24 nov or later
-            if ($spot['stamp'] > 1290578400) {
-                if ($show_nzb_button) {
-                    $nzbTitle = _('Download NZB').($spot['hasbeendownloaded'] ? ' '._('(this spot has already been downloaded)') : '').' (n)';
-                    echo "<td class='nzb ".'hg1'.' '.$newSpotClass.' '.$tipTipClass."'><a href='".$tplHelper->makeNzbUrl($spot)."' title='".htmlspecialchars($nzbTitle, ENT_QUOTES)."' class='nzb".($spot['hasbeendownloaded'] ? ' downloaded' : '')."'>NZB</a></td>";
-                } // if
-
-                if ($show_multinzb_checkbox) {
-                    $multispotid = htmlspecialchars($spot['messageid']);
-                    echo "<td class='multinzb ".'hg1'.' '.$newSpotClass.' '.$tipTipClass."'>";
-                    echo "<input onclick='multinzb()' type='checkbox' value='".$multispotid."'>";
-                    echo '</td>';
-                } // if
-
-                if ($show_nzbhandler_button) {
-                    if ($spot['hasbeendownloaded']) {
-                        $downloadedClass = ' succes';
-                    } else {
-                        $downloadedClass = '';
-                    }
-                    echo "<td class='sabnzbd ".'hg1'.' '.$newSpotClass.' '.$tipTipClass."'>";
-                    if (!empty($spot['sabnzbdurl'])) {
-                        $sabTitle = $spot['hasbeendownloaded'] ? _('Add NZB to SABnzbd queue (you already downloaded this spot) (s)') : _('Add NZB to SABnzbd queue (s)');
-                        echo "<a onclick=\"downloadSabnzbd('".$spot['id']."','".$spot['sabnzbdurl']."','".$spot['nzbhandlertype']."')\" class='sab_".$spot['id']." sabnzbd-button".$downloadedClass."' title='".$sabTitle."'> </a>";
-                    } elseif ($nzbHandlerPrefsUrl !== '') {
-                        echo "<a href='".$nzbHandlerPrefsUrl."' onclick=\"return promptNzbHandlerSetup(event, this.href)\" class='sabnzbd-button unconfigured' title='".$configureNzbHandlerTitle."' aria-label='".$configureNzbHandlerTitle."'> </a>";
-                    }
-                    echo '</td>';
-                } // if
-            } else {
-                if ($show_nzb_button) {
-                    echo "<td class='nzb ".'hg1'.' '.$newSpotClass.' '.$tipTipClass."'> &nbsp; </td>";
-                } // if
-
-                if ($show_multinzb_checkbox) {
-                    echo "<td class='multinzb ".'hg1'.' '.$newSpotClass.' '.$tipTipClass."'> &nbsp; </td>";
-                }
-
-                // keep the NZB handler column aligned for spots without an NZB
-                if ($show_nzbhandler_button) {
-                    echo "<td class='sabnzbd ".'hg1'.' '.$newSpotClass.' '.$tipTipClass."'> &nbsp; </td>";
-                } // if
-            } // else
-        } else {
-            echo "<td class='category'><a href='".$spot['caturl']."' title=\"".sprintf(_("Go to category '%s'"), $spot['catshortdesc']).'">'.$spot['catshortdesc'].'</a></td>'.
-        "<td class='title ".$newSpotClass.' '.$tipTipClass."'><a data-cats='".$catData."' onclick='openSpot(this,\"".$spot['spoturl']."\")' href='".$spot['spoturl']."' title=\"".$spot['title']."\" class='spotlink'>".'<span class="t">'.$spot['title'].'</span>'.$reportSpam.$markSpot.$rating.'</a></td>';
-
-            if ($show_editspot_button) {
-                echo "<td class='editspot'>";
-                echo "<a href='".$tplHelper->makeEditSpotUrl($spot, 'edit')."' onclick=\"return openDialog('editdialogdiv', '"._('Edit spot')."', '?page=editspot&amp;messageid=".urlencode($spot['messageid'])."', null, 'autoclose', function() { window.location.reload(); }, null);\" title='"._('Edit spot')."'><span class='ui-icon ui-icon-pencil'></span></a>";
-                echo '</td>';
-            } // if
-
-            if ($show_watchlist_button) {
-                echo "<td class='watch'>";
-                echo "<a class='remove watchremove_".$spot['id']."' onclick=\"toggleWatchSpot('".$spot['messageid']."','remove',".$spot['id'].')"';
-                if (!$spot['isbeingwatched']) {
-                    echo " style='display: none;'";
-                }
-                echo " title='"._('Delete from watchlist (w)')."'> </a>";
-                echo "<a class='add watchadd_".$spot['id']."' onclick=\"toggleWatchSpot('".$spot['messageid']."','add',".$spot['id'].')"';
-                if ($spot['isbeingwatched']) {
-                    echo " style='display: none;'";
-                }
-                echo " title='"._('Add to watchlist (w)')."'> </a>";
-                echo '</td>';
-            }
-
-            if ($show_comments) {
-                echo "<td class='comments'><a onclick='openSpot(this,\"".$spot['spoturl']."#comments\")' class='spotlink' href='".$spot['spoturl']."#comments' title=\"".sprintf(_("%d comments on '%s'"), $spot['commentcount'], $spot['title']).'">'.$commentCountValue.'</a></td>';
-            } // if
-
-            if ($spot['idtype'] == 2) {
-                $markSpot = '<span class="markGreen" title="'._('Whitelisted spotter').'">W</span>';
-            }
-
-            if ($spot['idtype'] == 1) {
-                $markSpot = '<span class="markSpot" title="'._('Blacklisted spotter').'">B</span>';
-            }
-            echo "<td class='genre'><a href='".$spot['subcaturl']."' title='".sprintf(_('Search spot in category %s'), $spot['catdesc'])."'>".$spot['catdesc'].'</a></td>'.
-             "<td class='poster'><a href='".$spot['posterurl']."' title='".sprintf(_('Search spot from %s'), $spot['poster'])."'>".$markSpot.$spot['poster'].'</a></td>'.
-             "<td class='date' title='".$dateTitleText."'>".$tplHelper->formatDate($spot['stamp'], 'spotlist').'</td>';
-
-            if ($show_filesize) {
-                echo "<td class='filesize'>".$tplHelper->format_size($spot['filesize']).'</td>';
-            }
-
-            // only display the NZB button from 24 nov or later
-            if ($spot['stamp'] > 1290578400) {
-                if ($show_nzb_button) {
-                    $nzbTitle = _('Download NZB').($spot['hasbeendownloaded'] ? ' '._('(this spot has already been downloaded)') : '').' (n)';
-                    echo "<td class='nzb'><a href='".$tplHelper->makeNzbUrl($spot)."' title='".htmlspecialchars($nzbTitle, ENT_QUOTES)."' class='nzb".($spot['hasbeendownloaded'] ? ' downloaded' : '')."'>NZB</a></td>";
-                } // if
-
-                if ($show_multinzb_checkbox) {
-                    $multispotid = htmlspecialchars($spot['messageid']);
-                    echo "<td class='multinzb'>";
-                    echo "<input onclick='multinzb()' type='checkbox' value='".$multispotid."'>";
-                    echo '</td>';
-                } // if
-
-                if ($show_nzbhandler_button) {
-                    if ($spot['hasbeendownloaded']) {
-                        $downloadedClass = ' succes';
-                    } else {
-                        $downloadedClass = '';
-                    }
-                    echo "<td class='sabnzbd'>";
-                    if (!empty($spot['sabnzbdurl'])) {
-                        $sabTitle = $spot['hasbeendownloaded'] ? _('Add NZB to SABnzbd queue (you already downloaded this spot) (s)') : _('Add NZB to SABnzbd queue (s)');
-                        echo "<a onclick=\"downloadSabnzbd('".$spot['id']."','".$spot['sabnzbdurl']."','".$spot['nzbhandlertype']."')\" class='sab_".$spot['id']." sabnzbd-button".$downloadedClass."' title='".$sabTitle."'> </a>";
-                    } elseif ($nzbHandlerPrefsUrl !== '') {
-                        echo "<a href='".$nzbHandlerPrefsUrl."' onclick=\"return promptNzbHandlerSetup(event, this.href)\" class='sabnzbd-button unconfigured' title='".$configureNzbHandlerTitle."' aria-label='".$configureNzbHandlerTitle."'> </a>";
-                    }
-                    echo '</td>';
-                } // if
-            } else {
-                if ($show_nzb_button) {
-                    echo "<td class='nzb'> &nbsp; </td>";
-                } // if
-
-                if ($show_multinzb_checkbox) {
-                    echo "<td class='multinzb'> &nbsp; </td>";
-                }
-
-                // keep the NZB handler column aligned for spots without an NZB
-                if ($show_nzbhandler_button) {
-                    echo "<td class='sabnzbd'> &nbsp; </td>";
-                } // if
-            } // else
+            echo " title='"._('Add to watchlist (w)')."'> </a>";
+            echo '</td>';
         }
+
+        if ($show_comments) {
+            echo "<td class='comments".$hgFull."'><a onclick='openSpot(this,\"".$spot['spoturl']."#comments\")' class='spotlink' href='".$spot['spoturl']."#comments' title=\"".sprintf(_("%d comments on '%s'"), $spot['commentcount'], $spot['title']).'">'.$commentCountValue.'</a></td>';
+        } // if
+
+        if ($spot['idtype'] == 2) {
+            $markSpot = '<span class="markGreen" title="'._('Whitelisted spotter').'">W</span>';
+        }
+
+        if ($spot['idtype'] == 1) {
+            $markSpot = '<span class="markSpot" title="'._('Blacklisted spotter').'">B</span>';
+        }
+        echo "<td class='genre".$hg."'><a href='".$spot['subcaturl']."' title='".sprintf(_('Search spot in category %s'), $spot['catdesc'])."'>".$spot['catdesc'].'</a></td>'.
+         "<td class='poster".$hg."'><a href='".$spot['posterurl']."' title='".sprintf(_('Search spot from %s'), $spot['poster'])."'>".$markSpot.$spot['poster'].'</a></td>'.
+         "<td class='date".$hg."' title='".$dateTitleText."'>".$tplHelper->formatDate($spot['stamp'], 'spotlist').'</td>';
+
+        if ($show_filesize) {
+            echo "<td class='filesize".$hg."'>".$tplHelper->format_size($spot['filesize']).'</td>';
+        }
+
+        // only display the NZB button from 24 nov or later
+        if ($spot['stamp'] > 1290578400) {
+            if ($show_nzb_button) {
+                $nzbTitle = _('Download NZB').($spot['hasbeendownloaded'] ? ' '._('(this spot has already been downloaded)') : '').' (n)';
+                echo "<td class='nzb".$hgFull."'><a href='".$tplHelper->makeNzbUrl($spot)."' title='".htmlspecialchars($nzbTitle, ENT_QUOTES)."' class='nzb".($spot['hasbeendownloaded'] ? ' downloaded' : '')."'>NZB</a></td>";
+            } // if
+
+            if ($show_multinzb_checkbox) {
+                $multispotid = htmlspecialchars($spot['messageid']);
+                echo "<td class='multinzb".$hgFull."'>";
+                echo "<input onclick='multinzb()' type='checkbox' value='".$multispotid."' aria-label='".htmlspecialchars(_('Select for download'), ENT_QUOTES)."'>";
+                echo '</td>';
+            } // if
+
+            if ($show_nzbhandler_button) {
+                if ($spot['hasbeendownloaded']) {
+                    $downloadedClass = ' succes';
+                } else {
+                    $downloadedClass = '';
+                }
+                echo "<td class='sabnzbd".$hgFull."'>";
+                if (!empty($spot['sabnzbdurl'])) {
+                    $sabTitle = $spot['hasbeendownloaded'] ? _('Add NZB to SABnzbd queue (you already downloaded this spot) (s)') : _('Add NZB to SABnzbd queue (s)');
+                    echo "<a role='button' tabindex='0' onclick=\"downloadSabnzbd('".$spot['id']."','".$spot['sabnzbdurl']."','".$spot['nzbhandlertype']."')\" class='sab_".$spot['id']." sabnzbd-button".$downloadedClass."' title='".$sabTitle."'> </a>";
+                } elseif ($nzbHandlerPrefsUrl !== '') {
+                    echo "<a href='".$nzbHandlerPrefsUrl."' onclick=\"return promptNzbHandlerSetup(event, this.href)\" class='sabnzbd-button unconfigured' title='".$configureNzbHandlerTitle."' aria-label='".$configureNzbHandlerTitle."'> </a>";
+                }
+                echo '</td>';
+            } // if
+        } else {
+            if ($show_nzb_button) {
+                echo "<td class='nzb".$hgFull."'> &nbsp; </td>";
+            } // if
+
+            if ($show_multinzb_checkbox) {
+                echo "<td class='multinzb".$hgFull."'> &nbsp; </td>";
+            }
+
+            // keep the NZB handler column aligned for spots without an NZB
+            if ($show_nzbhandler_button) {
+                echo "<td class='sabnzbd".$hgFull."'> &nbsp; </td>";
+            } // if
+        } // else
 
         echo "</tr>\r\n";
     }

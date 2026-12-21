@@ -58,7 +58,7 @@ function openDialog(divid, title, url, buttonClick, successAction, closeCb, open
     if (!buttonClick) {
         var buttonClick = function() {
             // this is the clicked button; serialize() leaves it out
-            var formdata = $(this).attr("name") + "=" + $(this).val();
+            var formdata = encodeURIComponent($(this).attr("name")) + "=" + encodeURIComponent($(this).val());
             formdata = $(this.form).serialize() + "&" + formdata;
 
             // Busy until the answer is in, so a slow request isn't sent twice
@@ -110,13 +110,13 @@ function openDialog(divid, title, url, buttonClick, successAction, closeCb, open
                         var $formerrors = $dialdiv.find("ul.formerrors");
                         $formerrors.empty();
                         $.each(data.errors, function(key, val) {
-                            $formerrors.append("<li>" + val + "</li>");
+                            $formerrors.append($("<li></li>").append(messageNodes(val)));
                         }); // each
 
                         var $forminfo = $dialdiv.find("ul.forminformation");
                         $forminfo.empty();
                         $.each(data.info, function(key, val) {
-                            $forminfo.append("<li>" + val + "</li>");
+                            $forminfo.append($("<li></li>").append(messageNodes(val)));
                         }); // each
                     } // if post was not successful
                 }, // success()
@@ -160,7 +160,10 @@ function openDialog(divid, title, url, buttonClick, successAction, closeCb, open
                 positionDialogAboveToolbar();
 
                 return false;
-            } // success function
+            }, // success function
+            error: function(xhr) {
+                novaError(responseErrorText(xhr));
+            }
         }); // ajax call
     } // loadDialogContent
 
@@ -195,6 +198,14 @@ function novaToast(text, options) {
             .append($("<button type='button' class='toastClose'></button>").attr('aria-label', "<t>Close</t>").on('click', function () { $toast.remove(); }));
     } // if
     $toast.appendTo(document.body);
+}
+
+// A server message as text; only its <strong> is kept (some messages bold a user name)
+function messageNodes(html) {
+    var body = new DOMParser().parseFromString('<body>' + html, 'text/html').body;
+    return $.map(body.childNodes, function (node) {
+        return (node.nodeName === 'STRONG') ? $('<strong></strong>').text(node.textContent)[0] : document.createTextNode(node.textContent);
+    });
 }
 
 // Errors as a toast instead of an alert()

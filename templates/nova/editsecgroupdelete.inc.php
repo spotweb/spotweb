@@ -7,7 +7,7 @@
 		<form class="editsecgroupform" name="editsecgroupform" action="<?php echo $tplHelper->makeEditSecGroupAction(); ?>" method="post">
 			<input type="hidden" name="editsecgroupform[xsrfid]" value="<?php echo $tplHelper->generateXsrfCookie('editsecgroupform'); ?>">
 <?php            if (isset($http_referer)) { ?>
-    			<input type="hidden" name="editsecgroupform[http_referer]" value="<?php echo $http_referer; ?>">
+    			<input type="hidden" name="editsecgroupform[http_referer]" value="<?php echo htmlspecialchars((string) $http_referer, ENT_QUOTES, 'UTF-8'); ?>">
 <?php             } ?>
 			<input type="hidden" name="groupid" value="<?php echo $securitygroup['id']; ?>">
 

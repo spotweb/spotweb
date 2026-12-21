@@ -395,7 +395,7 @@
             _options();
             $(_load);
         }
-        $(window).bind('popstate', _popstate).bind('unload', _unload);
+        $(window).bind('popstate', _popstate); // no 'unload': deprecated in browsers, the page goes away anyway
 
         return {
             bind: function(type, data, fn) {

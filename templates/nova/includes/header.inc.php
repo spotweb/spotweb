@@ -2,6 +2,7 @@
 <html lang="<?php echo $tplHelper->getHtmlLang(); ?>"<?php echo $tplHelper->getHtmlStyleAttributes(); ?>>
 	<head>
 		<meta http-equiv='Content-Type' content='text/html; charset=utf-8'>
+		<meta name="viewport" content="width=device-width, initial-scale=1">
 		<title>SpotWeb - <?php echo htmlspecialchars((string) $pagetitle, ENT_QUOTES, 'UTF-8', false); ?></title>
 		<meta name="generator" content="SpotWeb v<?php echo SPOTWEB_VERSION; ?>">
 <?php if ($settings->get('deny_robots')) {
@@ -18,13 +19,12 @@
             'Cards' => _('Cards'), 'Table' => _('Table'), 'View' => _('View'), 'Appearance' => _('Appearance'),
             'Style' => _('Style'), 'Mode' => _('Mode'), 'Light' => _('Light'), 'Dark' => _('Dark'), 'Auto' => _('Auto'),
             'Menu' => _('Menu'), 'Search' => _('Search'), 'Saving…' => _('Saving…'),
-            'Load more' => _('Load more'), 'Loading…' => _('Loading…'), 'Searching…' => _('Searching…'),
+            'Load more' => _('Load more'), 'Loading…' => _('Loading…'), 'Searching…' => _('Searching…'), 'Counting spots…' => _('Counting spots…'),
             'Lavender, violet-pink gradient' => _('Lavender, violet-pink gradient'),
             'Neutral grey, one blue accent' => _('Neutral grey, one blue accent'),
             'Monospace, phosphor green' => _('Monospace, phosphor green'),
             'Poster cards, sunset gradient' => _('Poster cards, sunset gradient'),
             'Black and white, few accents' => _('Black and white, few accents'),
-            'thousandsSeparator' => $tplHelper->getNumberSeparators()[1],
         ], JSON_HEX_TAG | JSON_UNESCAPED_UNICODE); ?>;
 		// Guards for legacy globals some plugins expect
 		try { if (typeof window.templates === 'undefined') { window.templates = {}; } } catch (e) { }

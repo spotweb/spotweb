@@ -1,6 +1,6 @@
 function sabBaseURL() {
     var apikey = $("div.sabnzbdPanel input.apikey").val();
-    return createBaseURL()+'?page=nzbhandlerapi&nzbhandlerapikey='+apikey;
+    return createBaseURL()+'?page=nzbhandlerapi&nzbhandlerapikey='+encodeURIComponent(apikey);
 }
 
 function sabActions(start,limit,action,slot) {
@@ -8,17 +8,17 @@ function sabActions(start,limit,action,slot) {
     var url = null;
 
     if(action == 'pause') {
-        url = baseURL+'&action=pause&id='+slot;
+        url = baseURL+'&action=pause&id='+encodeURIComponent(slot);
     } else if(action == 'resume') {
-        url = baseURL+'&action=resume&id='+slot;
+        url = baseURL+'&action=resume&id='+encodeURIComponent(slot);
     } else if(action == 'speedlimit') {
         url = baseURL+'&action=setspeedlimit&limit='+encodeURIComponent(sabSpeedLimitValue());
     } else if(action == 'up') {
-        url = baseURL+'&action=moveup&id='+slot;
+        url = baseURL+'&action=moveup&id='+encodeURIComponent(slot);
     } else if(action == 'down') {
-        url = baseURL+'&action=movedown&id='+slot;
+        url = baseURL+'&action=movedown&id='+encodeURIComponent(slot);
     } else if(action == 'delete') {
-        url = baseURL+'&action=delete&id='+slot;
+        url = baseURL+'&action=delete&id='+encodeURIComponent(slot);
     } else if(action == 'pausequeue') {
         url = baseURL+'&action=pausequeue';
     } else if(action == 'category') {
@@ -73,7 +73,7 @@ function sabLoadCategories() {
     var $sel = $(".sabStatusBar select[name=sabCategory]");
     if (!$sel.length || sabCategoriesLoaded) { return; }
     $.getJSON(sabBaseURL() + '&action=getcategories', function (json) {
-        if (!json || !$.isArray(json.categories)) { return; }
+        if (!json || !Array.isArray(json.categories)) { return; }
         sabCategoriesLoaded = true;
         sabCategoriesList = $.map(json.categories, function (c) { return String(c); });
         if (sabBarOpen()) { updateSabPanel(1, SAB_QUEUE_LIMIT); }
@@ -101,10 +101,14 @@ $(function () {
 });
 
 // Download-client status bar, a second row under the toolbar
-var sabSpeedHistory = [];
+var sabSpeedHistory = []; // {t: time, v: bytes/s}
 var sabTimer = null;
 var SAB_INTERVAL = 5000;
-var SAB_SAMPLES = 24; // two minutes
+var SAB_WINDOW = 120000; // the graph shows the last two minutes
+var SAB_GAP = SAB_INTERVAL * 2.5; // samples further apart were not measured in between: the line breaks
+var SAB_RETRY = [5000, 10000, 30000, 60000]; // while the client can't be reached
+var sabFailures = 0;
+var sabPaused = null; // [start, limit] of the update skipped while the tab was hidden
 var SAB_QUEUE_LIMIT = 5;
 
 function sabFormatSpeed(bytesPerSec) {
@@ -137,34 +141,52 @@ function drawGraph() {
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     ctx.clearRect(0, 0, cssW, cssH);
 
-    var data = sabSpeedHistory.slice(-SAB_SAMPLES);
-    var max = Math.max.apply(null, data.concat([1024]));
-    canvas.title = '<t>Last 2 minutes</t>: max ' + sabFormatSpeed(max);
+    var now = Date.now();
+    var data = sabSpeedHistory.filter(function (s) { return s.t >= now - SAB_WINDOW; });
+    var max = Math.max.apply(null, data.map(function (s) { return s.v; }).concat([1024]));
+    canvas.title = '<t>Last 2 minutes</t>: <t>max</t> ' + sabFormatSpeed(max);
     if (data.length < 2) { return; }
 
     var accent = getComputedStyle(canvas).getPropertyValue('--accent').trim() || '#2457D6';
     var pad = 2, w = cssW - pad * 2, h = cssH - pad * 2;
-    var step = w / (SAB_SAMPLES - 1);
-    var x0 = pad + w - (data.length - 1) * step;
-    var pts = data.map(function (v, i) { return [x0 + i * step, pad + h - (v / max) * h]; });
+    // Placed by time; a gap in the measurements starts a new segment
+    var segments = [], seg = null;
+    data.forEach(function (s, i) {
+        if (!seg || s.t - data[i - 1].t > SAB_GAP) { seg = []; segments.push(seg); }
+        seg.push([pad + w - ((now - s.t) / SAB_WINDOW) * w, pad + h - (s.v / max) * h]);
+    });
 
     var grad = ctx.createLinearGradient(0, pad, 0, pad + h);
-    grad.addColorStop(0, accent + '55');
-    grad.addColorStop(1, accent + '00');
-    ctx.beginPath();
-    ctx.moveTo(pts[0][0], pad + h);
-    pts.forEach(function (p) { ctx.lineTo(p[0], p[1]); });
-    ctx.lineTo(pts[pts.length - 1][0], pad + h);
-    ctx.closePath();
-    ctx.fillStyle = grad;
-    ctx.fill();
+    // Normalised by the canvas, so an accent written as rgb() or #abc also works
+    ctx.fillStyle = accent;
+    var hex = /^#[0-9a-f]{6}$/i.test(ctx.fillStyle) ? ctx.fillStyle : '#2457D6';
+    grad.addColorStop(0, hex + '55');
+    grad.addColorStop(1, hex + '00');
 
-    ctx.beginPath();
-    pts.forEach(function (p, i) { if (i) { ctx.lineTo(p[0], p[1]); } else { ctx.moveTo(p[0], p[1]); } });
-    ctx.strokeStyle = accent;
-    ctx.lineWidth = 1.5;
-    ctx.lineJoin = 'round';
-    ctx.stroke();
+    segments.forEach(function (pts) {
+        if (pts.length < 2) {
+            // A lone measurement between two gaps: a dot
+            ctx.beginPath();
+            ctx.arc(pts[0][0], pts[0][1], 1.5, 0, 2 * Math.PI);
+            ctx.fillStyle = accent;
+            ctx.fill();
+            return;
+        }
+        ctx.beginPath();
+        ctx.moveTo(pts[0][0], pad + h);
+        pts.forEach(function (p) { ctx.lineTo(p[0], p[1]); });
+        ctx.lineTo(pts[pts.length - 1][0], pad + h);
+        ctx.closePath();
+        ctx.fillStyle = grad;
+        ctx.fill();
+
+        ctx.beginPath();
+        pts.forEach(function (p, i) { if (i) { ctx.lineTo(p[0], p[1]); } else { ctx.moveTo(p[0], p[1]); } });
+        ctx.strokeStyle = accent;
+        ctx.lineWidth = 1.5;
+        ctx.lineJoin = 'round';
+        ctx.stroke();
+    });
 }
 
 function sabBarOpen() {
@@ -186,6 +208,7 @@ function toggleSabBar(open) {
     } else {
         sabShowQueue(false);
         if (sabTimer) { clearTimeout(sabTimer); }
+        sabPaused = null;
     }
 }
 
@@ -206,21 +229,45 @@ $(function () {
     var stored = null;
     try { stored = localStorage.getItem('spotweb_sabbar'); } catch (e) {}
     if (stored === '1') { toggleSabBar(true); }
+
+    // No polling in a hidden tab; catch up as soon as it is visible again
+    $(document).on('visibilitychange', function () {
+        if (document.hidden || !sabPaused) { return; }
+        var args = sabPaused;
+        sabPaused = null;
+        if (sabBarOpen()) { updateSabPanel(args[0], args[1]); }
+    });
 });
 
 function sabScheduleUpdate(start, limit) {
     if (sabTimer) { clearTimeout(sabTimer); }
+    var delay = sabFailures ? SAB_RETRY[Math.min(sabFailures, SAB_RETRY.length) - 1] : SAB_INTERVAL;
     sabTimer = setTimeout(function () {
         if (!sabBarOpen()) { return; }
+        if (document.hidden) { sabPaused = [start, limit]; return; }
         if ($(".sabLimit input, .sabLimit select, .sabCat select, select.sabItemCat").is(":focus")) { sabScheduleUpdate(start, limit); return; }
         updateSabPanel(start, limit);
-    }, SAB_INTERVAL);
+    }, delay);
+}
+
+var sabStatusSeq = 0;
+
+function sabShowUnreachable(start, limit) {
+    sabFailures++;
+    $("div.sabStatusBar").attr('data-state', 'error');
+    $("div.sabStatusBar .sabState").attr('data-state', 'error').text('<t>Cannot reach the download client</t>');
+    sabScheduleUpdate(start, limit);
 }
 
 function updateSabPanel(start, limit) {
     var url = sabBaseURL() + '&action=getstatus';
+    // Only the newest request counts: an older, slower answer must not undo a newer one
+    var seq = ++sabStatusSeq;
 
     $.getJSON(url, function (json) {
+        if (seq !== sabStatusSeq) { return; }
+        if (!json || !json.queue) { sabShowUnreachable(start, limit); return; }
+        sabFailures = 0;
         var queue = json.queue;
         var $bar = $("div.sabStatusBar");
 
@@ -228,7 +275,7 @@ function updateSabPanel(start, limit) {
         var stateKey = paused ? 'paused' : (queue.bytepersec > 0 ? 'downloading' : 'idle');
         $bar.attr('data-state', stateKey);
         // NZBVortex always reports 'Active', also when nothing is downloading
-        var stateText = (queue.status === 'Active' && stateKey === 'idle') ? 'Idle' : queue.status;
+        var stateText = (queue.status === 'Active' && stateKey === 'idle') ? '<t>Idle</t>' : queue.status;
         $bar.find('.sabState').attr('data-state', stateKey).text(stateText);
         $bar.find('.sabPause').attr('data-ready', 'true')
             .text(paused ? '<t>Resume</t>' : '<t>Pause</t>')
@@ -361,14 +408,17 @@ function updateSabPanel(start, limit) {
             }
         }
 
-        sabSpeedHistory.push(parseFloat(queue.bytepersec) || 0);
-        if (sabSpeedHistory.length > SAB_SAMPLES) { sabSpeedHistory.shift(); }
+        var sampleTime = Date.now();
+        var last = sabSpeedHistory[sabSpeedHistory.length - 1];
+        // An extra refresh right after a poll (e.g. after loading the categories) replaces that sample
+        if (last && sampleTime - last.t < 1000) { sabSpeedHistory.pop(); }
+        sabSpeedHistory.push({ t: sampleTime, v: parseFloat(queue.bytepersec) || 0 });
+        while (sabSpeedHistory.length && sabSpeedHistory[0].t < sampleTime - SAB_WINDOW) { sabSpeedHistory.shift(); }
         drawGraph();
 
         sabScheduleUpdate(start, limit);
     }).fail(function () {
-        $("div.sabStatusBar").attr('data-state', 'error');
-        $("div.sabStatusBar .sabState").attr('data-state', 'error').text('<t>Cannot reach the download client</t>');
-        sabScheduleUpdate(start, limit);
+        if (seq !== sabStatusSeq) { return; }
+        sabShowUnreachable(start, limit);
     });
 }
