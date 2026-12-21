@@ -2027,8 +2027,8 @@ msgstr "Terug"
 msgid "Back to overview"
 msgstr "Terug naar het overzicht"
 
-msgid "Black outlines, hard shadows"
-msgstr "Zwarte randen, harde schaduwen"
+msgid "Black and white, few accents"
+msgstr "Zwart en wit, weinig accenten"
 
 msgid "Blacklist"
 msgstr "Blacklist"
