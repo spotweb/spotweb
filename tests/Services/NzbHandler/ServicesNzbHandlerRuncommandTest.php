@@ -40,8 +40,8 @@ class ServicesNzbHandlerRuncommandTest extends TestCase
         ]);
 
         return new Services_NzbHandler_Runcommand($settings, [
-            'command' => $command,
-            'local_dir' => $directory,
+            'command'        => $command,
+            'local_dir'      => $directory,
             'prepare_action' => 'merge',
         ]);
     }
@@ -49,13 +49,13 @@ class ServicesNzbHandlerRuncommandTest extends TestCase
     private function spot()
     {
         return [
-            'title' => 'Test Title',
+            'title'    => 'Test Title',
             'category' => 0,
-            'subcata' => '',
-            'subcatb' => '',
-            'subcatc' => '',
-            'subcatd' => '',
-            'subcatz' => '',
+            'subcata'  => '',
+            'subcatb'  => '',
+            'subcatc'  => '',
+            'subcatd'  => '',
+            'subcatz'  => '',
         ];
     }
 
@@ -122,6 +122,7 @@ class ServicesNzbHandlerRuncommandTest extends TestCase
         $warning = null;
         set_error_handler(function ($severity, $message) use (&$warning) {
             $warning = $message;
+
             return true;
         }, E_WARNING);
 
