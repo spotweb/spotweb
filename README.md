@@ -92,6 +92,25 @@ Run `composer install` and `vendor/bin/phpunit --no-coverage` to run the tests. 
 
 Use Composer 2.9 or newer to block dependency updates affected by security advisories.
 
+## PHP formatting
+
+Install the separate developer tool once, then check or format the PHP files
+you changed:
+
+```sh
+composer install --working-dir=tools/php-style
+composer style-check -- path/to/file.php
+composer style-fix -- path/to/file.php
+```
+
+Multiple file paths can be supplied. Without paths, these commands scan the
+repository; `style-fix` modifies files. Run the formatter with PHP 8.1, the
+minimum supported version, to avoid introducing newer syntax.
+
+The local configuration approximates StyleCI's recommended preset and matches
+the recent StyleCI fixes. StyleCI dashboard settings can override its defaults,
+so its results may differ.
+
 ## Troubleshooting
 When a blank page appears instead of your Spotweb installation, this usually indicates a syntax error in `ownsettings.php` or `dbsettings.inc.php`, or a configuration error in the web server.
 
