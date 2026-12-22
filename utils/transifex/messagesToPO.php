@@ -7,11 +7,10 @@
  * -o: Treat the input as an old-format PO file.
  *
  * @category  Utility
- * @package   Spotweb
+ *
  * @author    James Stout <james@stouty.me>
  * @license   MIT https://github.com/spotweb/spotweb/blob/master/LICENSE
  */
-
 function messagesToPoHeader(): string
 {
     return <<<'EOF'
@@ -55,11 +54,13 @@ function convertMessagesToPo(string $inputFile, string $outputFile, bool $oldFor
 
     if (!is_readable($inputFile)) {
         fclose($handle);
+
         throw new RuntimeException("Cannot open $inputFile");
     }
     $lines = file($inputFile);
     if ($lines === false) {
         fclose($handle);
+
         throw new RuntimeException("Cannot open $inputFile");
     }
 
@@ -102,16 +103,19 @@ function parseAndWriteLine(string $line, $handle, string $outputFile): void
 
     if (strpos($line, '"Plural-Forms') === 0) {
         wrapFwrite($handle, "\n", $outputFile);
+
         return;
     }
 
     if (strpos($line, 'msgstr[0]') === 0) {
         wrapFwrite($handle, "msgstr[0] \"\"\n", $outputFile);
+
         return;
     }
 
     if (strpos($line, 'msgstr[1]') === 0) {
         wrapFwrite($handle, "msgstr[1] \"\"\n\n", $outputFile);
+
         return;
     }
 
@@ -132,6 +136,7 @@ function checkFileIsNotNewFormat(array $lines): bool
     foreach ($lines as $line) {
         if (strpos($line, 'Project-Id-Version') !== false) {
             echo "Input file is in fact using the new format header\n";
+
             return false;
         }
     }
@@ -152,6 +157,7 @@ function wrapFwrite($handle, string $line, string $outputFile): void
 {
     if (fwrite($handle, $line) === false) {
         fclose($handle);
+
         throw new RuntimeException("Cannot write to $outputFile");
     }
 }
@@ -164,7 +170,7 @@ function wrapFwrite($handle, string $line, string $outputFile): void
 function usage(): never
 {
     echo "Usage: messagesToPO.php [-o]\n"
-        . " -o convert from old format header, probably won't be needed\n";
+        ." -o convert from old format header, probably won't be needed\n";
     exit(1);
 }
 
@@ -196,8 +202,8 @@ function main(array $arguments): void
     }
 
     $path = dirname(__FILE__);
-    $outputFile = $path . '/messages_template.po';
-    $inputFile = $path . '/../../locales/nl_NL/LC_MESSAGES/messages.po';
+    $outputFile = $path.'/messages_template.po';
+    $inputFile = $path.'/../../locales/nl_NL/LC_MESSAGES/messages.po';
 
     echo "Input file is $inputFile\n";
     echo "Output file is $outputFile\n";
@@ -206,7 +212,7 @@ function main(array $arguments): void
         convertMessagesToPo($inputFile, $outputFile, $oldFormat);
         echo "Template file written successfully\n";
     } catch (RuntimeException $e) {
-        fwrite(STDERR, $e->getMessage() . "\n");
+        fwrite(STDERR, $e->getMessage()."\n");
         exit(1);
     }
 }
