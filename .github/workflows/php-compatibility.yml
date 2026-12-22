@@ -10,6 +10,34 @@ permissions:
 jobs:
   phpunit:
     runs-on: ubuntu-latest
+    services:
+      mysql:
+        image: mysql:8.0
+        env:
+          MYSQL_DATABASE: spotweb_test
+          MYSQL_USER: spotweb
+          MYSQL_PASSWORD: spotweb
+          MYSQL_ROOT_PASSWORD: root
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd="mysqladmin ping --host=127.0.0.1 --user=root --password=root"
+          --health-interval=10s
+          --health-timeout=5s
+          --health-retries=10
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_DB: spotweb_test
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd="pg_isready -U postgres -d spotweb_test"
+          --health-interval=10s
+          --health-timeout=5s
+          --health-retries=10
 
     steps:
       - name: Checkout repository
@@ -21,7 +49,7 @@ jobs:
         uses: shivammathur/setup-php@c91f2a269170e088f7ac26baf75b2ed61772ce8a # v2
         with:
           php-version: '8.2'
-          extensions: mbstring, openssl, pcntl, pdo_sqlite
+          extensions: mbstring, openssl, pcntl, pdo_sqlite, pdo_mysql, pdo_pgsql
           tools: composer
           coverage: none
 
@@ -30,7 +58,7 @@ jobs:
 
       - name: Verify test extensions
         run: |
-          php -r 'foreach (["mbstring", "openssl", "pcntl", "pdo_sqlite"] as $extension) {
+          php -r 'foreach (["mbstring", "openssl", "pcntl", "pdo_sqlite", "pdo_mysql", "pdo_pgsql"] as $extension) {
             if (!extension_loaded($extension)) {
               fwrite(STDERR, "Missing PHP extension: $extension\n");
               exit(1);
@@ -38,12 +66,43 @@ jobs:
           }'
 
       - name: Run PHPUnit
+        env:
+          SPOTWEB_TEST_MYSQL: host=127.0.0.1;port=3306;dbname=spotweb_test;user=spotweb;password=spotweb
+          SPOTWEB_TEST_PGSQL: host=127.0.0.1;port=5432;dbname=spotweb_test;user=postgres;password=postgres
         run: vendor/bin/phpunit --no-coverage
 
   coverage:
     # Qlty only accepts uploads from spotweb/spotweb; forks would fail with "Invalid token"
     if: github.repository == 'spotweb/spotweb' && (github.event_name == 'push' || github.event.pull_request.head.repo.full_name == github.repository)
     runs-on: ubuntu-latest
+    services:
+      mysql:
+        image: mysql:8.0
+        env:
+          MYSQL_DATABASE: spotweb_test
+          MYSQL_USER: spotweb
+          MYSQL_PASSWORD: spotweb
+          MYSQL_ROOT_PASSWORD: root
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd="mysqladmin ping --host=127.0.0.1 --user=root --password=root"
+          --health-interval=10s
+          --health-timeout=5s
+          --health-retries=10
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_DB: spotweb_test
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd="pg_isready -U postgres -d spotweb_test"
+          --health-interval=10s
+          --health-timeout=5s
+          --health-retries=10
     permissions:
       contents: read
       id-token: write
@@ -58,7 +117,7 @@ jobs:
         uses: shivammathur/setup-php@c91f2a269170e088f7ac26baf75b2ed61772ce8a # v2
         with:
           php-version: '8.2'
-          extensions: mbstring, openssl, pcntl, pdo_sqlite
+          extensions: mbstring, openssl, pcntl, pdo_sqlite, pdo_mysql, pdo_pgsql
           tools: composer
           coverage: xdebug
 
@@ -66,6 +125,9 @@ jobs:
         run: composer install --no-interaction --prefer-dist
 
       - name: Run PHPUnit with coverage
+        env:
+          SPOTWEB_TEST_MYSQL: host=127.0.0.1;port=3306;dbname=spotweb_test;user=spotweb;password=spotweb
+          SPOTWEB_TEST_PGSQL: host=127.0.0.1;port=5432;dbname=spotweb_test;user=postgres;password=postgres
         run: vendor/bin/phpunit
 
       - name: Upload coverage to Qlty
