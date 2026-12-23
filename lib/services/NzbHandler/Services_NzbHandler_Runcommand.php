@@ -20,23 +20,63 @@ class Services_NzbHandler_Runcommand extends Services_NzbHandler_abs
      */
     public function __construct(
         Services_Settings_Container $settings,
-        array $nzbHandling
+        array $nzbHandling,
     ) {
         parent::__construct($settings, 'Runcommand', 'Run', $nzbHandling);
 
         $this->command = $nzbHandling['command'];
         if (empty($this->command)) {
-            throw new InvalidArgumentException(
-                "command in handler is empty but 'runcommand' option chosen!"
-            );
+            throw new InvalidArgumentException("command in handler is empty but 'runcommand' option chosen!");
         } // if
 
         $this->localDir = $nzbHandling['local_dir'];
         if (empty($this->localDir)) {
-            throw new InvalidLocalDirException(
-                'Unable to save NZB file, local dir in config is empty'
-            );
+            throw new InvalidLocalDirException('Unable to save NZB file, local dir in config is empty');
         } // if
+    }
+
+    /**
+     * Shell-escape unquoted placeholders and sanitize quoted placeholder content.
+     */
+    private function replaceSpotTitlePlaceholder($command, $title)
+    {
+        $placeholder = '$SPOTTITLE';
+        $result = '';
+        $quote = null;
+        $length = strlen($command);
+
+        for ($i = 0; $i < $length;) {
+            if (substr($command, $i, strlen($placeholder)) === $placeholder) {
+                if ($quote === null) {
+                    $result .= escapeshellarg($title);
+                } else {
+                    $result .= preg_replace('/[^a-zA-Z0-9 _.\\-]/', '_', $title);
+                }
+                $i += strlen($placeholder);
+                continue;
+            }
+
+            $character = $command[$i];
+            $result .= $character;
+
+            if ($character === '\\') {
+                if ($i + 1 < $length) {
+                    $result .= $command[$i + 1];
+                    $i += 2;
+                    continue;
+                }
+            } elseif ($character === '"' || $character === "'") {
+                if ($quote === null) {
+                    $quote = $character;
+                } elseif ($quote === $character) {
+                    $quote = null;
+                }
+            }
+
+            $i++;
+        }
+
+        return $result;
     }
 
     /**
@@ -54,12 +94,10 @@ class Services_NzbHandler_Runcommand extends Services_NzbHandler_abs
         $filename = $path.$nzb['filename'];
 
         if (file_put_contents($filename, $nzb['nzb']) === false) {
-            throw new InvalidLocalDirException(
-                'Unable to write NZB file to: '.$filename
-            );
+            throw new InvalidLocalDirException('Unable to write NZB file to: '.$filename);
         } // if
 
-        $cmdToRun = str_replace('$SPOTTITLE', $fullspot['title'], $this->command);
+        $cmdToRun = $this->replaceSpotTitlePlaceholder($this->command, $fullspot['title']);
         $cmdToRun = str_replace('$NZBPATH', $filename, $cmdToRun);
 
         exec($cmdToRun, $saveOutput, $status);
