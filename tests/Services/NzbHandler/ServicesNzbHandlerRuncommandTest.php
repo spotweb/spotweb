@@ -15,8 +15,7 @@ class ServicesNzbHandlerRuncommandTest extends TestCase
 
     protected function tearDown(): void
     {
-        foreach (['command.php', 'arguments.json', 'Test Title.nzb'] as $file) {
-            $path = $this->directory.DIRECTORY_SEPARATOR.$file;
+        foreach (glob($this->directory.DIRECTORY_SEPARATOR.'*') as $path) {
             if (is_file($path)) {
                 unlink($path);
             }
@@ -99,6 +98,26 @@ class ServicesNzbHandlerRuncommandTest extends TestCase
         $this->assertFileExists($nzbPath);
         $this->assertStringContainsString('subject="fixture"', file_get_contents($nzbPath));
         $this->assertSame(['Test Title', $nzbPath], json_decode(file_get_contents($arguments), true));
+    }
+
+    public function testStripsShellCharactersFromTitle()
+    {
+        $canary = $this->directory.DIRECTORY_SEPARATOR.'injected';
+        $script = $this->directory.DIRECTORY_SEPARATOR.'command.php';
+        $arguments = $this->directory.DIRECTORY_SEPARATOR.'arguments.json';
+        file_put_contents($script, '<?php file_put_contents($argv[2], json_encode($argv[1]));');
+        $command = escapeshellarg(PHP_BINARY).' '.escapeshellarg($script)
+            .' "$SPOTTITLE" '.escapeshellarg($arguments);
+        $handler = $this->handler($command, $this->directory);
+
+        $spot = $this->spot();
+        $spot['title'] = 'a $(touch '.$canary.') `touch '.$canary.'` "; touch '.$canary.'; \'x | b & c > d';
+        $handler->processNzb($spot, $this->nzbs());
+
+        $received = json_decode(file_get_contents($arguments), true);
+        $this->assertDoesNotMatchRegularExpression('/[$`";|&<>\'\\\\]/', $received);
+        $this->assertStringStartsWith('a _(touch ', $received);
+        $this->assertFileDoesNotExist($canary);
     }
 
     public function testReportsCommandFailureAfterSavingNzb()

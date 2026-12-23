@@ -59,7 +59,8 @@ class Services_NzbHandler_Runcommand extends Services_NzbHandler_abs
             );
         } // if
 
-        $cmdToRun = str_replace('$SPOTTITLE', $fullspot['title'], $this->command);
+        // The title comes from Usenet: strip shell characters before it reaches exec()
+        $cmdToRun = str_replace('$SPOTTITLE', $this->cleanForFileSystem($fullspot['title']), $this->command);
         $cmdToRun = str_replace('$NZBPATH', $filename, $cmdToRun);
 
         exec($cmdToRun, $saveOutput, $status);
