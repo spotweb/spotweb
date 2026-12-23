@@ -20,22 +20,18 @@ class Services_NzbHandler_Runcommand extends Services_NzbHandler_abs
      */
     public function __construct(
         Services_Settings_Container $settings,
-        array $nzbHandling
+        array $nzbHandling,
     ) {
         parent::__construct($settings, 'Runcommand', 'Run', $nzbHandling);
 
         $this->command = $nzbHandling['command'];
         if (empty($this->command)) {
-            throw new InvalidArgumentException(
-                "command in handler is empty but 'runcommand' option chosen!"
-            );
+            throw new InvalidArgumentException("command in handler is empty but 'runcommand' option chosen!");
         } // if
 
         $this->localDir = $nzbHandling['local_dir'];
         if (empty($this->localDir)) {
-            throw new InvalidLocalDirException(
-                'Unable to save NZB file, local dir in config is empty'
-            );
+            throw new InvalidLocalDirException('Unable to save NZB file, local dir in config is empty');
         } // if
     }
 
@@ -77,7 +73,7 @@ class Services_NzbHandler_Runcommand extends Services_NzbHandler_abs
                 }
             }
 
-            ++$i;
+            $i++;
         }
 
         return $result;
@@ -98,9 +94,7 @@ class Services_NzbHandler_Runcommand extends Services_NzbHandler_abs
         $filename = $path.$nzb['filename'];
 
         if (file_put_contents($filename, $nzb['nzb']) === false) {
-            throw new InvalidLocalDirException(
-                'Unable to write NZB file to: '.$filename
-            );
+            throw new InvalidLocalDirException('Unable to write NZB file to: '.$filename);
         } // if
 
         $cmdToRun = $this->replaceSpotTitlePlaceholder($this->command, $fullspot['title']);
