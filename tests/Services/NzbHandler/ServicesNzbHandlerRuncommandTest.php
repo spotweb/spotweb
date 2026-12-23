@@ -100,9 +100,8 @@ class ServicesNzbHandlerRuncommandTest extends TestCase
         $this->assertSame(['Test Title', $nzbPath], json_decode(file_get_contents($arguments), true));
     }
 
-    public function testStripsShellCharactersFromTitle()
+    public function testSanitizesTitleInQuotedPlaceholder()
     {
-        $canary = $this->directory.DIRECTORY_SEPARATOR.'injected';
         $script = $this->directory.DIRECTORY_SEPARATOR.'command.php';
         $arguments = $this->directory.DIRECTORY_SEPARATOR.'arguments.json';
         file_put_contents($script, '<?php file_put_contents($argv[2], json_encode($argv[1]));');
@@ -111,12 +110,33 @@ class ServicesNzbHandlerRuncommandTest extends TestCase
         $handler = $this->handler($command, $this->directory);
 
         $spot = $this->spot();
+        $spot['title'] = 'Film (2026) #ignored $(touch /tmp/canary)';
+        $handler->processNzb($spot, $this->nzbs());
+
+        $received = json_decode(file_get_contents($arguments), true);
+        $this->assertSame('Film _2026_ _ignored __touch _tmp_canary_', $received);
+    }
+
+    public function testEscapesTitleInUnquotedPlaceholder()
+    {
+        $canary = $this->directory.DIRECTORY_SEPARATOR.'injected';
+        $script = $this->directory.DIRECTORY_SEPARATOR.'command.php';
+        $arguments = $this->directory.DIRECTORY_SEPARATOR.'arguments.json';
+        file_put_contents($script, '<?php file_put_contents($argv[2], json_encode($argv[1]));');
+        $command = escapeshellarg(PHP_BINARY).' '.escapeshellarg($script)
+            .' $SPOTTITLE '.escapeshellarg($arguments);
+        $handler = $this->handler($command, $this->directory);
+
+        $spot = $this->spot();
         $spot['title'] = 'a $(touch '.$canary.') `touch '.$canary.'` "; touch '.$canary.'; \'x | b & c > d';
         $handler->processNzb($spot, $this->nzbs());
 
         $received = json_decode(file_get_contents($arguments), true);
-        $this->assertDoesNotMatchRegularExpression('/[$`";|&<>\'\\\\]/', $received);
-        $this->assertStringStartsWith('a _(touch ', $received);
+        if (DIRECTORY_SEPARATOR !== '\\') {
+            $this->assertSame($spot['title'], $received);
+        } else {
+            $this->assertNotEmpty($received);
+        }
         $this->assertFileDoesNotExist($canary);
     }
 
