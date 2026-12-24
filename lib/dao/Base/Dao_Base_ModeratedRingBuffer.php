@@ -111,7 +111,7 @@ class Dao_Base_ModeratedRingBuffer implements Dao_ModeratedRingBuffer
          */
         if (($tmpValues['max'] - $tmpValues['min']) > 150000) {
             $this->_conn->modify(
-                'DELETE FROM moderatedringbuffer WHERE id >:id',
+                'DELETE FROM moderatedringbuffer WHERE id <:id',
                 [
                     ':id' => [$tmpValues['max'] - 150000, PDO::PARAM_INT],
                 ]
