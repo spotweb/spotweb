@@ -24,14 +24,14 @@ class Dao_Base_ModeratedRingBuffer implements Dao_ModeratedRingBuffer
     {
         // Empty list provided? Exit
         if (!is_array($messageIds) || count($messageIds) == 0) {
-            return;
+            return true;
         } // if
 
         // match the ones we are going to add with these
         $msgIdList = $this->_conn->arrayKeyToIn($messageIds);
 
         if (!isset($msgIdList) || $msgIdList == '') {
-            return;
+            return true;
         } // if
 
         $alreadyAddedList = $this->_conn->arrayQuery('SELECT messageid FROM moderatedringbuffer WHERE messageid IN ('.$msgIdList.')');
@@ -49,6 +49,10 @@ class Dao_Base_ModeratedRingBuffer implements Dao_ModeratedRingBuffer
             $idList[] = ['messageid' => $k];
         } // foreach
 
+        if (count($idList) == 0) {
+            return true;
+        } // if
+
         // prepare a list of IN values
         $this->_conn->batchInsert(
             $idList,
@@ -57,6 +61,8 @@ class Dao_Base_ModeratedRingBuffer implements Dao_ModeratedRingBuffer
             ['messageid'],
             ''
         );
+
+        return true;
     }
 
     // addToRingBuffer
@@ -70,7 +76,7 @@ class Dao_Base_ModeratedRingBuffer implements Dao_ModeratedRingBuffer
     {
         // Empty list provided? Exit
         if (!is_array($messageIds) || count($messageIds) == 0) {
-            return;
+            return [];
         } // if
 
         /*

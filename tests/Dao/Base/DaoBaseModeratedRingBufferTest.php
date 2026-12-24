@@ -7,6 +7,8 @@ class DaoBaseModeratedRingBufferTestDb extends dbeng_abs
     public $rows = [];
     public $modifySql;
     public $modifyParams;
+    public $existingMessageRows = [];
+    public $batchInsertRows;
 
     public function arrayQuery($sql, $params = [])
     {
@@ -18,6 +20,10 @@ class DaoBaseModeratedRingBufferTestDb extends dbeng_abs
             $ids = array_column($this->rows, 'id');
 
             return [['min' => min($ids), 'max' => max($ids)]];
+        }
+
+        if (strpos($sql, 'SELECT messageid') !== false) {
+            return $this->existingMessageRows;
         }
 
         return [];
@@ -74,6 +80,7 @@ class DaoBaseModeratedRingBufferTestDb extends dbeng_abs
 
     public function batchInsert($ar, $sql, $typs, $fields, $sql2)
     {
+        $this->batchInsertRows = $ar;
     }
 
     public function exec($s, $p = [])
@@ -83,6 +90,26 @@ class DaoBaseModeratedRingBufferTestDb extends dbeng_abs
 
 class DaoBaseModeratedRingBufferTest extends TestCase
 {
+    public function testAddToRingBufferDoesNotBatchInsertExistingMessageIds()
+    {
+        $db = new DaoBaseModeratedRingBufferTestDb();
+        $db->existingMessageRows = [
+            ['messageid' => 'existing'],
+        ];
+
+        $dao = new Dao_Base_ModeratedRingBuffer($db);
+
+        $this->assertTrue($dao->addToRingBuffer(['existing' => 'value']));
+        $this->assertNull($db->batchInsertRows);
+    }
+
+    public function testMatchAgainstReturnsAnEmptyArrayForNoMessageIds()
+    {
+        $dao = new Dao_Base_ModeratedRingBuffer(new DaoBaseModeratedRingBufferTestDb());
+
+        $this->assertSame([], $dao->matchAgainst([]));
+    }
+
     public function testDeleteOldestRemovesOnlyRowsBeforeCutoff()
     {
         $db = new DaoBaseModeratedRingBufferTestDb();
