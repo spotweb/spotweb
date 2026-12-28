@@ -20,8 +20,19 @@ class DaoBaseSpotCountTest extends TestCase
 
         $this->assertStringNotContainsString('spotsfull', $query);
         $this->assertStringNotContainsString('spotstatelist', $query);
-        $this->assertStringContainsString('LEFT JOIN spotteridblacklist as bl', $query);
-        $this->assertStringContainsString("WHERE ((s.category = 0) AND (s.subcatz = 'z1|')) AND ( (s.filesize > 0) ) AND (bl.spotterid IS NULL)", $query);
+        $this->assertStringContainsString("WHERE ((s.category = 0) AND (s.subcatz = 'z1|')) AND ( (s.filesize > 0) ) AND NOT EXISTS", $query);
+    }
+
+    // The global blacklist is an anti-join (NOT EXISTS), not a LEFT JOIN looked up for every spot
+    public function testCountLeavesOutGlobalBlacklistWithNotExists()
+    {
+        $query = $this->countQuery("(s.category = 0) AND (s.subcatz = 'z1|')");
+
+        $this->assertStringNotContainsString('LEFT JOIN spotteridblacklist', $query);
+        $this->assertStringEndsWith(
+            ' AND NOT EXISTS (SELECT 1 FROM spotteridblacklist AS bl WHERE bl.spotterid = s.spotterid AND bl.ouruserid = -1 AND bl.idtype = 1)',
+            $query
+        );
     }
 
     public function testCountOnStateColumnsJoinsSpotStateList()

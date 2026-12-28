@@ -250,6 +250,48 @@ abstract class SpotStatisticsQueriesTestCase extends TestCase
         $this->assertSame(13, (int) $dao->getSpotCount($mine.' AND (f.verified IS NULL)', ''));
     }
 
+    // getSpotCount leaves out spotters on the global blacklist (ouruserid -1, idtype 1), and only those
+    public function testSpotCountLeavesOutGloballyBlacklistedSpotters()
+    {
+        $db = $this->db();
+        $dao = $this->spotDao($db);
+        $mine = "(s.messageid LIKE 'stat%@test')";
+
+        try {
+            foreach (['statbad', 'statbad', 'statown', 'statgood'] as $i => $spotterId) {
+                $db->rawExec("UPDATE spots SET spotterid = '".$spotterId."' WHERE messageid = 'stat".$i."@test'");
+            }
+            foreach ([
+                ['statbad', -1, 1],  // the global blacklist: left out
+                ['statown', 7, 1],   // one user's own blacklist: still counted
+                ['statgood', -1, 2], // the global whitelist: still counted
+            ] as $entry) {
+                $db->rawExec(
+                    'INSERT INTO spotteridblacklist(spotterid, ouruserid, idtype, origin, doubled)
+                     VALUES('."'".$entry[0]."', ".$entry[1].', '.$entry[2].", 'test', FALSE)"
+                );
+            }
+
+            $this->assertSame(11, (int) $dao->getSpotCount($mine, ''));
+            $this->assertSame(0, (int) $dao->getSpotCount($mine." AND (s.spotterid = 'statbad')", ''));
+            $this->assertSame(1, (int) $dao->getSpotCount($mine." AND (s.spotterid = 'statown')", ''));
+            $this->assertSame(1, (int) $dao->getSpotCount($mine." AND (s.spotterid = 'statgood')", ''));
+        } finally {
+            $db->rawExec("DELETE FROM spotteridblacklist WHERE spotterid IN ('statbad', 'statown', 'statgood')");
+        }
+    }
+
+    // The index that lets a category count read only the index, after updateSchema
+    public function testCategoryCountIndexExists()
+    {
+        $this->assertTrue(static::struct($this->db())->compareIndex(
+            'idx_spots_7',
+            '',
+            'spots',
+            ['category', 'subcatz', 'subcata', 'subcatb', 'subcatc', 'subcatd', 'filesize', 'stamp', 'spotterid']
+        ));
+    }
+
     public function testOldestAndNewestSpot()
     {
         $dao = $this->spotDao($this->db());
