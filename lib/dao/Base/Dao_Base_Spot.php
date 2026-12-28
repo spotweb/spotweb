@@ -735,11 +735,26 @@ class Dao_Base_Spot implements Dao_Spot
         if (empty($sqlFilter)) {
             $query = 'SELECT COUNT(1) FROM spots AS s';
         } else {
+            /*
+             * Only join spotsfull and spotstatelist when the filter refers to
+             * them. A count does not need them otherwise, and looking them up
+             * for every matching spot makes counts on a large database (such
+             * as the total of every newznab API search) take seconds.
+             * spotstatelist also has a row per user, which made the count
+             * include a spot once for every user with state for it.
+             */
+            $stateJoins = '';
+            if (preg_match('/\bf\./', $sqlFilter)) {
+                $stateJoins .= ' LEFT JOIN spotsfull AS f ON s.messageid = f.messageid';
+            } // if
+            if (preg_match('/\bl\./', $sqlFilter)) {
+                $stateJoins .= ' LEFT JOIN spotstatelist AS l ON s.messageid = l.messageid';
+            } // if
+
             $query = 'SELECT COUNT(1) FROM spots AS s '.
                           $additionalTableList.
-                        ' LEFT JOIN spotsfull AS f ON s.messageid = f.messageid
-						LEFT JOIN spotstatelist AS l ON s.messageid = l.messageid
-						LEFT JOIN spotteridblacklist as bl ON ((bl.spotterid = s.spotterid) AND (bl.ouruserid = -1) AND (bl.idtype = 1))
+                          $stateJoins.
+                        ' LEFT JOIN spotteridblacklist as bl ON ((bl.spotterid = s.spotterid) AND (bl.ouruserid = -1) AND (bl.idtype = 1))
 						WHERE '.$sqlFilter.' AND (bl.spotterid IS NULL)';
         } // else
         $cnt = $this->_conn->singleQuery($query);

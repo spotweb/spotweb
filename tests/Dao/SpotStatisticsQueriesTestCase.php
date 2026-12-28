@@ -239,6 +239,17 @@ abstract class SpotStatisticsQueriesTestCase extends TestCase
         $this->assertSame(['' => 1, 'b2|' => 1], $this->counts($dao->getSpotCountPerSubcat(self::FIXED, 1, 'b'), false));
     }
 
+    // getSpotCount only joins spotsfull and spotstatelist when the filter needs them
+    public function testSpotCountWithAndWithoutStateJoins()
+    {
+        $dao = $this->spotDao($this->db());
+        $mine = "(s.messageid LIKE 'stat%@test')";
+
+        $this->assertSame(5, (int) $dao->getSpotCount($mine.' AND (s.category = 0) AND (s.filesize > 0)', ''));
+        $this->assertSame(5, (int) $dao->getSpotCount($mine.' AND (s.category = 0) AND (l.download IS NULL)', ''));
+        $this->assertSame(13, (int) $dao->getSpotCount($mine.' AND (f.verified IS NULL)', ''));
+    }
+
     public function testOldestAndNewestSpot()
     {
         $dao = $this->spotDao($this->db());
