@@ -3,6 +3,7 @@ name: PHP Compatibility
 on:
   push:
   pull_request:
+    types: [opened, synchronize, reopened, edited]
 
 permissions:
   contents: read
