@@ -744,6 +744,10 @@ abstract class SpotStruct_abs
         // A category filter sorted by date: without this, a small category scans the date
         // index through (almost) all spots before it finds a page of results
         $this->validateIndex('idx_spots_6', '', 'spots', ['category', 'subcata', 'subcatz', 'reversestamp']);
+        // Every column a category count filters on (the total of each newznab API search,
+        // with its maxage, filesize and blacklist conditions), so the count reads only this
+        // index instead of looking up each matching spot's row
+        $this->validateIndex('idx_spots_7', '', 'spots', ['category', 'subcatz', 'subcata', 'subcatb', 'subcatc', 'subcatd', 'filesize', 'stamp', 'spotterid']);
         $this->validateFts('idx_fts_spots', 'spots', [1 => 'poster',
             2                                           => 'title',
             3                                           => 'tag', ]);
