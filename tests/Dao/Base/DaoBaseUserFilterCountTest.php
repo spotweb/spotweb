@@ -9,12 +9,12 @@ class DaoBaseUserFilterCountTest extends TestCase
 
     protected function setUp(): void
     {
-        $this->db = new class extends dbeng_pdo_sqlite {
+        $this->db = new class() extends dbeng_pdo_sqlite {
             public $statements = 0;
 
             public function exec($s, $p = [])
             {
-                ++$this->statements;
+                $this->statements++;
 
                 return parent::exec($s, $p);
             }

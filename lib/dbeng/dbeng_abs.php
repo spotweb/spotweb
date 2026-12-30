@@ -61,6 +61,7 @@ abstract class dbeng_abs
     public function streamQuery($sql, $params = []): Generator
     {
         $statement = $this->exec($sql, $params);
+
         try {
             while (($row = $statement->fetch(PDO::FETCH_ASSOC)) !== false) {
                 yield $row;

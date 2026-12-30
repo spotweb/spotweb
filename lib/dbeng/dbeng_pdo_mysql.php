@@ -60,6 +60,7 @@ class dbeng_pdo_mysql extends dbeng_pdo
             : \PDO::MYSQL_ATTR_USE_BUFFERED_QUERY;
         $buffered = $this->_conn->getAttribute($attribute);
         $this->_conn->setAttribute($attribute, false);
+
         try {
             yield from parent::streamQuery($sql, $params);
         } finally {
