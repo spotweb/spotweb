@@ -218,8 +218,11 @@ try {
         } // if
 
         /*
-         * SpotStateList cleanup
+         * Session and SpotStateList cleanup
          */
+        $daoFactory->getSessionDao()->deleteExpiredSessions(
+            Services_User_Util::sessionLifetime((int) $settings->get('cookie_expires'))
+        );
         $daoFactory->getSpotStateListDao()->cleanSpotStateList();
 
         try {

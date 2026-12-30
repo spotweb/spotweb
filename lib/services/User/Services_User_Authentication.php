@@ -84,7 +84,7 @@ class Services_User_Authentication
         setcookie(
             'spotsession',
             $userSession['session']['sessionid'].'.'.$userSession['user']['userid'],
-            time() + (max(1, (int) $this->_settings->get('cookie_expires')) * 60 * 60 * 24),
+            time() + Services_User_Util::sessionLifetime((int) $this->_settings->get('cookie_expires')),
             '', // path: The default value is the current directory that the cookie is being set in.
             $this->_settings->get('cookie_host'),
             false,	// Indicates if the cookie should only be transmitted over a secure HTTPS connection from the client.

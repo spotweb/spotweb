@@ -696,13 +696,12 @@ abstract class SpotStruct_abs
         //#############################################################################################
         //## Remove old sessions ######################################################################
         //#############################################################################################
-        // Remove sessions with only one hit, older than one day
-        //
-        $this->_dbcon->rawExec('DELETE FROM sessions WHERE lasthit < '.(time() - (60 * 60 * 60 * 24)).' AND hitcount = 1');
-        //
-        // and remove sessions older than 180 days
-        //
-        $this->_dbcon->rawExec('DELETE FROM sessions WHERE lasthit < '.(time() - (60 * 60 * 60 * 24) * 180));
+        // Never expire a session while its cookie may still be valid.
+        $cookieDays = $this->_dbcon->singleQuery("SELECT value FROM settings WHERE name = 'cookie_expires'");
+        $cookieDays = max(1, (int) ($cookieDays ?? 30));
+        $now = time();
+        $this->_dbcon->rawExec('DELETE FROM sessions WHERE lasthit < '.($now - $cookieDays * 86400).' AND hitcount = 1');
+        $this->_dbcon->rawExec('DELETE FROM sessions WHERE lasthit < '.($now - max(180, $cookieDays) * 86400));
 
         //#############################################################################################
         //## deprecation of old Spotweb versions ######################################################
