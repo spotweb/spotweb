@@ -53,6 +53,20 @@ class dbeng_pdo_mysql extends dbeng_pdo
 
     // connect()
 
+    public function streamQuery($sql, $params = []): Generator
+    {
+        $attribute = defined('\Pdo\Mysql::ATTR_USE_BUFFERED_QUERY')
+            ? \Pdo\Mysql::ATTR_USE_BUFFERED_QUERY
+            : \PDO::MYSQL_ATTR_USE_BUFFERED_QUERY;
+        $buffered = $this->_conn->getAttribute($attribute);
+        $this->_conn->setAttribute($attribute, false);
+        try {
+            yield from parent::streamQuery($sql, $params);
+        } finally {
+            $this->_conn->setAttribute($attribute, $buffered);
+        }
+    }
+
     public function connectRoot($host, $pass, $port)
     {
         $this->connect($host, 'root', $pass, '', $port, '');

@@ -93,60 +93,37 @@ class Dao_Base_UserFilterCount implements Dao_UserFilterCount
      */
     public function createFilterCountsForEveryone()
     {
-        $userIdList = $this->_conn->arrayQuery('SELECT id FROM users WHERE id <> -1');
+        // A join on userid alone would pair every filter with every cached
+        // count for that user. Keep the same URL decoding as the retriever.
+        $sql = "SELECT userid, filterhash, NULL AS tree, NULL AS valuelist
+                  FROM filtercounts WHERE userid <> -1
+                UNION ALL
+                SELECT f.userid, NULL, f.tree, f.valuelist
+                  FROM filters f JOIN users u ON u.id = f.userid WHERE u.id <> -1
+                UNION ALL
+                SELECT id, NULL, '', 'New:0' FROM users WHERE id <> -1";
 
-        foreach ($userIdList as $user) {
-            $userId = $user['id'];
+        // Group by hash so users sharing a filter also share its hash key.
+        // An existing count always wins, regardless of UNION ALL row order.
+        $missing = [];
+        foreach ($this->_conn->streamQuery($sql) as $row) {
+            if ($row['filterhash'] !== null) {
+                $missing[$row['filterhash']][$row['userid']] = false;
+            } else {
+                $hash = sha1($row['tree'].'|'.urldecode($row['valuelist'] ?? 'NULL'));
+                $missing[$hash][$row['userid']] ??= true;
+            }
+        }
 
-            /* Get the list of filters */
-            $filterList = $this->_conn->arrayQuery(
-                'SELECT id,
-														  userid,
-														  filtertype,
-														  title,
-														  icon,
-														  torder,
-														  tparent,
-														  tree,
-														  valuelist,
-														  sorton,
-														  sortorder,
-														  enablenotify 
-													FROM filters 
-													WHERE userid = :userid
-													ORDER BY tparent, torder',
-                [
-                    ':userid' => [$userId, PDO::PARAM_INT],
-                ]
-            );
-
-            /* We can assume userid -1 (baseline) has all the filters which exist */
-            $cachedList = $this->getCachedFilterCount($userId);
-
-            /* We add a dummy entry for 'all new spots' */
-            $filterList[] = ['id' => 9999, 'userid' => $userId, 'filtertype' => 'dummyfilter',
-                'title'           => 'NewSpots', 'icon' => '', 'torder' => 0, 'tparent' => 0,
-                'tree'            => '', 'valuelist' => 'New:0', 'sorton' => '', 'sortorder' => '',
-                'enablenotify'    => false, ];
-
-            foreach ($filterList as $filter) {
-                if (is_null($filter['valuelist'])) {
-                    $filter['valuelist'] = 'NULL';
+        // MySQL cannot run writes while the unbuffered result is open.
+        $emptyCount = ['currentspotcount' => 0, 'lastvisitspotcount' => 0];
+        foreach ($missing as $hash => $users) {
+            foreach ($users as $userId => $needsCount) {
+                if ($needsCount) {
+                    $this->setCachedFilterCount($userId, [$hash => $emptyCount]);
                 }
-                $filterHash = sha1($filter['tree'].'|'.urldecode($filter['valuelist']));
-
-                // Do we have a cache entry already for this filter?
-                if (!isset($cachedList[$filterHash])) {
-                    /*
-                     * Create the cached count filter
-                     */
-                    $filter['currentspotcount'] = 0;
-                    $filter['lastvisitspotcount'] = 0;
-
-                    $this->setCachedFilterCount($userId, [$filterHash => $filter]);
-                } // if
-            } // foreach
-        } // foreach
+            }
+        }
     }
 
     // createFilterCountsForEveryone

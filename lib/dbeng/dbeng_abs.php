@@ -55,6 +55,22 @@ abstract class dbeng_abs
     abstract public function arrayQuery($sql, $params = []);
 
     /*
+     * Read one row at a time. Finish the stream before issuing another query
+     * on the same connection.
+     */
+    public function streamQuery($sql, $params = []): Generator
+    {
+        $statement = $this->exec($sql, $params);
+        try {
+            while (($row = $statement->fetch(PDO::FETCH_ASSOC)) !== false) {
+                yield $row;
+            }
+        } finally {
+            $statement->closeCursor();
+        }
+    }
+
+    /*
      * Database specific 'escape' or 'safe' function to escape strings
      */
     abstract public function safe($s);
