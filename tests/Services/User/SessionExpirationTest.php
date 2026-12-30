@@ -65,6 +65,7 @@ class SessionExpirationTest extends TestCase
     private function updateSchema(): void
     {
         ob_start();
+
         try {
             (new SpotStruct_sqlite($this->db))->updateSchema();
         } finally {
