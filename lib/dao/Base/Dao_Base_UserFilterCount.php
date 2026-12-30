@@ -2,6 +2,8 @@
 
 class Dao_Base_UserFilterCount implements Dao_UserFilterCount
 {
+    private const USER_BATCH_SIZE = 1000;
+
     protected $_conn;
 
     /*
@@ -93,32 +95,53 @@ class Dao_Base_UserFilterCount implements Dao_UserFilterCount
      */
     public function createFilterCountsForEveryone()
     {
-        // A join on userid alone would pair every filter with every cached
-        // count for that user. Keep the same URL decoding as the retriever.
-        $sql = "SELECT userid, filterhash, NULL AS tree, NULL AS valuelist
-                  FROM filtercounts WHERE userid <> -1
+        // Keep only the endpoints of each batch. User IDs can have gaps and
+        // MySQL needs the unbuffered ID stream closed before the next query.
+        $ranges = [];
+        $userCount = 0;
+        foreach ($this->_conn->streamQuery('SELECT id FROM users WHERE id <> -1 ORDER BY id') as $user) {
+            $batch = intdiv($userCount++, self::USER_BATCH_SIZE);
+            $ranges[$batch][0] ??= $user['id'];
+            $ranges[$batch][1] = $user['id'];
+        }
+
+        foreach ($ranges as [$firstId, $lastId]) {
+            $this->createFilterCountsForBatch($firstId, $lastId);
+        }
+    }
+
+    // createFilterCountsForEveryone
+
+    private function createFilterCountsForBatch(int $firstId, int $lastId): void
+    {
+        // Joining filters to counts on userid would multiply the rows per user.
+        $sql = "SELECT c.userid, c.filterhash, NULL AS tree, NULL AS valuelist
+                  FROM filtercounts c JOIN users u ON u.id = c.userid
+                 WHERE c.userid BETWEEN $firstId AND $lastId AND u.id <> -1
                 UNION ALL
                 SELECT f.userid, NULL, f.tree, f.valuelist
-                  FROM filters f JOIN users u ON u.id = f.userid WHERE u.id <> -1
+                  FROM filters f JOIN users u ON u.id = f.userid
+                 WHERE f.userid BETWEEN $firstId AND $lastId AND u.id <> -1
                 UNION ALL
-                SELECT id, NULL, '', 'New:0' FROM users WHERE id <> -1";
+                SELECT id, NULL, '', 'New:0' FROM users
+                 WHERE id BETWEEN $firstId AND $lastId AND id <> -1";
 
-        // Group by hash so users sharing a filter also share its hash key.
         // An existing count always wins, regardless of UNION ALL row order.
         $missing = [];
         foreach ($this->_conn->streamQuery($sql) as $row) {
+            $userId = $row['userid'];
             if ($row['filterhash'] !== null) {
-                $missing[$row['filterhash']][$row['userid']] = false;
+                $missing[$userId][$row['filterhash']] = false;
             } else {
                 $hash = sha1($row['tree'].'|'.urldecode($row['valuelist'] ?? 'NULL'));
-                $missing[$hash][$row['userid']] ??= true;
+                $missing[$userId][$hash] ??= true;
             }
         }
 
         // MySQL cannot run writes while the unbuffered result is open.
         $emptyCount = ['currentspotcount' => 0, 'lastvisitspotcount' => 0];
-        foreach ($missing as $hash => $users) {
-            foreach ($users as $userId => $needsCount) {
+        foreach ($missing as $userId => $hashes) {
+            foreach ($hashes as $hash => $needsCount) {
                 if ($needsCount) {
                     $this->setCachedFilterCount($userId, [$hash => $emptyCount]);
                 }
@@ -126,7 +149,7 @@ class Dao_Base_UserFilterCount implements Dao_UserFilterCount
         }
     }
 
-    // createFilterCountsForEveryone
+    // createFilterCountsForBatch
 
     /*
      * Retrieves the filtercount for a specific userid

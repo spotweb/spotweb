@@ -61,15 +61,35 @@ class DaoBaseUserFilterCountTest extends TestCase
         $this->assertSame([], $this->dao->getCachedFilterCount(8));
     }
 
-    public function testRefreshWithExistingCountersUsesOneStatement()
+    public function testRefreshReadsOneRangePerThousandUsersWithSparseIds()
     {
-        $this->db->rawExec("INSERT INTO filters (userid, tree, valuelist) VALUES (5, 'cat0', 'foo+bar'), (5, 'cat0', 'foo%20bar')");
+        // The fixture already has three users and the baseline user.
+        $this->db->rawExec('WITH RECURSIVE ids(n) AS (
+            SELECT 1 UNION ALL SELECT n + 1 FROM ids WHERE n < 997
+        ) INSERT INTO users SELECT n * 10 FROM ids');
+        $allNew = sha1('|New:0');
+        $this->db->rawExec("INSERT INTO filtercounts
+            SELECT id, '$allNew', 17, 11, 42 FROM users WHERE id <> -1");
+
         $this->dao->createFilterCountsForEveryone();
-        $this->assertCount(2, $this->dao->getCachedFilterCount(5));
+
+        $this->assertSame(2, $this->db->statements);
+        $this->db->rawExec('INSERT INTO users VALUES (20000)');
+        $this->db->rawExec("INSERT INTO filters (userid, tree, valuelist) VALUES
+            (9970, 'cat0', 'foo+bar'), (20000, 'cat0', 'foo+bar'), (20000, 'cat0', 'foo%20bar')");
+        $shared = sha1('cat0|foo bar');
+        $this->db->rawExec("INSERT INTO filtercounts VALUES (9970, '$shared', 17, 11, 42)");
+
+        $this->dao->createFilterCountsForEveryone();
+
+        $this->assertSame(17, $this->dao->getCachedFilterCount(9970)[$shared]['currentspotcount']);
+        $newUser = $this->dao->getCachedFilterCount(20000);
+        $this->assertSame(0, $newUser[$shared]['currentspotcount']);
+        $this->assertSame(0, $newUser[$allNew]['currentspotcount']);
         $this->db->statements = 0;
 
         $this->dao->createFilterCountsForEveryone();
 
-        $this->assertSame(1, $this->db->statements);
+        $this->assertSame(3, $this->db->statements);
     }
 }
