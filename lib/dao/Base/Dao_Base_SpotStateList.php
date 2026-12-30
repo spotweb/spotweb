@@ -70,7 +70,7 @@ class Dao_Base_SpotStateList implements Dao_SpotStateList
         );
 
         $this->_conn->modify(
-            'UPDATE spotstatelist SET seen = :stamp WHERE (ouruserid = :ouruserid) AND (download IS NOT NULL) OR (watch IS NOT NULL) ',
+            'UPDATE spotstatelist SET seen = :stamp WHERE (ouruserid = :ouruserid) AND (download IS NOT NULL OR watch IS NOT NULL)',
             [
                 ':stamp'     => [time(), PDO::PARAM_INT],
                 ':ouruserid' => [$ourUserId, PDO::PARAM_INT],
