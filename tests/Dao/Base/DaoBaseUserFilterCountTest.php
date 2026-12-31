@@ -115,4 +115,38 @@ class DaoBaseUserFilterCountTest extends TestCase
         $this->assertSame(5678, $counts[sha1('cat0|new')]['lastupdate']);
         $this->assertSame(2, $this->db->stampReads);
     }
+
+    public function testCountsOfUnknownUsersAreIgnoredAndLeftUntouched()
+    {
+        $this->db->rawExec("INSERT INTO filters (userid, tree, valuelist) VALUES (5, 'cat0', 'x'), (8, 'cat0', 'x')");
+        $hash = sha1('cat0|x');
+        $this->db->rawExec("INSERT INTO filtercounts VALUES (8, '$hash', 9, 9, 99)");
+
+        $this->dao->createFilterCountsForEveryone();
+
+        $this->assertSame(0, $this->dao->getCachedFilterCount(5)[$hash]['currentspotcount']);
+        $this->assertSame(9, $this->dao->getCachedFilterCount(8)[$hash]['currentspotcount']);
+        $this->assertSame(
+            [[0], [9]],
+            [
+                array_column($this->db->arrayQuery("SELECT currentspotcount FROM filtercounts WHERE filterhash = '$hash' AND userid = 5"), 'currentspotcount'),
+                array_column($this->db->arrayQuery("SELECT currentspotcount FROM filtercounts WHERE filterhash = '$hash' AND userid = 8"), 'currentspotcount'),
+            ]
+        );
+    }
+
+    public function testStreamQueryClosesCursorWhenAbandonedAndAfterFailure()
+    {
+        foreach ($this->db->streamQuery('SELECT id FROM users ORDER BY id') as $row) {
+            break;
+        }
+        $this->assertSame(4, (int) $this->db->singleQuery('SELECT COUNT(*) FROM users'));
+
+        try {
+            iterator_to_array($this->db->streamQuery('SELECT * FROM missing_table'));
+            $this->fail('Expected the invalid query to throw');
+        } catch (Throwable $e) {
+            $this->assertSame(4, (int) $this->db->singleQuery('SELECT COUNT(*) FROM users'));
+        }
+    }
 }
