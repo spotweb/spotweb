@@ -282,9 +282,18 @@ class SpotStruct_sqlite extends SpotStruct_abs
     /* drops a column */
     public function dropColumn($colName, $tablename)
     {
-        if ($this->columnExists($tablename, $colName)) {
-            throw new Exception('Dropping of columns is not supported in sqlite');
-        } // if
+        if (!$this->columnExists($tablename, $colName)) {
+            return;
+        }
+
+        // SQLite 3.35.5 fixed corruption bugs in the initial DROP COLUMN implementation.
+        if (version_compare($this->_dbcon->singleQuery('SELECT sqlite_version()'), '3.35.5', '<')) {
+            throw new Exception('Dropping columns requires SQLite 3.35.5 or newer');
+        }
+
+        $table = str_replace('"', '""', $tablename);
+        $column = str_replace('"', '""', $colName);
+        $this->_dbcon->rawExec('ALTER TABLE "'.$table.'" DROP COLUMN "'.$column.'"');
     }
 
     // dropColumn
