@@ -62,6 +62,31 @@ class SessionExpirationTest extends TestCase
         $this->assertSame(['long-lived', 'multiple', 'recent'], $this->remainingSessions());
     }
 
+    public function testUpgradeUsesCookieLifetimeOverrideInsteadOfDatabaseValue()
+    {
+        class_exists('Bootstrap');
+        $this->updateSchema();
+        $this->db->rawExec("INSERT INTO settings (name, value) VALUES ('cookie_expires', '30')");
+        $this->insertSession('one-hit', 1, 31 * 86400);
+        $this->insertSession('multiple', 2, 181 * 86400);
+        $this->insertSession('expired', 2, 366 * 86400);
+
+        $factory = new Dao_Sqlite_Factory();
+        $factory->setConnection($this->db);
+        $settings = $this->createMock(Services_Settings_Container::class);
+        $settings->method('get')->with('cookie_expires')->willReturn('365');
+        $upgrade = new Services_Upgrade_Base($factory, $settings, 'pdo_sqlite');
+        ob_start();
+
+        try {
+            $upgrade->database();
+        } finally {
+            ob_end_clean();
+        }
+
+        $this->assertSame(['multiple', 'one-hit'], $this->remainingSessions());
+    }
+
     private function updateSchema(): void
     {
         ob_start();

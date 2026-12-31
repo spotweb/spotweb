@@ -63,7 +63,8 @@ class Services_Upgrade_Base
      */
     public function database()
     {
-        $this->_dbStruct->updateSchema();
+        $cookieDays = $this->_settings->get('cookie_expires');
+        $this->_dbStruct->updateSchema($cookieDays === null ? null : (int) $cookieDays);
     }
 
     // database
