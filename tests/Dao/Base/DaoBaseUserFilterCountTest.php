@@ -11,10 +11,14 @@ class DaoBaseUserFilterCountTest extends TestCase
     {
         $this->db = new class() extends dbeng_pdo_sqlite {
             public $statements = 0;
+            public $stampReads = 0;
 
             public function exec($s, $p = [])
             {
                 $this->statements++;
+                if (stripos($s, 'MAX(stamp)') !== false) {
+                    $this->stampReads++;
+                }
 
                 return parent::exec($s, $p);
             }
@@ -74,16 +78,21 @@ class DaoBaseUserFilterCountTest extends TestCase
         $this->dao->createFilterCountsForEveryone();
 
         $this->assertSame(2, $this->db->statements);
+        $this->assertSame(0, $this->db->stampReads);
         $this->db->rawExec('INSERT INTO users VALUES (20000)');
         $this->db->rawExec("INSERT INTO filters (userid, tree, valuelist) VALUES
-            (9970, 'cat0', 'foo+bar'), (20000, 'cat0', 'foo+bar'), (20000, 'cat0', 'foo%20bar')");
+            (5, 'cat0', 'foo+bar'), (9970, 'cat0', 'foo+bar'),
+            (20000, 'cat0', 'foo+bar'), (20000, 'cat0', 'foo%20bar')");
         $shared = sha1('cat0|foo bar');
         $this->db->rawExec("INSERT INTO filtercounts VALUES (9970, '$shared', 17, 11, 42)");
 
         $this->dao->createFilterCountsForEveryone();
 
+        $this->assertSame(1, $this->db->stampReads);
+        $this->assertSame(1234, $this->dao->getCachedFilterCount(5)[$shared]['lastupdate']);
         $this->assertSame(17, $this->dao->getCachedFilterCount(9970)[$shared]['currentspotcount']);
         $newUser = $this->dao->getCachedFilterCount(20000);
+        $this->assertSame(1234, $newUser[$shared]['lastupdate']);
         $this->assertSame(0, $newUser[$shared]['currentspotcount']);
         $this->assertSame(0, $newUser[$allNew]['currentspotcount']);
         $this->db->statements = 0;
@@ -91,5 +100,19 @@ class DaoBaseUserFilterCountTest extends TestCase
         $this->dao->createFilterCountsForEveryone();
 
         $this->assertSame(3, $this->db->statements);
+    }
+
+    public function testLaterRefreshUsesLatestStampOnlyForMissingCounts()
+    {
+        $this->dao->createFilterCountsForEveryone();
+        $this->db->rawExec('INSERT INTO spots VALUES (5678)');
+        $this->db->rawExec("INSERT INTO filters (userid, tree, valuelist) VALUES (5, 'cat0', 'new')");
+
+        $this->dao->createFilterCountsForEveryone();
+
+        $counts = $this->dao->getCachedFilterCount(5);
+        $this->assertSame(1234, $counts[sha1('|New:0')]['lastupdate']);
+        $this->assertSame(5678, $counts[sha1('cat0|new')]['lastupdate']);
+        $this->assertSame(2, $this->db->stampReads);
     }
 }

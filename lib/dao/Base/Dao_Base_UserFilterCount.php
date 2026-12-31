@@ -23,11 +23,20 @@ class Dao_Base_UserFilterCount implements Dao_UserFilterCount
      */
     public function setCachedFilterCount($userId, $filterHashes)
     {
-        $maxSpotStamp = $this->_conn->singleQuery('SELECT MAX(stamp) AS stamp FROM spots');
-        if ($maxSpotStamp == null) {
-            $maxSpotStamp = time();
-        } // if
+        $this->writeCachedFilterCounts($userId, $filterHashes, $this->getMaxSpotStamp());
+    }
 
+    // setCachedFilterCount
+
+    private function getMaxSpotStamp(): int
+    {
+        $maxSpotStamp = $this->_conn->singleQuery('SELECT MAX(stamp) AS stamp FROM spots');
+
+        return $maxSpotStamp == null ? time() : (int) $maxSpotStamp;
+    }
+
+    private function writeCachedFilterCounts(int $userId, array $filterHashes, int $maxSpotStamp): void
+    {
         foreach ($filterHashes as $filterHash => $filterCount) {
             /* Remove any existing cached filtercount for this user */
             $this->_conn->modify(
@@ -53,7 +62,7 @@ class Dao_Base_UserFilterCount implements Dao_UserFilterCount
         } // foreach
     }
 
-    // setCachedFilterCount
+    // writeCachedFilterCounts
 
     /*
      * Add a filter count for a specific SHA1 hash
@@ -105,14 +114,18 @@ class Dao_Base_UserFilterCount implements Dao_UserFilterCount
             $ranges[$batch][1] = $user['id'];
         }
 
+        $maxSpotStamp = null;
         foreach ($ranges as [$firstId, $lastId]) {
-            $this->createFilterCountsForBatch($firstId, $lastId);
+            foreach ($this->getMissingFilterCountsForBatch($firstId, $lastId) as $userId => $counts) {
+                $maxSpotStamp ??= $this->getMaxSpotStamp();
+                $this->writeCachedFilterCounts($userId, $counts, $maxSpotStamp);
+            }
         }
     }
 
     // createFilterCountsForEveryone
 
-    private function createFilterCountsForBatch(int $firstId, int $lastId): void
+    private function getMissingFilterCountsForBatch(int $firstId, int $lastId): Generator
     {
         // Joining filters to counts on userid would multiply the rows per user.
         $sql = "SELECT c.userid, c.filterhash, NULL AS tree, NULL AS valuelist
@@ -141,15 +154,19 @@ class Dao_Base_UserFilterCount implements Dao_UserFilterCount
         // MySQL cannot run writes while the unbuffered result is open.
         $emptyCount = ['currentspotcount' => 0, 'lastvisitspotcount' => 0];
         foreach ($missing as $userId => $hashes) {
+            $counts = [];
             foreach ($hashes as $hash => $needsCount) {
                 if ($needsCount) {
-                    $this->setCachedFilterCount($userId, [$hash => $emptyCount]);
+                    $counts[$hash] = $emptyCount;
                 }
+            }
+            if ($counts) {
+                yield $userId => $counts;
             }
         }
     }
 
-    // createFilterCountsForBatch
+    // getMissingFilterCountsForBatch
 
     /*
      * Retrieves the filtercount for a specific userid
