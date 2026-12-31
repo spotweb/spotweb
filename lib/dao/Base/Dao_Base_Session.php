@@ -102,7 +102,7 @@ class Dao_Base_Session implements Dao_Session
         $this->_conn->modify(
             'DELETE FROM sessions WHERE lasthit < :lasthit',
             [
-                ':lashit', [time() - $maxLifeTime, PDO::PARAM_INT],
+                ':lasthit' => [time() - $maxLifeTime, PDO::PARAM_INT],
             ]
         );
     }

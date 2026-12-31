@@ -14,6 +14,13 @@ class Services_User_Util
 
     // passToHash
 
+    public static function sessionLifetime(int $cookieDays): int
+    {
+        return max(1, $cookieDays) * 86400;
+    }
+
+    // sessionLifetime
+
     /*
      * Generates an unique id, mostly used for sessions
      */

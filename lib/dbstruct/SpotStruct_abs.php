@@ -315,7 +315,7 @@ abstract class SpotStruct_abs
 
     // compareFts
 
-    public function updateSchema()
+    public function updateSchema(?int $cookieDays = null)
     {
         // Drop any older (not used anymore) FTS indexes on the spots full table
         $this->dropIndex('idx_spotsfull_fts_1', 'spotsfull');
@@ -696,13 +696,12 @@ abstract class SpotStruct_abs
         //#############################################################################################
         //## Remove old sessions ######################################################################
         //#############################################################################################
-        // Remove sessions with only one hit, older than one day
-        //
-        $this->_dbcon->rawExec('DELETE FROM sessions WHERE lasthit < '.(time() - (60 * 60 * 60 * 24)).' AND hitcount = 1');
-        //
-        // and remove sessions older than 180 days
-        //
-        $this->_dbcon->rawExec('DELETE FROM sessions WHERE lasthit < '.(time() - (60 * 60 * 60 * 24) * 180));
+        // The installer can run schema setup before the settings container is available.
+        $cookieDays ??= $this->_dbcon->singleQuery("SELECT value FROM settings WHERE name = 'cookie_expires'");
+        $cookieLifetime = Services_User_Util::sessionLifetime((int) ($cookieDays ?? 30));
+        $now = time();
+        $this->_dbcon->rawExec('DELETE FROM sessions WHERE lasthit < '.($now - $cookieLifetime).' AND hitcount = 1');
+        $this->_dbcon->rawExec('DELETE FROM sessions WHERE lasthit < '.($now - max(180 * 86400, $cookieLifetime)));
 
         //#############################################################################################
         //## deprecation of old Spotweb versions ######################################################
