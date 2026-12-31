@@ -213,15 +213,15 @@ html[data-style="glass"] body.authBody::after {
     z-index: -1;
     top: 50%;
     left: calc(50% + min(24vmin, 230px));
-    width: min(88vmin, 860px);
+    width: min(62vmin, 600px);
     aspect-ratio: 342 / 374;
     pointer-events: none;
     background: url("../../nova/img/logo.svg") center / contain no-repeat;
-    opacity: 0.34;
+    opacity: 0.20;
     transform: translate(-50%, -50%) rotate(-5deg);
     animation: glass-logo-float 16s ease-in-out infinite alternate;
 }
-html[data-style="glass"][data-theme="dark"] body.authBody::after { opacity: 0.30; filter: saturate(1.5); }
+html[data-style="glass"][data-theme="dark"] body.authBody::after { opacity: 0.17; filter: saturate(1.5); }
 /* Clearer glass than the panels elsewhere, so the logo stays visible through the card */
 html[data-style="glass"] body.authBody .authCard {
     -webkit-backdrop-filter: blur(16px) saturate(170%);
@@ -235,7 +235,7 @@ html[data-style="glass"][data-theme="dark"] body.authBody ul.formerrors li { bac
 }
 /* No room beside the card on a phone: the logo looks over its top edge */
 @media (max-width: 640px) {
-    html[data-style="glass"] body.authBody::after { top: 22%; left: 50%; width: 88vw; }
+    html[data-style="glass"] body.authBody::after { top: 22%; left: 50%; width: 62vw; }
 }
 
 /* Moving to another page (a filter, a search, paging) cross-fades in browsers that
