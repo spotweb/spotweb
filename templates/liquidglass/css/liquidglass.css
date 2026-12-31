@@ -204,6 +204,40 @@ html[data-style="glass"] body::before {
     animation-delay: var(--page-clock, 0s);
 }
 
+/* Login and permission denied: the Spotweb logo, large, looking out from behind the glass card */
+html[data-style="glass"]:has(body.authBody) { scrollbar-gutter: auto; }
+html[data-style="glass"] body.authBody { overflow-x: hidden; }
+html[data-style="glass"] body.authBody::after {
+    content: "";
+    position: fixed;
+    z-index: -1;
+    top: 50%;
+    left: calc(50% + min(24vmin, 230px));
+    width: min(62vmin, 600px);
+    aspect-ratio: 342 / 374;
+    pointer-events: none;
+    background: url("../../nova/img/logo.svg") center / contain no-repeat;
+    opacity: 0.20;
+    transform: translate(-50%, -50%) rotate(-5deg);
+    animation: glass-logo-float 16s ease-in-out infinite alternate;
+}
+html[data-style="glass"][data-theme="dark"] body.authBody::after { opacity: 0.17; filter: saturate(1.5); }
+/* Clearer glass than the panels elsewhere, so the logo stays visible through the card */
+html[data-style="glass"] body.authBody .authCard {
+    -webkit-backdrop-filter: blur(16px) saturate(170%);
+    backdrop-filter: blur(16px) saturate(170%);
+    box-shadow: inset 0 1px 0 var(--glass-edge), inset 0 0 0 1px var(--glass-rim), var(--shadow-pop);
+}
+html[data-style="glass"][data-theme="dark"] body.authBody ul.formerrors li { background: rgba(190, 24, 60, 0.42); color: #FFE1E6; }
+@keyframes glass-logo-float {
+    0% { transform: translate(-50%, -50%) rotate(-5deg); }
+    100% { transform: translate(-50%, -52%) rotate(-1deg); }
+}
+/* No room beside the card on a phone: the logo looks over its top edge */
+@media (max-width: 640px) {
+    html[data-style="glass"] body.authBody::after { top: 22%; left: 50%; width: 62vw; }
+}
+
 /* Moving to another page (a filter, a search, paging) cross-fades in browsers that
    support it, instead of a flash of the half-built page */
 @view-transition { navigation: auto; }
@@ -854,6 +888,7 @@ html[data-style="glass"] #filter ul.maintenancebox a.greyButton { height: 30px; 
 
 @media (prefers-reduced-motion: reduce) {
     html[data-style="glass"] body::before { animation: none; }
+    html[data-style="glass"] body.authBody::after { animation: none; }
     html[data-style="glass"] .spotCard:hover { transform: none; }
 }
 
