@@ -60,6 +60,7 @@ abstract class dbeng_abs
      */
     public function streamQuery($sql, $params = []): Generator
     {
+        SpotTiming::start(__CLASS__.'::'.__FUNCTION__);
         $statement = $this->exec($sql, $params);
 
         try {
@@ -68,6 +69,7 @@ abstract class dbeng_abs
             }
         } finally {
             $statement->closeCursor();
+            SpotTiming::stop(__CLASS__.'::'.__FUNCTION__, [$sql, $params]);
         }
     }
 
