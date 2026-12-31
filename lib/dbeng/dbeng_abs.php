@@ -61,15 +61,22 @@ abstract class dbeng_abs
     public function streamQuery($sql, $params = []): Generator
     {
         SpotTiming::start(__CLASS__.'::'.__FUNCTION__);
-        $statement = $this->exec($sql, $params);
+        $statement = null;
 
         try {
+            $statement = $this->exec($sql, $params);
+
             while (($row = $statement->fetch(PDO::FETCH_ASSOC)) !== false) {
                 yield $row;
             }
         } finally {
-            $statement->closeCursor();
-            SpotTiming::stop(__CLASS__.'::'.__FUNCTION__, [$sql, $params]);
+            try {
+                if ($statement !== null) {
+                    $statement->closeCursor();
+                }
+            } finally {
+                SpotTiming::stop(__CLASS__.'::'.__FUNCTION__, [$sql, $params]);
+            }
         }
     }
 
