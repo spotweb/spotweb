@@ -71,6 +71,27 @@ class VisitReadStateTest extends TestCase
         $this->assertSame(0, (int) $this->newCount());
     }
 
+    public function testMarkAllAsReadIsScopedToTheCurrentUser()
+    {
+        $this->db->rawExec("INSERT INTO spotstatelist (messageid, ouruserid, seen, download, watch) VALUES
+            ('watched', 3, NULL, NULL, 10),
+            ('downloaded', 3, NULL, 20, NULL),
+            ('seen', 3, 30, NULL, NULL),
+            ('watched', 4, 40, NULL, 10),
+            ('downloaded', 4, 50, 20, NULL),
+            ('seen', 4, 60, NULL, NULL)");
+        $otherUser = 'SELECT * FROM spotstatelist WHERE ouruserid = 4 ORDER BY messageid';
+        $before = $this->db->arrayQuery($otherUser);
+
+        $this->factory->getSpotStateListDao()->markAllAsRead(3);
+
+        $this->assertSame($before, $this->db->arrayQuery($otherUser));
+        $this->assertSame(2, (int) $this->db->singleQuery("SELECT COUNT(*) FROM spotstatelist
+            WHERE ouruserid = 3 AND messageid IN ('watched', 'downloaded') AND seen IS NOT NULL"));
+        $this->assertSame(1, (int) $this->db->singleQuery("SELECT COUNT(*) FROM spotstatelist
+            WHERE ouruserid = 3 AND messageid = 'seen' AND seen IS NULL"));
+    }
+
     public function testFreshLoginUsesPreviousVisitSnapshot()
     {
         $this->request();
