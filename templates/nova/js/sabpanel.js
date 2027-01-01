@@ -105,7 +105,6 @@ var sabSpeedHistory = []; // {t: time, v: bytes/s}
 var sabTimer = null;
 var SAB_INTERVAL = 5000;
 var SAB_WINDOW = 120000; // the graph shows the last two minutes
-var SAB_GAP = SAB_INTERVAL * 2.5; // samples further apart were not measured in between: the line breaks
 var SAB_RETRY = [5000, 10000, 30000, 60000]; // while the client can't be reached
 var sabFailures = 0;
 var sabPaused = null; // [start, limit] of the update skipped while the tab was hidden
@@ -149,11 +148,9 @@ function drawGraph() {
 
     var accent = getComputedStyle(canvas).getPropertyValue('--accent').trim() || '#2457D6';
     var pad = 2, w = cssW - pad * 2, h = cssH - pad * 2;
-    // Placed by time; a gap in the measurements starts a new segment
-    var segments = [], seg = null;
-    data.forEach(function (s, i) {
-        if (!seg || s.t - data[i - 1].t > SAB_GAP) { seg = []; segments.push(seg); }
-        seg.push([pad + w - ((now - s.t) / SAB_WINDOW) * w, pad + h - (s.v / max) * h]);
+    // Placed by time; a pause in the measurements is bridged by a straight line
+    var pts = data.map(function (s) {
+        return [pad + w - ((now - s.t) / SAB_WINDOW) * w, pad + h - (s.v / max) * h];
     });
 
     var grad = ctx.createLinearGradient(0, pad, 0, pad + h);
@@ -163,30 +160,20 @@ function drawGraph() {
     grad.addColorStop(0, hex + '55');
     grad.addColorStop(1, hex + '00');
 
-    segments.forEach(function (pts) {
-        if (pts.length < 2) {
-            // A lone measurement between two gaps: a dot
-            ctx.beginPath();
-            ctx.arc(pts[0][0], pts[0][1], 1.5, 0, 2 * Math.PI);
-            ctx.fillStyle = accent;
-            ctx.fill();
-            return;
-        }
-        ctx.beginPath();
-        ctx.moveTo(pts[0][0], pad + h);
-        pts.forEach(function (p) { ctx.lineTo(p[0], p[1]); });
-        ctx.lineTo(pts[pts.length - 1][0], pad + h);
-        ctx.closePath();
-        ctx.fillStyle = grad;
-        ctx.fill();
+    ctx.beginPath();
+    ctx.moveTo(pts[0][0], pad + h);
+    pts.forEach(function (p) { ctx.lineTo(p[0], p[1]); });
+    ctx.lineTo(pts[pts.length - 1][0], pad + h);
+    ctx.closePath();
+    ctx.fillStyle = grad;
+    ctx.fill();
 
-        ctx.beginPath();
-        pts.forEach(function (p, i) { if (i) { ctx.lineTo(p[0], p[1]); } else { ctx.moveTo(p[0], p[1]); } });
-        ctx.strokeStyle = accent;
-        ctx.lineWidth = 1.5;
-        ctx.lineJoin = 'round';
-        ctx.stroke();
-    });
+    ctx.beginPath();
+    pts.forEach(function (p, i) { if (i) { ctx.lineTo(p[0], p[1]); } else { ctx.moveTo(p[0], p[1]); } });
+    ctx.strokeStyle = accent;
+    ctx.lineWidth = 1.5;
+    ctx.lineJoin = 'round';
+    ctx.stroke();
 }
 
 function sabBarOpen() {

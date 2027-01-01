@@ -675,7 +675,9 @@ function attachDateSortBehaviour() {
 function setPanelBackdrop(open) {
 	var $bd = $('#panelBackdrop');
 	if (!$bd.length) {
-		$bd = $('<div id="panelBackdrop" aria-hidden="true"></div>').appendTo('body').on('click', closeSidebarPanels);
+		$bd = $('<div id="panelBackdrop" aria-hidden="true"></div>').appendTo('body').on('click', function () {
+			if (!panelPressInside) { closeSidebarPanels(); }
+		});
 	}
 	$('html').toggleClass('panel-open', open);
 	$bd.toggleClass('visible', open);
@@ -702,8 +704,17 @@ $(document).on('keydown', function (e) {
 	if (e.key === 'Escape' && $(".sidebarPanel:visible").length) { closeSidebarPanels(); }
 });
 
+// A press that starts in a panel or the search box and is released outside (selecting text) is no click outside
+var panelPressInside = false;
+document.addEventListener('mousedown', function (e) {
+	panelPressInside = !!$(e.target).closest('.sidebarPanel, #filterform div.search').length;
+}, true);
+
 // The toolbar (and the download bar in it) sits above the backdrop, so catch clicks there too
 $(document).on('click', function (e) {
+	var pressInside = panelPressInside;
+	panelPressInside = false;
+	if (pressInside) { return; }
 	// A target no longer in the page was redrawn by its own click (e.g. the category tree)
 	if ($(".sidebarPanel:visible").length && document.contains(e.target)
 			&& !$(e.target).closest('.sidebarPanel, #filterform div.search, #panelBackdrop').length) {

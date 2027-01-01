@@ -175,15 +175,17 @@ if ($nzbHandlerPrefsUrl !== '' && (!$tplHelper->allowed(SpotSecurity::spotsec_do
             echo "<td class='comments".$hgFull."'><a onclick='openSpot(this,\"".$spot['spoturl']."#comments\")' class='spotlink' href='".$spot['spoturl']."#comments' title=\"".sprintf(_("%d comments on '%s'"), $spot['commentcount'], $spot['title']).'">'.$commentCountValue.'</a></td>';
         } // if
 
+        // Own variable: the moderated marker of the title must not end up here
+        $markPoster = '';
         if ($spot['idtype'] == 2) {
-            $markSpot = '<span class="markGreen" title="'._('Whitelisted spotter').'">W</span>';
+            $markPoster = '<span class="markGreen" title="'._('Whitelisted spotter').'">W</span>';
         }
 
         if ($spot['idtype'] == 1) {
-            $markSpot = '<span class="markSpot" title="'._('Blacklisted spotter').'">B</span>';
+            $markPoster = '<span class="markSpot" title="'._('Blacklisted spotter').'">B</span>';
         }
         echo "<td class='genre".$hg."'><a href='".$spot['subcaturl']."' title='".sprintf(_('Search spot in category %s'), $spot['catdesc'])."'>".$spot['catdesc'].'</a></td>'.
-         "<td class='poster".$hg."'><a href='".$spot['posterurl']."' title='".sprintf(_('Search spot from %s'), $spot['poster'])."'>".$markSpot.$spot['poster'].'</a></td>'.
+         "<td class='poster".$hg."'><a href='".$spot['posterurl']."' title='".sprintf(_('Search spot from %s'), $spot['poster'])."'>".$markPoster.$spot['poster'].'</a></td>'.
          "<td class='date".$hg."' title='".$dateTitleText."'>".$tplHelper->formatDate($spot['stamp'], 'spotlist').'</td>';
 
         if ($show_filesize) {
