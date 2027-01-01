@@ -166,6 +166,9 @@ class dbfts_mysql extends dbfts_abs
     {
         // A phrase can contain spaces, so leave only its operator
         $withoutPhrases = preg_replace('/"[^"]*"/', '', $searchValue);
+        if (str_contains($withoutPhrases, '@')) {
+            return false;
+        } // if
 
         foreach (explode(' ', $withoutPhrases) as $term) {
             if (!str_starts_with($term, '+')) {
