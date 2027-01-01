@@ -2,6 +2,16 @@
 
 class dbfts_mysql extends dbfts_abs
 {
+    /*
+     * Everything between two words: one or more characters which are not a
+     * letter (\p{L}), a digit (\p{N}) or an underscore. InnoDB splits a text
+     * into words the same way. Used both in PHP and in SQL.
+     *
+     * Example: the words of "Spider-Man: No Way Home" are Spider, Man, No, Way
+     * and Home.
+     */
+    private const WORD_SEPARATOR = '[^\p{L}\p{N}_]+';
+
     // LIST OF STOP WORDS: http://dev.mysql.com/doc/refman/5.0/en/fulltext-stopwords.html
     // Array copied from http://www.linein.org/blog/2008/11/10/mysql-full-text-stopwords-array/
     private $stop_words = ['a\'s', 'able', 'about', 'above', 'according', 'accordingly', 'across', 'actually',
@@ -127,6 +137,116 @@ class dbfts_mysql extends dbfts_abs
         return implode(' ', $validTerms);
     }
 
+    /**
+     * The words InnoDB leaves out of its FULLTEXT indexes. Null when they are
+     * not known: the query failed, or the server uses a stopword table of its own.
+     *
+     * @return string[]|null
+     */
+    private function getInnoDbStopWords(array $serverVars): ?array
+    {
+        if (!empty($serverVars['innodb_ft_server_stopword_table']) || !empty($serverVars['innodb_ft_user_stopword_table'])) {
+            return null;
+        } // if
+
+        try {
+            return array_column($this->_db->arrayQuery('SELECT value AS stopword FROM information_schema.INNODB_FT_DEFAULT_STOPWORD'), 'stopword');
+        } catch (SqlErrorException) {
+            return null;
+        } // catch
+    }
+
+    // getInnoDbStopWords
+
+    /*
+     * Only when every term is required, like in '+"Monkey Business" +S02*',
+     * searching for the words of a phrase finds the same spots.
+     */
+    private function isEveryTermRequired(string $searchValue): bool
+    {
+        // A phrase can contain spaces, so leave only its operator
+        $withoutPhrases = preg_replace('/"[^"]*"/', '', $searchValue);
+
+        foreach (explode(' ', $withoutPhrases) as $term) {
+            if (!str_starts_with($term, '+')) {
+                return false;
+            } // if
+        } // foreach
+
+        return true;
+    }
+
+    // isEveryTermRequired
+
+    /**
+     * InnoDB is very slow in finding a phrase, but fast in finding all of its
+     * words. So search for the words, and return the phrases to be checked on
+     * the spots found: '+"Game of Thrones" +S02*' becomes '+Game +Thrones +S02*'
+     * and the phrase 'Game of Thrones'.
+     *
+     * Optional and excluded phrases are kept, because searching for their words
+     * would be a different search.
+     *
+     * @param string[] $stopWords
+     *
+     * @return array{0: string, 1: string[]} the search value and the phrases to check
+     */
+    private function splitRequiredPhrases(string $searchValue, int $minWordLen, array $stopWords): array
+    {
+        $searchValueWithSplitPhrases = $searchValue;
+        $phrasesToCheck = [];
+
+        foreach ($this->splitWords($searchValue) as $term) {
+            $isPhrase = str_starts_with($term, '"');
+            $isRequired = str_contains($searchValue, '+'.$term);
+            if (!$isPhrase || !$isRequired) {
+                continue;
+            } // if
+
+            $phraseWords = preg_split('/'.self::WORD_SEPARATOR.'/u', $term, -1, PREG_SPLIT_NO_EMPTY);
+
+            // A required short word or stopword, like '+of', would find nothing
+            $requiredWords = $this->filterInvalidBooleanTerms('+'.implode(' +', $phraseWords), $minWordLen, $stopWords);
+
+            if ((count($phraseWords) > 1) && ($requiredWords !== '')) {
+                $searchValueWithSplitPhrases = str_replace('+'.$term, $requiredWords, $searchValueWithSplitPhrases);
+                $phrasesToCheck[] = implode(' ', $phraseWords);
+            } // if
+        } // foreach
+
+        return [$searchValueWithSplitPhrases, $phrasesToCheck];
+    }
+
+    // splitRequiredPhrases
+
+    /*
+     * Check whether a field contains the words of a phrase next to each other.
+     *
+     * Example: the phrase 'Monkey Business' and the title 'Monkey.Business-S02'
+     *
+     *   1. replace the separators in the title by spaces: ' Monkey Business S02 '
+     *   2. look for ' Monkey Business ' in it
+     *
+     * The spaces around both make sure only whole words are found, so this does
+     * not find 'Monkey Businessman'.
+     *
+     * WEIGHT_STRING() makes the comparison follow the collation of the field,
+     * like the FULLTEXT index does: 'strasse' finds 'Straße' as well.
+     */
+    private function createPhraseCheck(string $field, string $phrase): string
+    {
+        $separator = $this->_db->safe(self::WORD_SEPARATOR);
+        $phrase = $this->_db->safe(' '.$phrase.' ');
+
+        // Without COLLATE the phrase gets the collation of the connection, and never matches the field
+        return ' LOCATE(
+                    WEIGHT_STRING('.$phrase." COLLATE utf8mb4_unicode_ci),
+                    WEIGHT_STRING(CONCAT(' ', REGEXP_REPLACE(".$field.', '.$separator.", ' '), ' '))
+                 ) > 0";
+    }
+
+    // createPhraseCheck
+
     /*
      * Constructs a query part to match textfields. Abstracted so we can use
      * a database specific FTS engine if one is provided by the DBMS
@@ -154,7 +274,7 @@ class dbfts_mysql extends dbfts_abs
         $minWordLen = 4;
         $fallbackMinWordLen = null;
         $serverVars = [];
-        $serverSettings = $this->_db->arrayQuery("SHOW VARIABLES WHERE variable_name IN ('ft_min_word_len', 'ft_stopword_file', 'innodb_ft_min_token_size', 'innodb_ft_enable_stopword')");
+        $serverSettings = $this->_db->arrayQuery("SHOW VARIABLES WHERE variable_name IN ('ft_min_word_len', 'ft_stopword_file', 'innodb_ft_min_token_size', 'innodb_ft_enable_stopword', 'innodb_ft_server_stopword_table', 'innodb_ft_user_stopword_table', 'version')");
         foreach ($serverSettings as $serverSetting) {
             if (isset($serverSetting['Variable_name'])) {
                 $serverVars[$serverSetting['Variable_name']] = $serverSetting['Value'];
@@ -171,6 +291,7 @@ class dbfts_mysql extends dbfts_abs
          * hold (such as 'up' or 'who') to MATCH, which then finds nothing.
          */
         $stopWords = $this->stop_words;
+        $stopwordsEnabled = true;
         $spotsEngine = $this->_db->arrayQuery("SELECT engine AS engine FROM information_schema.tables WHERE table_schema = DATABASE() AND table_name = 'spots'");
         $isInnoDb = (!empty($spotsEngine)) && isset($spotsEngine[0]['engine']) && (strcasecmp($spotsEngine[0]['engine'], 'InnoDB') == 0);
 
@@ -217,6 +338,26 @@ class dbfts_mysql extends dbfts_abs
                 $stopWords = [];
             } // if
         } // else
+
+        /*
+         * The phrase check needs REGEXP_REPLACE(), which is available in every MariaDB 10
+         * version that has InnoDB fulltext indexes. Before MySQL 8.0.17 it returns the
+         * title in another character set, so the phrase is never found in it.
+         */
+        $checkPhrases = $isInnoDb && isset($serverVars['version']) && version_compare($serverVars['version'], '8.0.17', '>=');
+
+        /*
+         * Searching for the words of a phrase finds nothing when one of them is
+         * a stopword we don't know about, so only do it with the server's own list.
+         */
+        if ($checkPhrases && $stopwordsEnabled) {
+            $serverStopWords = $this->getInnoDbStopWords($serverVars);
+            if ($serverStopWords === null) {
+                $checkPhrases = false;
+            } else {
+                $stopWords = $serverStopWords;
+            } // else
+        } // if
 
         //var_dump($searchFields);
 
@@ -463,6 +604,13 @@ class dbfts_mysql extends dbfts_abs
                 }
 
                 if ($matchSearchValue !== '') {
+                    if ($checkPhrases && $this->isEveryTermRequired($matchSearchValue)) {
+                        list($matchSearchValue, $phrasesToCheck) = $this->splitRequiredPhrases($matchSearchValue, $minWordLen, $stopWords);
+                        foreach ($phrasesToCheck as $phrase) {
+                            $queryPart[] = $this->createPhraseCheck($field, $phrase);
+                        } // foreach
+                    } // if
+
                     $matchPart = ' MATCH('.$field.') AGAINST ('.$this->_db->safe($matchSearchValue).' IN BOOLEAN MODE)';
                     $queryPart[] = $matchPart;
                     $booleanValues[] = $matchSearchValue;

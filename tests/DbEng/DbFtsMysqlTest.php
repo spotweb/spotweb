@@ -4,6 +4,9 @@ use PHPUnit\Framework\TestCase;
 
 class DbFtsMysqlTest extends TestCase
 {
+    // InnoDB's stopwords; null makes the query for them fail
+    private ?array $innoDbStopWords = ['of', 'the'];
+
     private function createFts(array $variables = [], $engine = 'InnoDB', $legacyMinWordLen = null)
     {
         $database = $this->getMockForAbstractClass(dbeng_abs::class);
@@ -25,6 +28,13 @@ class DbFtsMysqlTest extends TestCase
                 }
 
                 return [['engine' => $engine]];
+            }
+            if (stripos($sql, 'INNODB_FT_DEFAULT_STOPWORD') !== false) {
+                if ($this->innoDbStopWords === null) {
+                    throw new SqlErrorException('Access denied', -1);
+                }
+
+                return array_map(fn ($word) => ['stopword' => $word], $this->innoDbStopWords);
             }
 
             return [];
@@ -219,5 +229,101 @@ class DbFtsMysqlTest extends TestCase
         ], []);
 
         $this->assertCount(2, $result['filterValueSql']);
+    }
+
+    private function createVersionSql(string $searchValue, string $version, string $engine = 'InnoDB', array $variables = []): string
+    {
+        return $this->createFilterSql($searchValue, $variables + [
+            'innodb_ft_min_token_size'  => 3,
+            'innodb_ft_enable_stopword' => 'ON',
+            'version'                   => $version,
+        ], $engine);
+    }
+
+    public static function versionsWithPhraseCheck(): array
+    {
+        return [
+            'MySQL 8.0.17' => ['8.0.17'],
+            'MariaDB 10.0' => ['10.0.38-MariaDB'],
+            'MariaDB 11.4' => ['11.4.2-MariaDB'],
+        ];
+    }
+
+    /**
+     * @dataProvider versionsWithPhraseCheck
+     */
+    public function testRequiredPhraseSearchesForItsWordsAndChecksThePhrase(string $version): void
+    {
+        $sql = $this->createVersionSql('+"Monkey Business" +S02*', $version);
+
+        $this->assertStringContainsString("AGAINST ('+Monkey +Business +S02*' IN BOOLEAN MODE)", $sql);
+        $this->assertStringContainsString("WEIGHT_STRING(' Monkey Business ' COLLATE", $sql);
+    }
+
+    public static function phraseWords(): array
+    {
+        return [
+            'stopword'           => ['+"The Matrix"', ['the'], 'ON', '+Matrix'],
+            'server\'s own list' => ['+"The Monkey Business"', ['monkey'], 'ON', '+The +Business'],
+            'stopwords disabled' => ['+"The Matrix"', ['the'], 'OFF', '+The +Matrix'],
+            'too short word'     => ['+"Game of Thrones"', ['the'], 'ON', '+Game +Thrones'],
+        ];
+    }
+
+    /**
+     * @dataProvider phraseWords
+     */
+    public function testOnlyIndexedWordsOfAPhraseAreSearched(string $searchValue, array $stopWords, string $stopwordsEnabled, string $words): void
+    {
+        $this->innoDbStopWords = $stopWords;
+        $sql = $this->createVersionSql($searchValue, '8.0.36', 'InnoDB', ['innodb_ft_enable_stopword' => $stopwordsEnabled]);
+
+        $this->assertStringContainsString("AGAINST ('".$words."' IN BOOLEAN MODE)", $sql);
+        $this->assertStringContainsString("WEIGHT_STRING(' ".trim($searchValue, '+"')." ' COLLATE", $sql);
+    }
+
+    public static function unknownStopwords(): array
+    {
+        return [
+            'query fails'           => [null, []],
+            'server stopword table' => [['the'], ['innodb_ft_server_stopword_table' => 'spotweb/stopwords']],
+            'user stopword table'   => [['the'], ['innodb_ft_user_stopword_table' => 'spotweb/stopwords']],
+        ];
+    }
+
+    /**
+     * @dataProvider unknownStopwords
+     */
+    public function testPhraseIsKeptWhenTheStopwordsAreUnknown(?array $stopWords, array $variables): void
+    {
+        $this->innoDbStopWords = $stopWords;
+        $sql = $this->createVersionSql('+"The Matrix"', '8.0.36', 'InnoDB', $variables);
+
+        $this->assertStringContainsString("s.title LIKE '%The_Matrix%'", $sql);
+        $this->assertStringContainsString("AGAINST ('+\"The Matrix\"' IN BOOLEAN MODE)", $sql);
+        $this->assertStringNotContainsString('WEIGHT_STRING', $sql);
+    }
+
+    public static function searchesForTheWholePhrase(): array
+    {
+        return [
+            'MySQL without REGEXP_REPLACE' => ['+"Monkey Business" +S02*', '5.7.44', 'InnoDB'],
+            'MySQL 8.0.16'                 => ['+"Monkey Business" +S02*', '8.0.16', 'InnoDB'],
+            'MyISAM'                       => ['+"Monkey Business" +S02*', '8.0.36', 'MyISAM'],
+            'optional phrase'              => ['"Monkey Business" +S02*', '8.0.36', 'InnoDB'],
+            'optional word'                => ['+"Monkey Business" Show', '8.0.36', 'InnoDB'],
+            'excluded phrase'              => ['+Monkey -"Monkey Business"', '8.0.36', 'InnoDB'],
+        ];
+    }
+
+    /**
+     * @dataProvider searchesForTheWholePhrase
+     */
+    public function testPhraseIsKeptWhenItCannotBeSplit(string $searchValue, string $version, string $engine): void
+    {
+        $sql = $this->createVersionSql($searchValue, $version, $engine);
+
+        $this->assertStringContainsString("AGAINST ('".$searchValue."' IN BOOLEAN MODE)", $sql);
+        $this->assertStringNotContainsString('WEIGHT_STRING', $sql);
     }
 }
