@@ -4,62 +4,54 @@ use PHPUnit\Framework\TestCase;
 
 class ServicesProvidersCommentImageTest extends TestCase
 {
-    private function fetchWith(array $httpResult, $size = 32)
+    private function identicon($params)
     {
-        $http = $this->getMockBuilder(Services_Providers_Http::class)
-            ->disableOriginalConstructor()
-            ->getMock();
-        $http->method('performCachedGet')->willReturn($httpResult);
-
-        $provider = new Services_Providers_CommentImage($http);
-
-        return $provider->fetchGravatarImage(['md5' => str_repeat('a', 32), 'size' => $size]);
+        return (new Services_Providers_CommentImage())->createIdenticon($params);
     }
 
-    private function png($size)
+    public function testSameCommenterAlwaysGetsTheSameImage()
     {
-        $img = imagecreatetruecolor($size, $size);
-        ob_start();
-        imagepng($img);
+        $params = ['md5' => md5('a'), 'size' => '32'];
 
-        return ob_get_clean();
+        $this->assertSame($this->identicon($params), $this->identicon($params));
     }
 
-    public function testGravatarImageIsPassedThrough()
+    public function testCommentersGetDifferentImages()
     {
-        $png = $this->png(32);
-        $data = $this->fetchWith([200, $png]);
+        $images = [];
+        for ($i = 0; $i < 200; $i++) {
+            $images[] = $this->identicon(['md5' => md5((string) $i), 'size' => '32'])['content'];
+        } // for
 
-        $this->assertSame($png, $data['content']);
-        $this->assertSame(IMAGETYPE_PNG, $data['metadata']['imagetype']);
+        $this->assertCount(200, array_unique($images));
     }
 
-    /** @dataProvider failedFetchProvider */
-    public function testFailedFetchGivesAPlaceholderInTheRequestedSize($httpResult)
+    public function testBrowserMayKeepTheImage()
     {
-        $data = $this->fetchWith($httpResult, 48);
+        // A ttl makes getimage send no-cache headers
+        $this->assertArrayNotHasKey('ttl', $this->identicon(['md5' => md5('a')]));
+    }
+
+    /** @dataProvider paramsProvider */
+    public function testAlwaysGivesAPngInAValidSize($params, $size)
+    {
+        $data = $this->identicon($params);
 
         $info = getimagesizefromstring($data['content']);
-        $this->assertSame([48, 48, IMAGETYPE_PNG], [$info[0], $info[1], $info[2]]);
+        $this->assertSame([$size, $size, IMAGETYPE_PNG], [$info[0], $info[1], $info[2]]);
         $this->assertSame(IMAGETYPE_PNG, $data['metadata']['imagetype']);
-        // A ttl makes getimage send no-cache headers, so the browser tries again next time
-        $this->assertGreaterThan(0, $data['ttl']);
     }
 
-    public function failedFetchProvider()
+    public function paramsProvider()
     {
         return [
-            'http error'   => [[500, false]],
-            'empty body'   => [[200, '']],
-            'not an image' => [[200, '<html>rate limited</html>']],
+            'requested size' => [['md5' => md5('a'), 'size' => '48'], 48],
+            'too large'      => [['md5' => md5('a'), 'size' => '100000'], 80],
+            'zero'           => [['md5' => md5('a'), 'size' => '0'], 80],
+            'no size'        => [['md5' => md5('a')], 80],
+            'no md5'         => [['size' => '32'], 32],
+            'bad md5'        => [['md5' => '../x', 'size' => '32'], 32],
+            'array md5'      => [['md5' => ['x'], 'size' => '32'], 32],
         ];
-    }
-
-    public function testNoDelayPerAvatar()
-    {
-        $start = microtime(true);
-        $this->fetchWith([200, $this->png(32)]);
-
-        $this->assertLessThan(0.5, microtime(true) - $start);
     }
 }

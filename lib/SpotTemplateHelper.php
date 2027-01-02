@@ -571,7 +571,7 @@ class SpotTemplateHelper
     // makeSortUrl
 
     /*
-     * Creert een gravatar url
+     * Returns the url of the commenter's own avatar, or else of a generated identicon
      */
     public function makeCommenterImageUrl($fullComment)
     {
@@ -586,7 +586,7 @@ class SpotTemplateHelper
         } else {
             $md5 = md5(base64_decode($fullComment['user-key']['modulo']));
 
-            return $this->makeBaseUrl('path').'?page=getimage&amp;image[type]=avatar&amp;image[size]=32&amp;image[md5]='.urlencode($md5);
+            return $this->makeBaseUrl('path').'?page=getimage&amp;image[type]=avatar&amp;image[v]=2&amp;image[size]=32&amp;image[md5]='.urlencode($md5);
         } // else
     }
 

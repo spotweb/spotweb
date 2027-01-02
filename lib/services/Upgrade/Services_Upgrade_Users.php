@@ -283,7 +283,6 @@ class Services_Upgrade_Users
             $this->setSettingIfNot($user['prefs'], 'tmdb_api_key', '');
             $this->setSettingIfNot($user['prefs'], 'show_tmdb_card', true);
             $this->setSettingIfNot($user['prefs'], 'show_avatars', true);
-            $this->setSettingIfNot($user['prefs'], 'usemailaddress_for_gravatar', true);
 
             $this->setSettingIfNot($user['prefs']['nzbhandling'], 'action', 'disable');
             $this->setSettingIfNot($user['prefs']['nzbhandling'], 'local_dir', '/tmp');
@@ -332,6 +331,7 @@ class Services_Upgrade_Users
             // Remove deprecated preferences
             $this->unsetSetting($user['prefs'], 'search_url');
             $this->unsetSetting($user['prefs'], 'template');
+            $this->unsetSetting($user['prefs'], 'usemailaddress_for_gravatar');
             $this->unsetSetting($user['prefs']['notifications'], 'libnotify');
 
             // Make sure the user has a valid RSA key
