@@ -118,8 +118,8 @@
                 echo '    <a href="'.$prefsUrl.'" onclick="return promptNzbHandlerSetup(event, this.href)" class="sabnzbd-button unconfigured" title="'.$configureTitle.'" aria-label="'.$configureTitle.'"> </a>';
             }
             if ($show_watchlist_button) {
-                $addOnclick = "toggleWatchSpot('".$spot['messageid']."','add',".$spot['id'].')';
-                $removeOnclick = "toggleWatchSpot('".$spot['messageid']."','remove',".$spot['id'].')';
+                $addOnclick = 'toggleWatchSpot('.$tplHelper->jsString($spot['messageid']).",'add',".$spot['id'].')';
+                $removeOnclick = 'toggleWatchSpot('.$tplHelper->jsString($spot['messageid']).",'remove',".$spot['id'].')';
                 $displayAdd = ($spot['isbeingwatched']) ? ' style=\'display:none;\'' : '';
                 $displayRemove = ($spot['isbeingwatched']) ? '' : ' style=\'display:none;\'';
                 echo '    <span class="watch">';

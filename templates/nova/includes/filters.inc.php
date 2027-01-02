@@ -30,7 +30,7 @@
 						<li><a href="" onclick="return openDialog('editdialogdiv', '<?php echo _('Add user'); ?>', '?page=createuser', null, 'showresultsonly', null, null); "><?php echo _('Add user'); ?></a></li>
 <?php } ?>
 <?php if ($tplHelper->allowed(SpotSecurity::spotsec_edit_own_user, '')) { ?>
-						<li><a href="<?php echo $tplHelper->makeEditUserUrl($currentSession['user']['userid'], 'edit'); ?>" onclick="return openDialog('editdialogdiv', '<?php echo _('Change user'); ?>', '?page=edituser&userid=<?php echo $currentSession['user']['userid'] ?>', null, 'autoclose',  function() { window.location.reload(); }, null);"><?php echo _('Change user'); ?></a></li>
+						<li><a href="<?php echo $tplHelper->makeEditUserUrl($currentSession['user']['userid'], 'edit'); ?>" onclick="return openDialog('editdialogdiv', <?php echo $tplHelper->jsString(_('Change user')); ?>, '?page=edituser&userid=<?php echo $currentSession['user']['userid'] ?>', null, 'autoclose',  function() { window.location.reload(); }, null);"><?php echo _('Change user'); ?></a></li>
 <?php } ?>
 <?php if ($tplHelper->allowed(SpotSecurity::spotsec_perform_logout, '')) { ?>
 						<li><a href="#" onclick="userLogout(); return false;"><?php echo _('Log out'); ?></a></li>
@@ -110,7 +110,7 @@
     $textSearchCount = 0;
     foreach ($parsedsearch['filterValueList'] as $filterType) {
         if (in_array($filterType['fieldname'], ['Titel', 'Title', 'Poster', 'Tag', 'SpotterID'])) {
-            $searchType = $filterType['fieldname'];
+            $searchType = ($filterType['fieldname'] == 'Titel') ? 'Title' : $filterType['fieldname'];
             $searchText = $filterType['value'];
             $textSearchCount++;
         } elseif ($filterType['fieldname'] == 'filesize' && $filterType['operator'] == '>') {
@@ -131,6 +131,7 @@
     // Without an explicit sort, preselect the user's default sort field
     if (empty($sortType)) {
         $sortType = $currentSession['user']['prefs']['defaultsortfield'];
+        $sortOrder = in_array($sortType, ['stamp', 'spotrating', 'commentcount']) ? 'desc' : 'asc';
     } // if
 
     if ($textSearchCount > 1) {
@@ -138,10 +139,16 @@
         $searchType = 'Title';
     } // if
 
-    // The current text filters, for searching within them
+    // The current filters (text, New, Watchlist...), for searching within them;
+    // size, report count and age are sent by their own controls
     foreach ($parsedsearch['filterValueList'] as $filterType) {
-        if (in_array($filterType['fieldname'], ['Titel', 'Title', 'Poster', 'Tag', 'SpotterID'])) {
-            echo '<input data-currentfilter="true" type="hidden" name="search[value][]" value="'.$filterType['fieldname'].':=:'.htmlspecialchars($filterType['booloper']).':'.htmlspecialchars($filterType['value'], ENT_QUOTES, 'utf-8').'">';
+        $condition = $filterType['fieldname'].$filterType['operator'];
+        $hasControl = in_array($condition, ['filesize>', 'filesize<'])
+            || ($condition == 'reportcount<=' && $settings->get('retrieve_reports'))
+            || ($condition == 'date>' && in_array($filterType['value'], $tplHelper->getFilterAgeLimits(), true));
+        if (!$hasControl) {
+            $currentValue = implode(':', [$filterType['fieldname'], $filterType['operator'], $filterType['booloper'], $filterType['value']]);
+            echo '<input data-currentfilter="true" type="hidden" name="search[value][]" value="'.htmlspecialchars($currentValue, ENT_QUOTES, 'utf-8').'">';
         } // if
     } // foreach
 ?>
@@ -153,7 +160,7 @@
     var sliderMaxReportCount = <?php echo (isset($maxReportCount) && is_numeric($maxReportCount)) ? $maxReportCount : '21'; ?>;
 </script>
 
-				<div><input type="hidden" id="search-tree" name="search[tree]" value="<?php echo $tplHelper->categoryListToDynatree(); ?>"></div>
+				<div><input type="hidden" id="search-tree" name="search[tree]" value="<?php echo htmlspecialchars($tplHelper->categoryListToDynatree(), ENT_QUOTES, 'UTF-8'); ?>"></div>
 
 					<div class="search"><input class='searchbox' type="text" name="search[text]" autocomplete="off" data-history-remove="<?php echo htmlspecialchars(_('Remove from search history'), ENT_QUOTES); ?>" value="<?php echo htmlspecialchars($searchText); ?>" placeholder="<?php echo _('Search spots'); ?>" aria-label="<?php echo _('Search spots'); ?>"><input type='submit' class="filtersubmit" value='<?php echo _('Within filter'); ?>' onclick='$("#searchfilter-includeprevfilter-toggle").val("true");' title='<?php echo _('Search within current filters'); ?>'><input type='submit' class="filtersubmit default" onclick='$("#searchfilter-includeprevfilter-toggle").val(""); return true;' value='<?php echo _('Search'); ?>' title='<?php echo _('Search'); ?>'></div>
 
@@ -185,11 +192,11 @@
     }
 ?>
 						 <h4><?php echo _('Sort by'); ?>:</h4>
-						<input type="hidden" name="sortdir" value="<?php if ($sortType == 'stamp' || $sortType == 'spotrating' || $sortType == 'commentcount') {
-    echo 'DESC';
-} else {
-    echo 'ASC';
-} ?>">
+						<input type="hidden" name="sortdir" value="<?php echo ($sortOrder == 'desc') ? 'DESC' : 'ASC'; ?>">
+<?php // A sort without a button here (size, category) is kept until one is picked
+    if (!in_array($sortType, ['', 'title', 'poster', 'stamp', 'commentcount', 'spotrating'])) { ?>
+						<input type="hidden" name="sortby" value="<?php echo htmlspecialchars($sortType, ENT_QUOTES, 'UTF-8'); ?>">
+<?php } ?>
 						<ul class="search sorting threecol">
 							<li> <input type="radio" name="sortby" value="" id="sortby-relevance" <?php echo $sortType == '' ? 'checked="checked"' : '' ?>><label for="sortby-relevance"><?php echo _('Relevance'); ?></label> </li>
 							<li> <input type="radio" name="sortby" value="title" id="sortby-title" <?php echo $sortType == 'title' ? 'checked="checked"' : '' ?>><label for="sortby-title"><?php echo _('Title'); ?></label> </li>
@@ -343,6 +350,8 @@ if ($showSabBar) {
                 $strFilter .= '&amp;sortby='.$filter['sorton'].'&amp;sortdir='.$filter['sortorder'];
             } // if
             $newCount = ($count_newspots) ? $tplHelper->getNewCountForFilter($strFilter) : '';
+            // Imported filters can contain anything
+            $strFilter = htmlspecialchars($strFilter, ENT_QUOTES, 'UTF-8', false);
 
             $strFilterInclusive = $strFilter.$tplHelper->convertSortToQueryParams().$tplHelper->convertTextFilterToQueryParams();
 
@@ -359,14 +368,14 @@ if ($showSabBar) {
             echo '" href="'.$strFilter.'">';
             echo '<span class="spoticon spoticon-'.str_replace('.png', '', $filter['icon']).'">&nbsp;</span>'.$filter['title'];
             if ($newCount > 0) {
-                echo "<span onclick=\"return gotoNew('".$strFilter."', event)\" class='newspots' title='".sprintf(_('Show new spots in filter &quot;%s&quot;'), $filter['title'])."'>$newCount</span>";
+                echo "<span onclick=\"return gotoNew(".$tplHelper->jsString(html_entity_decode($strFilter, ENT_QUOTES, 'UTF-8')).", event)\" class='newspots' title='".sprintf(_('Show new spots in filter &quot;%s&quot;'), $filter['title'])."'>$newCount</span>";
             } // if
 
             if (!empty($filter['children'])) {
                 echo '<span class="toggle" title="'._('Collapse filter').'" onclick="toggleFilter(this)">&nbsp;</span>';
             } // if
 
-            echo '<span onclick="return gotoFilteredCategory(\''.$strFilterInclusive.'\', event)" class="inclusive" title="'._('Include current search terms').'">+</span>';
+            echo '<span onclick="return gotoFilteredCategory('.$tplHelper->jsString(html_entity_decode($strFilterInclusive, ENT_QUOTES, 'UTF-8')).', event)" class="inclusive" title="'._('Include current search terms').'">+</span>';
 
             echo '</a>';
 

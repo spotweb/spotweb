@@ -158,12 +158,12 @@ if ($nzbHandlerPrefsUrl !== '' && (!$tplHelper->allowed(SpotSecurity::spotsec_do
 
         if ($show_watchlist_button) {
             echo "<td class='watch".$hgFull."'>";
-            echo "<a role='button' tabindex='0' class='remove watchremove_".$spot['id']."' onclick=\"toggleWatchSpot('".$spot['messageid']."','remove',".$spot['id'].')"';
+            echo "<a role='button' tabindex='0' class='remove watchremove_".$spot['id']."' onclick=\"toggleWatchSpot(".$tplHelper->jsString($spot['messageid']).",'remove',".$spot['id'].')"';
             if (!$spot['isbeingwatched']) {
                 echo " style='display: none;'";
             }
             echo " title='"._('Delete from watchlist (w)')."'> </a>";
-            echo "<a role='button' tabindex='0' class='add watchadd_".$spot['id']."' onclick=\"toggleWatchSpot('".$spot['messageid']."','add',".$spot['id'].')"';
+            echo "<a role='button' tabindex='0' class='add watchadd_".$spot['id']."' onclick=\"toggleWatchSpot(".$tplHelper->jsString($spot['messageid']).",'add',".$spot['id'].')"';
             if ($spot['isbeingwatched']) {
                 echo " style='display: none;'";
             }

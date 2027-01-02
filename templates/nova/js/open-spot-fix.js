@@ -25,15 +25,15 @@
         url = url.split('#')[0];
       }
 
+      var before = window.spotLoadSeq;
       var result = originalOpenSpot(id, url);
 
-      if (shouldScrollToComments) {
-        var tries = 0;
-        // Stop when another spot is opened meanwhile (j/k)
+      // Not when nothing is loading here (opened in a new window)
+      if (shouldScrollToComments && window.spotLoadSeq !== before) {
+        // Until the spot is there; stop when it is closed or another one is opened (j/k)
         var seq = window.spotLoadSeq;
         var timer = setInterval(function () {
-          tries += 1;
-          if (window.spotLoadSeq !== seq || scrollToComments() || tries > 20) {
+          if (window.spotLoadSeq !== seq || scrollToComments()) {
             clearInterval(timer);
           }
         }, 200);
