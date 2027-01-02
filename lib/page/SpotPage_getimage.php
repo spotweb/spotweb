@@ -47,8 +47,8 @@ class SpotPage_getimage extends SpotPage_Abs
             // Check users' permissions
             $this->_spotSec->fatalPermCheck(SpotSecurity::spotsec_view_spotimage, 'avatar');
 
-            $providerSpotImage = new Services_Providers_CommentImage(new Services_Providers_Http($this->_daoFactory->getCacheDao()));
-            $data = $providerSpotImage->fetchGravatarImage($this->_image);
+            $providerSpotImage = new Services_Providers_CommentImage();
+            $data = $providerSpotImage->createIdenticon($this->_image);
         } else {
             $svc_nntpnzb_engine = Services_Nntp_ClientPool::pool($this->_settings, 'bin');
 
@@ -74,6 +74,11 @@ class SpotPage_getimage extends SpotPage_Abs
             $this->sendExpireHeaders(true);
         } else {
             $this->sendExpireHeaders(false);
+
+            // Only the browser may keep it, not a proxy in between
+            if (isset($this->_image['type']) && $this->_image['type'] == 'avatar') {
+                header('Cache-Control: private');
+            } // if
         } // else
 
         if (isset($data['metadata']['imagetype'])) {
