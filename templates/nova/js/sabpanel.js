@@ -107,7 +107,6 @@ var SAB_INTERVAL = 5000;
 var SAB_WINDOW = 120000; // the graph shows the last two minutes
 var SAB_RETRY = [5000, 10000, 30000, 60000]; // while the client can't be reached
 var sabFailures = 0;
-var sabPaused = null; // [start, limit] of the update skipped while the tab was hidden
 var SAB_QUEUE_LIMIT = 5;
 
 function sabFormatSpeed(bytesPerSec) {
@@ -195,7 +194,6 @@ function toggleSabBar(open) {
     } else {
         sabShowQueue(false);
         if (sabTimer) { clearTimeout(sabTimer); }
-        sabPaused = null;
     }
 }
 
@@ -216,14 +214,6 @@ $(function () {
     var stored = null;
     try { stored = localStorage.getItem('spotweb_sabbar'); } catch (e) {}
     if (stored === '1') { toggleSabBar(true); }
-
-    // No polling in a hidden tab; catch up as soon as it is visible again
-    $(document).on('visibilitychange', function () {
-        if (document.hidden || !sabPaused) { return; }
-        var args = sabPaused;
-        sabPaused = null;
-        if (sabBarOpen()) { updateSabPanel(args[0], args[1]); }
-    });
 });
 
 function sabScheduleUpdate(start, limit) {
@@ -231,7 +221,6 @@ function sabScheduleUpdate(start, limit) {
     var delay = sabFailures ? SAB_RETRY[Math.min(sabFailures, SAB_RETRY.length) - 1] : SAB_INTERVAL;
     sabTimer = setTimeout(function () {
         if (!sabBarOpen()) { return; }
-        if (document.hidden) { sabPaused = [start, limit]; return; }
         if ($(".sabLimit input, .sabLimit select, .sabCat select, select.sabItemCat").is(":focus")) { sabScheduleUpdate(start, limit); return; }
         updateSabPanel(start, limit);
     }, delay);

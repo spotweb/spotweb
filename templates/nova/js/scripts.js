@@ -69,7 +69,9 @@ function showSpotTiming($timing) {
 }
 
 function openSpot(id,url) {
-	if (!spotweb_security_allow_spotdetail) {
+	// The address after the # can be anything: never load a spot from another site
+	var target = $('<a>').attr('href', url)[0], site = $('<a>').attr('href', document.baseURI)[0];
+	if (target.protocol !== site.protocol || target.host !== site.host || !spotweb_security_allow_spotdetail) {
 		document.documentElement.classList.remove('spot-pending');
 		return false;
 	}
@@ -80,7 +82,6 @@ function openSpot(id,url) {
 
 	$("table.spots tr.active").removeClass("active");
 	$(id).parent().parent().addClass('active');
-	$("table.spots tr.active td.title").removeClass("new");
 	$(".spotCard.active").removeClass("active");
 	$(id).closest(".spotCard").addClass("active");
 	markSpotOpened(id);
@@ -181,11 +182,12 @@ function closeOverlay() {
 	$("#details").remove();
 }
 
-// Show a spot as opened in the list right away (the server marks it on the next load)
+// Show a spot as opened in the list right away (the server marks it on the next load, if the user keeps that list)
 function markSpotOpened(link) {
+	if (typeof spotweb_keep_seenlist == 'undefined' || !spotweb_keep_seenlist) { return; }
 	var $row = $(link).closest('tr, .spotCard');
 	if (!$row.length || $row.hasClass('seenspot')) { return; }
-	$row.addClass('seenspot').removeClass('new');
+	$row.addClass('seenspot').removeClass('new').find('td.title').removeClass('new');
 	if ($row.hasClass('spotCard')) {
 		$row.find('.chips').append($('<span class="seenchip"></span>').text('<t>Opened</t>'));
 	}
@@ -835,7 +837,7 @@ function gotoFilteredCategory(url, e) {
 }
 
 function toggleWatchSpot(spot,action,spot_id) {
-	$.get("?search[tree]=&search[unfiltered]=true&search[value][]=Watch:0&action="+action+"&messageid="+spot);
+	$.get("?search[tree]=&search[unfiltered]=true&search[value][]=Watch:0&action="+action+"&messageid="+encodeURIComponent(spot));
 
 	$('.watchremove_'+spot_id).toggle();
 	$('.watchadd_'+spot_id).toggle();
@@ -1022,8 +1024,9 @@ function retrieveSpots() {
 
 			setRetrieveBusy(false);
 			if (/fatal error|crashed|exception|unable to connect/i.test(response)) {
-				$("li.info").html("<t>Retrieve failed</t>");
-				pollRetrieveStatus(RETRIEVE_IDLE_POLL);
+				fetchRetrieveStatus(function(data) {
+					showRetrieveFailed(data ? data.newspots : 0);
+				});
 				return;
 			}
 
@@ -1032,7 +1035,7 @@ function retrieveSpots() {
 				var count = data ? data.newspots : 0;
 				if (count > 0) {
 					$("li.info").html(newSpotsText(count));
-					setTimeout(function() { location.reload() }, 1000);
+					setTimeout(showNewSpots, 1000);
 				} else {
 					$("li.info").html("<t>No new spots</t>");
 					pollRetrieveStatus(RETRIEVE_IDLE_POLL);
@@ -1042,7 +1045,7 @@ function retrieveSpots() {
 		error: function(xhr, status) {
 			// The request can be cut off (proxy timeout) while the retrieve carries on
 			retrieveState.own = false;
-			retrieveState.failMessage = "<t>Retrieve failed</t>";
+			retrieveState.failed = true;
 			pollRetrieveStatus(0);
 		}
 	});
@@ -1050,14 +1053,36 @@ function retrieveSpots() {
 }
 
 // Spinner on the Retrieve button while a retrieve runs, wherever it was started (cron included)
-var retrieveState = { busy: false, own: false, timer: null, failMessage: '', idleInfo: null };
+var retrieveState = { busy: false, own: false, timer: null, failed: false, idleInfo: null };
 var RETRIEVE_BUSY_POLL = 5000;
 // Also notices a retrieve that starts after the page was loaded
 var RETRIEVE_IDLE_POLL = 60000;
 
+// The browser keeps the scroll position on a reload, but new spots are at the top
+function showNewSpots() {
+	window.scrollTo(0, 0);
+	location.reload();
+}
+
+function newSpotsCount(count) {
+	return count == 1 ? "<t>1 new spot</t>" : "<t>%d new spots</t>".replace('%d', formatNumber(count));
+}
+
 function newSpotsText(count) {
-	return (count == 1 ? "<t>1 new spot</t>" : "<t>%d new spots</t>".replace('%d', formatNumber(count)))
-		+ " · <a href='#' onclick='location.reload(); return false'><t>Refresh</t></a>";
+	return newSpotsCount(count)
+		+ " · <a href='#' onclick='showNewSpots(); return false'><t>Refresh</t></a>";
+}
+
+// A failed retrieve can still have saved spots: show those, and repeat the message after the reload
+function showRetrieveFailed(count) {
+	$("li.info").html("<t>Retrieve failed</t>" + (count > 0 ? " · " + newSpotsCount(count) : ""));
+	if (count > 0) {
+		clearTimeout(retrieveState.timer);
+		try { sessionStorage.setItem('spotweb_retrieve_failed', count); } catch (e) {}
+		setTimeout(showNewSpots, 1000);
+	} else {
+		pollRetrieveStatus(RETRIEVE_IDLE_POLL);
+	}
 }
 
 // newspots: spots added since this page was loaded
@@ -1098,17 +1123,19 @@ function pollRetrieveStatus(delay) {
 				return;
 			}
 			if (data.running) {
-				retrieveState.failMessage = '';
+				retrieveState.failed = false;
 				setRetrieveBusy(true);
 				pollRetrieveStatus(RETRIEVE_BUSY_POLL);
 				return;
 			}
 			var wasBusy = retrieveState.busy;
 			setRetrieveBusy(false);
-			if (retrieveState.failMessage) {
-				$("li.info").text(retrieveState.failMessage);
-				retrieveState.failMessage = '';
-			} else if (data.newspots > 0) {
+			if (retrieveState.failed) {
+				retrieveState.failed = false;
+				showRetrieveFailed(data.newspots);
+				return;
+			}
+			if (data.newspots > 0) {
 				// Don't reload under the user's feet; offer it
 				$("li.info").html(newSpotsText(data.newspots));
 			} else if (wasBusy) {
@@ -1127,6 +1154,13 @@ $(function() {
 		return;
 	}
 	retrieveState.idleInfo = $("li.info").html();
+	try {
+		var failedCount = parseInt(sessionStorage.getItem('spotweb_retrieve_failed'), 10);
+		sessionStorage.removeItem('spotweb_retrieve_failed');
+		if (failedCount > 0) {
+			$("li.info").html("<t>Retrieve failed</t> · " + newSpotsCount(failedCount));
+		}
+	} catch (e) {}
 	if (spotweb_retrieve_status.running) {
 		setRetrieveBusy(true);
 		pollRetrieveStatus(RETRIEVE_BUSY_POLL);

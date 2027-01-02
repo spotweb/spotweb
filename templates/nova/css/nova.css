@@ -1932,6 +1932,8 @@ fieldset > dl > fieldset, fieldset:has(> dt) > fieldset[id^="content_"], :is(fie
 .editSettingsButtons input[type="submit"]:first-child, .editprefsButtons input[type="submit"]:first-child { order: 2; border-color: transparent; background: var(--grad); color: var(--on-grad); font-weight: 700; box-shadow: var(--shadow-primary); }
 .editSettingsButtons input[type="submit"]:first-child:hover, .editprefsButtons input[type="submit"]:first-child:hover { background: var(--grad); filter: brightness(1.08); }
 .editSettingsButtons .clear, .editprefsButtons .clear { display: none; }
+/* The timing box (inline styles) stays clear of the save bar */
+body.nova-config #spotwebTiming { bottom: calc(var(--savebar-h, 0px) + 8px) !important; }
 
 /* Tables on configuration pages (listed spotters, users, groups) */
 .ui-tabs-panel table, body > form table, .usermanagement table, table.ui-widget {

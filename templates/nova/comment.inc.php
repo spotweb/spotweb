@@ -36,7 +36,7 @@
                 echo _('This comment is moderated').'<br /><br />';
             } ?>
 					<?php if (isset($comment['body_translated'])) {
-                echo nl2br($comment['body_translated']);
+                echo nl2br($tplHelper->formatContent($comment['body_translated']));
             } else {
                 echo nl2br($comment['body']);
             } ?>

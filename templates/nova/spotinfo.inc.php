@@ -72,8 +72,8 @@
 					<a class="searchnzb" href="<?php echo $spot['searchurl']; ?>" title="<?php echo _('Find NZB'); ?>" rel="nofollow"><?php echo _('Find NZB'); ?></a>
 <?php if ($show_watchlist_button) { ?>
 					<span class="watch">
-						<a role="button" tabindex="0" class="remove watchremove_<?php echo $spot['id']; ?>" onclick="toggleWatchSpot('<?php echo $spot['messageid']; ?>','remove',<?php echo $spot['id']; ?>)"<?php echo $spot['isbeingwatched'] ? '' : " style='display: none;'"; ?> title="<?php echo _('Delete from watchlist (w)'); ?>"> </a>
-						<a role="button" tabindex="0" class="add watchadd_<?php echo $spot['id']; ?>" onclick="toggleWatchSpot('<?php echo $spot['messageid']; ?>','add',<?php echo $spot['id']; ?>)"<?php echo $spot['isbeingwatched'] ? " style='display: none;'" : ''; ?> title="<?php echo _('Place in watchlist (w)'); ?>"> </a>
+						<a role="button" tabindex="0" class="remove watchremove_<?php echo $spot['id']; ?>" onclick="toggleWatchSpot(<?php echo $tplHelper->jsString($spot['messageid']); ?>,'remove',<?php echo $spot['id']; ?>)"<?php echo $spot['isbeingwatched'] ? '' : " style='display: none;'"; ?> title="<?php echo _('Delete from watchlist (w)'); ?>"> </a>
+						<a role="button" tabindex="0" class="add watchadd_<?php echo $spot['id']; ?>" onclick="toggleWatchSpot(<?php echo $tplHelper->jsString($spot['messageid']); ?>,'add',<?php echo $spot['id']; ?>)"<?php echo $spot['isbeingwatched'] ? " style='display: none;'" : ''; ?> title="<?php echo _('Place in watchlist (w)'); ?>"> </a>
 					</span>
 <?php } ?>
 <?php if ($tplHelper->allowed(SpotSecurity::spotsec_report_spam, '') && ($currentSession['user']['userid'] > 2)) { ?>
@@ -205,7 +205,7 @@ if ($tplHelper->allowed(SpotSecurity::spotsec_post_comment, '')) {
 <?php } ?>
 		</div>
 		
-		<input type="hidden" id="messageid" value="<?php echo $spot['messageid'] ?>" />
+		<input type="hidden" id="messageid" value="<?php echo htmlspecialchars($spot['messageid'], ENT_QUOTES, 'UTF-8'); ?>" />
 <?php
 require_once __DIR__.'/includes/footer.inc.php';
 ?>
@@ -220,10 +220,12 @@ require_once __DIR__.'/includes/footer.inc.php';
         $("a[href^='http']").attr('target','_blank');
 
         $("a.closeDetails").click(function(){
+            // Only works for a window a script opened; otherwise go to the overview
             window.close();
+            setTimeout(function () { location.href = document.baseURI; }, 100);
         });
 
-        var messageid = $('#messageid').val();
+        var messageid = encodeURIComponent($('#messageid').val());
         postCommentsForm();
         postBlacklistForm();
         if (spotweb_retrieve_commentsperpage > 0) {

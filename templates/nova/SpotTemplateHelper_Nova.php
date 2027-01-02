@@ -129,6 +129,137 @@ class SpotTemplateHelper_Nova extends SpotTemplateHelper
 
     // spotRatingMarker
 
+    // A value as a JavaScript string inside a double-quoted HTML attribute (onclick="...")
+    public function jsString($value)
+    {
+        $json = json_encode((string) $value, JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP | JSON_INVALID_UTF8_SUBSTITUTE);
+
+        return htmlspecialchars($json, ENT_QUOTES, 'UTF-8');
+    }
+
+    // jsString
+
+    // The id comes from Usenet and ends up in an onclick
+    public function makeSabnzbdUrl($spot)
+    {
+        $spot['messageid'] = urlencode($spot['messageid']);
+
+        return parent::makeSabnzbdUrl($spot);
+    }
+
+    // makeSabnzbdUrl
+
+    // The avatar is a raw Usenet header: keep only base64
+    public function makeCommenterImageUrl($fullComment)
+    {
+        if (!empty($fullComment['user-avatar'])) {
+            $fullComment['user-avatar'] = preg_replace('~[^A-Za-z0-9+/=]~', '', $fullComment['user-avatar']);
+        } // if
+
+        return parent::makeCommenterImageUrl($fullComment);
+    }
+
+    // makeCommenterImageUrl
+
+    // Nested BBCode can break out of the attributes the parser writes, so check its HTML
+    public function formatContent($tmp)
+    {
+        return $this->sanitizeHtml(parent::formatContent($tmp));
+    }
+
+    // formatContent
+
+    /*
+     * Keeps only the tags and attributes the BBCode parser makes; the text of other tags stays
+     */
+    private function sanitizeHtml($html)
+    {
+        if (strpos(str_replace(['<br>', '<br />'], '', $html), '<') === false) {
+            return $html;
+        } // if
+
+        $doc = new DOMDocument();
+        // <pre> keeps the whitespace; entities, as libxml does not assume UTF-8
+        $doc->loadHTML(
+            '<html><body><pre>.'.mb_encode_numericentity($html, [0x80, 0x10FFFF, 0, 0x1FFFFF], 'UTF-8').'</pre></body></html>',
+            LIBXML_NOERROR | LIBXML_NOWARNING | LIBXML_NONET
+        );
+        $body = $doc->getElementsByTagName('body')->item(0);
+
+        return ($body === null) ? htmlspecialchars($html, ENT_QUOTES, 'UTF-8') : substr($this->sanitizeNodes($body), 1);
+    }
+
+    // sanitizeHtml
+
+    private function sanitizeNodes(DOMNode $parent)
+    {
+        $esc = function ($s) {
+            return htmlspecialchars((string) $s, ENT_QUOTES, 'UTF-8');
+        };
+
+        $html = '';
+        foreach ($parent->childNodes as $node) {
+            if ($node instanceof DOMText) {
+                $html .= htmlspecialchars($node->data, ENT_COMPAT, 'UTF-8');
+            } // if
+            if (!($node instanceof DOMElement)) {
+                continue;
+            } // if
+
+            $inner = $this->sanitizeNodes($node);
+            $tag = strtolower($node->nodeName);
+            switch ($tag) {
+                case 'br':
+                    $html .= $node->hasAttribute('clear') ? '<br clear="all">' : '<br />';
+                    break;
+                case 'b': case 'i': case 'u': case 'strong': case 'blockquote':
+                    $html .= '<'.$tag.'>'.$inner.'</'.$tag.'>';
+                    break;
+                case 'font':
+                    $html .= '<font color="'.$esc($node->getAttribute('color')).'">'.$inner.'</font>';
+                    break;
+                case 'span':
+                    $name = $esc($node->getAttribute('title'));
+                    $html .= ($node->getAttribute('class') === 'smiley')
+                        ? '<span class="smiley" role="img" aria-label="'.$name.'" title="'.$name.'">'.$inner.'</span>' : $inner;
+                    break;
+                case 'a':
+                    $href = $node->getAttribute('href');
+                    $title = $node->hasAttribute('title') ? ' title="'.$esc($node->getAttribute('title')).'"' : '';
+                    $html .= $this->isSafeLink($href) ? '<a href="'.$esc($href).'"'.$title.'>'.$inner.'</a>' : $inner;
+                    break;
+                case 'img':
+                    if (preg_match('~^https?://~i', $node->getAttribute('src'))) {
+                        $html .= '<img class="img_box" src="'.$esc($node->getAttribute('src')).'" />';
+                    } // if
+                    break;
+                case 'iframe':
+                    if (preg_match('~^https://www\.youtube\.com/embed/([\w-]+)$~D', $node->getAttribute('src'), $match)) {
+                        $html .= '<div style="max-width: 480px; clear: left"><div style="position: relative; height:0px; padding-bottom: 75%">'
+                            .'<iframe style="position: absolute; top: 0px; left:0px; width: 100%; height: 100%" src="https://www.youtube.com/embed/'.$match[1].'" frameborder="0" allowfullscreen></iframe></div></div>';
+                    } // if
+                    break;
+                default:
+                    $html .= $inner;
+            } // switch
+        } // foreach
+
+        return $html;
+    }
+
+    // sanitizeNodes
+
+    // No javascript: and the like; browsers ignore whitespace and control characters in a scheme
+    private function isSafeLink($href)
+    {
+        $href = preg_replace('/[\x00-\x20]+/', '', $href);
+
+        return !preg_match('~^([^/?#]*?):~', $href, $match)
+            || in_array(strtolower($match[1]), ['http', 'https', 'ftp', 'news', 'nntp', 'magnet', 'mailto', 'link'], true);
+    }
+
+    // isSafeLink
+
     // Decimal and thousands separator for the user's language
     public function getNumberSeparators()
     {

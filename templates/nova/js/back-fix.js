@@ -105,6 +105,7 @@ window.addEventListener('DOMContentLoaded', function () {
 
   // Links that only have an onclick (watch star, send to download client, panel toggles)
   // can't be reached with Tab: make them focusable buttons, also when loaded later
+  // (scripts.js handles Enter and Space)
   var KB_SEL = 'a[onclick]:not([href]):not([tabindex])';
   function keyboardify(root) {
     var links = Array.prototype.slice.call(root.querySelectorAll(KB_SEL));
@@ -116,12 +117,6 @@ window.addEventListener('DOMContentLoaded', function () {
     });
   }
   keyboardify(document);
-  document.addEventListener('keydown', function (ev) {
-    if ((ev.key === 'Enter' || ev.key === ' ') && ev.target.matches && ev.target.matches('a[role="button"]:not([href])')) {
-      ev.preventDefault();
-      ev.target.click();
-    }
-  });
   if (window.MutationObserver) {
     new MutationObserver(function (list) {
       list.forEach(function (m) { Array.prototype.forEach.call(m.addedNodes, function (n) { if (n.nodeType === 1) { keyboardify(n); } }); });
